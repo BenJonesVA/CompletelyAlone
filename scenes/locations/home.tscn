@@ -1,16 +1,18 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/objects/fridge.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/objects/bed.gd" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/objects/bush.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="7"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom"]
-size = Vector2(352, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom_half"]
+size = Vector2(152, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_left"]
 size = Vector2(16, 256)
@@ -23,6 +25,12 @@ size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bed"]
 size = Vector2(48, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bush"]
+size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dog"]
+size = Vector2(16, 16)
 
 [node name="Home" type="Node2D"]
 script = ExtResource("1")
@@ -37,15 +45,26 @@ offset_right = 320.0
 offset_bottom = 224.0
 color = Color(0.55, 0.45, 0.35, 1)
 
+[node name="YardFloor" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = 240.0
+offset_right = 336.0
+offset_bottom = 440.0
+color = Color(0.25, 0.5, 0.3, 1)
+
 [node name="Walls" type="StaticBody2D" parent="."]
 
 [node name="Top" type="CollisionShape2D" parent="Walls"]
 position = Vector2(160, -8)
 shape = SubResource("RectangleShape2D_top")
 
-[node name="Bottom" type="CollisionShape2D" parent="Walls"]
-position = Vector2(160, 232)
-shape = SubResource("RectangleShape2D_bottom")
+[node name="BottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(60, 232)
+shape = SubResource("RectangleShape2D_bottom_half")
+
+[node name="BottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(260, 232)
+shape = SubResource("RectangleShape2D_bottom_half")
 
 [node name="Left" type="CollisionShape2D" parent="Walls"]
 position = Vector2(-8, 112)
@@ -55,6 +74,18 @@ shape = SubResource("RectangleShape2D_left")
 position = Vector2(328, 112)
 shape = SubResource("RectangleShape2D_right")
 
+[node name="YardLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 340)
+shape = SubResource("RectangleShape2D_left")
+
+[node name="YardRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 340)
+shape = SubResource("RectangleShape2D_left")
+
+[node name="YardBottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(160, 448)
+shape = SubResource("RectangleShape2D_top")
+
 [node name="WallVisualTop" type="ColorRect" parent="."]
 offset_left = -16.0
 offset_top = -16.0
@@ -62,8 +93,15 @@ offset_right = 336.0
 offset_bottom = 0.0
 color = Color(0.25, 0.25, 0.25, 1)
 
-[node name="WallVisualBottom" type="ColorRect" parent="."]
+[node name="WallVisualBottomLeft" type="ColorRect" parent="."]
 offset_left = -16.0
+offset_top = 224.0
+offset_right = 136.0
+offset_bottom = 240.0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="WallVisualBottomRight" type="ColorRect" parent="."]
+offset_left = 184.0
 offset_top = 224.0
 offset_right = 336.0
 offset_bottom = 240.0
@@ -82,6 +120,34 @@ offset_top = -16.0
 offset_right = 336.0
 offset_bottom = 240.0
 color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="DoorThreshold" type="ColorRect" parent="."]
+offset_left = 136.0
+offset_top = 224.0
+offset_right = 184.0
+offset_bottom = 240.0
+color = Color(0.45, 0.35, 0.2, 1)
+
+[node name="FenceVisualLeft" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = 240.0
+offset_right = 0.0
+offset_bottom = 440.0
+color = Color(0.35, 0.25, 0.15, 1)
+
+[node name="FenceVisualRight" type="ColorRect" parent="."]
+offset_left = 320.0
+offset_top = 240.0
+offset_right = 336.0
+offset_bottom = 440.0
+color = Color(0.35, 0.25, 0.15, 1)
+
+[node name="FenceVisualBottom" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = 440.0
+offset_right = 336.0
+offset_bottom = 456.0
+color = Color(0.35, 0.25, 0.15, 1)
 
 [node name="Player" parent="." instance=ExtResource("2")]
 position = Vector2(160, 112)
@@ -109,5 +175,42 @@ shape = SubResource("RectangleShape2D_bed")
 [node name="Polygon2D" type="Polygon2D" parent="Bed"]
 color = Color(0.6, 0.3, 0.3, 1)
 polygon = PackedVector2Array(-24, -12, 24, -12, 24, 12, -24, 12)
+
+[node name="BushA" type="Area2D" parent="."]
+position = Vector2(80, 340)
+input_pickable = true
+script = ExtResource("6")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BushA"]
+shape = SubResource("RectangleShape2D_bush")
+
+[node name="Polygon2D" type="Polygon2D" parent="BushA"]
+color = Color(0.15, 0.45, 0.15, 1)
+polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+
+[node name="BushB" type="Area2D" parent="."]
+position = Vector2(260, 390)
+input_pickable = true
+script = ExtResource("6")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BushB"]
+shape = SubResource("RectangleShape2D_bush")
+
+[node name="Polygon2D" type="Polygon2D" parent="BushB"]
+color = Color(0.15, 0.45, 0.15, 1)
+polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+
+[node name="WildDog" type="CharacterBody2D" parent="."]
+position = Vector2(160, 380)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WildDog"]
+shape = SubResource("RectangleShape2D_dog")
+
+[node name="Polygon2D" type="Polygon2D" parent="WildDog"]
+color = Color(0.4, 0.3, 0.2, 1)
+polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 
 [node name="HUD" parent="." instance=ExtResource("5")]

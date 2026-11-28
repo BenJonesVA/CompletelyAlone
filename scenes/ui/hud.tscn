@@ -16,7 +16,7 @@ color = Color(0.4, 0, 0, 0)
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 200.0
-offset_bottom = 100.0
+offset_bottom = 120.0
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
 
@@ -47,3 +47,24 @@ custom_minimum_size = Vector2(180, 16)
 max_value = 100.0
 value = 100.0
 show_percentage = false
+
+[node name="HealthBar" type="ProgressBar" parent="Margin/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 16)
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="MessageLabel" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 16.0
+offset_right = 160.0
+offset_bottom = 40.0
+horizontal_alignment = 1
+text = ""
+
+[node name="MessageTimer" type="Timer" parent="."]
+one_shot = true
