@@ -11,6 +11,7 @@ const TWILIGHT_HOURS := 3.0
 
 var time_of_day: float = MORNING_HOUR
 var day: int = 1
+var _last_emitted_minute: int = -1
 
 func _process(delta: float) -> void:
 	var hours_per_second := 24.0 / DAY_LENGTH_SECONDS
@@ -18,7 +19,10 @@ func _process(delta: float) -> void:
 	if time_of_day >= 24.0:
 		time_of_day -= 24.0
 		day += 1
-	time_changed.emit(time_of_day, day)
+	var minute := int(time_of_day * 60.0)
+	if minute != _last_emitted_minute:
+		_last_emitted_minute = minute
+		time_changed.emit(time_of_day, day)
 
 func is_night() -> bool:
 	return time_of_day < DAWN_HOUR or time_of_day >= DUSK_HOUR
@@ -27,6 +31,7 @@ func sleep_to_morning() -> void:
 	if time_of_day >= MORNING_HOUR:
 		day += 1
 	time_of_day = MORNING_HOUR
+	_last_emitted_minute = int(time_of_day * 60.0)
 	time_changed.emit(time_of_day, day)
 	morning_arrived.emit(day)
 

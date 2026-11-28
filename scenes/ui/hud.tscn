@@ -17,6 +17,7 @@ offset_left = 8.0
 offset_top = 8.0
 offset_right = 200.0
 offset_bottom = 140.0
+mouse_filter = 2
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
 
@@ -70,6 +71,7 @@ offset_left = 8.0
 offset_top = -130.0
 offset_right = 268.0
 offset_bottom = -8.0
+mouse_filter = 2
 theme_override_constants/margin_left = 6
 theme_override_constants/margin_bottom = 6
 

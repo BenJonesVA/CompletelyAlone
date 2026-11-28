@@ -8,6 +8,9 @@ const MAX_USES := 5
 
 @export var uses_remaining := MAX_USES
 
+func _ready() -> void:
+	TimeManager.morning_arrived.connect(_on_morning_arrived)
+
 func interact(player: Node) -> void:
 	var stats: Node = player.get_node("SurvivalStats")
 	if not stats.is_bleeding:
@@ -28,3 +31,6 @@ func interact(player: Node) -> void:
 		Notifier.send("You patch up the wound.")
 	else:
 		Notifier.send("The bandage didn't take. Still bleeding.")
+
+func _on_morning_arrived(_day: int) -> void:
+	uses_remaining = MAX_USES
