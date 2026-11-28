@@ -9,26 +9,30 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var health_bar: ProgressBar = $Margin/VBox/HealthBar
 @onready var time_label: Label = $Margin/VBox/TimeLabel
 @onready var critical_overlay: ColorRect = $CriticalOverlay
-@onready var message_label: Label = $MessageLabel
-@onready var message_timer: Timer = $MessageTimer
+@onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
 @onready var bleeding_label: Label = $Margin/VBox/BleedingLabel
 
-const MESSAGE_DURATION := 2.5
+const MAX_JOURNAL_LINES := 5
+const JOURNAL_MIN_ALPHA := 0.35
 
 func _ready() -> void:
 	TimeManager.time_changed.connect(_on_time_changed)
 	Notifier.message.connect(_on_message)
-	message_timer.wait_time = MESSAGE_DURATION
-	message_timer.one_shot = true
-	message_timer.timeout.connect(_on_message_timer_timeout)
-	message_label.text = ""
 
 func _on_message(text: String) -> void:
-	message_label.text = text
-	message_timer.start()
+	var label := Label.new()
+	label.text = text
+	journal_box.add_child(label)
+	while journal_box.get_child_count() > MAX_JOURNAL_LINES:
+		journal_box.get_child(0).queue_free()
+	_refresh_journal_fade()
 
-func _on_message_timer_timeout() -> void:
-	message_label.text = ""
+func _refresh_journal_fade() -> void:
+	var lines := journal_box.get_children()
+	var count := lines.size()
+	for i in count:
+		var fade: float = float(i + 1) / float(count)
+		lines[i].modulate = Color(1.0, 1.0, 1.0, lerp(JOURNAL_MIN_ALPHA, 1.0, fade))
 
 func bind_player(player: Node) -> void:
 	var stats: Node = player.get_node("SurvivalStats")

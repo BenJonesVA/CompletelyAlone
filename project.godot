@@ -27,7 +27,6 @@ window/size/viewport_height=472
 window/size/window_width_override=704
 window/size/window_height_override=944
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 
 [rendering]
 
