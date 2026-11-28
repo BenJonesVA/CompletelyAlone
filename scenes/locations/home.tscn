@@ -1,0 +1,113 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/objects/fridge.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/objects/bed.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
+size = Vector2(352, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom"]
+size = Vector2(352, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_left"]
+size = Vector2(16, 256)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_right"]
+size = Vector2(16, 256)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fridge"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bed"]
+size = Vector2(48, 24)
+
+[node name="Home" type="Node2D"]
+script = ExtResource("1")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(1, 1, 1, 1)
+
+[node name="Floor" type="ColorRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 320.0
+offset_bottom = 224.0
+color = Color(0.55, 0.45, 0.35, 1)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(160, -8)
+shape = SubResource("RectangleShape2D_top")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(160, 232)
+shape = SubResource("RectangleShape2D_bottom")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 112)
+shape = SubResource("RectangleShape2D_left")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 112)
+shape = SubResource("RectangleShape2D_right")
+
+[node name="WallVisualTop" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 336.0
+offset_bottom = 0.0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="WallVisualBottom" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = 224.0
+offset_right = 336.0
+offset_bottom = 240.0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="WallVisualLeft" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 0.0
+offset_bottom = 240.0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="WallVisualRight" type="ColorRect" parent="."]
+offset_left = 320.0
+offset_top = -16.0
+offset_right = 336.0
+offset_bottom = 240.0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector2(160, 112)
+
+[node name="Fridge" type="Area2D" parent="."]
+position = Vector2(60, 40)
+input_pickable = true
+script = ExtResource("3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
+shape = SubResource("RectangleShape2D_fridge")
+
+[node name="Polygon2D" type="Polygon2D" parent="Fridge"]
+color = Color(0.7, 0.75, 0.85, 1)
+polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+
+[node name="Bed" type="Area2D" parent="."]
+position = Vector2(240, 160)
+input_pickable = true
+script = ExtResource("4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
+shape = SubResource("RectangleShape2D_bed")
+
+[node name="Polygon2D" type="Polygon2D" parent="Bed"]
+color = Color(0.6, 0.3, 0.3, 1)
+polygon = PackedVector2Array(-24, -12, 24, -12, 24, 12, -24, 12)
+
+[node name="HUD" parent="." instance=ExtResource("5")]
