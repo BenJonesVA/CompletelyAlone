@@ -24,7 +24,9 @@ func _on_message(text: String) -> void:
 	label.text = text
 	journal_box.add_child(label)
 	while journal_box.get_child_count() > MAX_JOURNAL_LINES:
-		journal_box.get_child(0).queue_free()
+		var oldest := journal_box.get_child(0)
+		journal_box.remove_child(oldest)
+		oldest.queue_free()
 	_refresh_journal_fade()
 
 func _refresh_journal_fade() -> void:
