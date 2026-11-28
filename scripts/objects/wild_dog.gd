@@ -68,8 +68,9 @@ func _physics_process(delta: float) -> void:
 			if bite_timer <= 0.0:
 				var stats: Node = player.get_node("SurvivalStats")
 				stats.damage_health(BITE_DAMAGE)
+				stats.start_bleeding()
 				bite_timer = BITE_COOLDOWN
-				Notifier.send("The dog bites you!")
+				Notifier.send("The dog bites you! You're bleeding.")
 		else:
 			velocity = to_player.normalized() * SPEED
 	else:

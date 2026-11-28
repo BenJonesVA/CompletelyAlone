@@ -16,7 +16,7 @@ color = Color(0.4, 0, 0, 0)
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 200.0
-offset_bottom = 120.0
+offset_bottom = 140.0
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
 
@@ -54,6 +54,12 @@ custom_minimum_size = Vector2(180, 16)
 max_value = 100.0
 value = 100.0
 show_percentage = false
+
+[node name="BleedingLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Bleeding!"
+visible = false
+modulate = Color(0.9, 0.2, 0.2, 1)
 
 [node name="MessageLabel" type="Label" parent="."]
 anchors_preset = 5

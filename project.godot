@@ -20,6 +20,15 @@ TimeManager="*res://scripts/autoload/time_manager.gd"
 InputSetup="*res://scripts/autoload/input_setup.gd"
 Notifier="*res://scripts/autoload/notifier.gd"
 
+[display]
+
+window/size/viewport_width=352
+window/size/viewport_height=472
+window/size/window_width_override=704
+window/size/window_height_override=944
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
 [rendering]
 
 renderer/rendering_method="mobile"

@@ -11,6 +11,7 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var message_label: Label = $MessageLabel
 @onready var message_timer: Timer = $MessageTimer
+@onready var bleeding_label: Label = $Margin/VBox/BleedingLabel
 
 const MESSAGE_DURATION := 2.5
 
@@ -36,7 +37,12 @@ func bind_player(player: Node) -> void:
 	thirst_bar.value = stats.thirst
 	fatigue_bar.value = stats.fatigue
 	health_bar.value = stats.health
+	stats.bleeding_changed.connect(_on_bleeding_changed)
+	_on_bleeding_changed(stats.is_bleeding)
 	_update_critical_overlay()
+
+func _on_bleeding_changed(active: bool) -> void:
+	bleeding_label.visible = active
 
 func _on_stat_changed(stat_name: String, value: float) -> void:
 	match stat_name:

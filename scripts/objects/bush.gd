@@ -12,7 +12,6 @@ const MAX_USES := 3
 @export var uses_remaining := MAX_USES
 
 func _ready() -> void:
-	super._ready()
 	TimeManager.morning_arrived.connect(_on_morning_arrived)
 
 func interact(player: Node) -> void:

@@ -26,6 +26,7 @@ func _on_player_knocked_out() -> void:
 	player.global_position = respawn_position
 	var stats: Node = player.get_node("SurvivalStats")
 	stats.restore_health(stats.MAX_VALUE)
+	stats.stop_bleeding()
 	stats.hunger = max(stats.hunger - KNOCKED_OUT_STAT_PENALTY, 0.0)
 	stats.thirst = max(stats.thirst - KNOCKED_OUT_STAT_PENALTY, 0.0)
 	stats.stat_changed.emit("hunger", stats.hunger)

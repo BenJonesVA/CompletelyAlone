@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/objects/bush.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/objects/first_aid_kit.gd" id="8"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -31,6 +32,9 @@ size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dog"]
 size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kit"]
+size = Vector2(20, 20)
 
 [node name="Home" type="Node2D"]
 script = ExtResource("1")
@@ -153,8 +157,8 @@ color = Color(0.35, 0.25, 0.15, 1)
 position = Vector2(160, 112)
 
 [node name="Fridge" type="Area2D" parent="."]
+input_pickable = false
 position = Vector2(60, 40)
-input_pickable = true
 script = ExtResource("3")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
@@ -165,8 +169,8 @@ color = Color(0.7, 0.75, 0.85, 1)
 polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
 [node name="Bed" type="Area2D" parent="."]
+input_pickable = false
 position = Vector2(240, 160)
-input_pickable = true
 script = ExtResource("4")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
@@ -177,8 +181,8 @@ color = Color(0.6, 0.3, 0.3, 1)
 polygon = PackedVector2Array(-24, -12, 24, -12, 24, 12, -24, 12)
 
 [node name="BushA" type="Area2D" parent="."]
+input_pickable = false
 position = Vector2(80, 340)
-input_pickable = true
 script = ExtResource("6")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BushA"]
@@ -189,8 +193,8 @@ color = Color(0.15, 0.45, 0.15, 1)
 polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
 
 [node name="BushB" type="Area2D" parent="."]
+input_pickable = false
 position = Vector2(260, 390)
-input_pickable = true
 script = ExtResource("6")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BushB"]
@@ -212,5 +216,17 @@ shape = SubResource("RectangleShape2D_dog")
 [node name="Polygon2D" type="Polygon2D" parent="WildDog"]
 color = Color(0.4, 0.3, 0.2, 1)
 polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[node name="FirstAidKit" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(280, 60)
+script = ExtResource("8")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FirstAidKit"]
+shape = SubResource("RectangleShape2D_kit")
+
+[node name="Polygon2D" type="Polygon2D" parent="FirstAidKit"]
+color = Color(0.9, 0.9, 0.85, 1)
+polygon = PackedVector2Array(-10, -10, 10, -10, 10, 10, -10, 10)
 
 [node name="HUD" parent="." instance=ExtResource("5")]
