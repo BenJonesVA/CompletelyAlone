@@ -27,6 +27,11 @@ func _process(delta: float) -> void:
 func is_night() -> bool:
 	return time_of_day < DAWN_HOUR or time_of_day >= DUSK_HOUR
 
+func hours_until_morning() -> float:
+	if time_of_day >= MORNING_HOUR:
+		return 24.0 - time_of_day + MORNING_HOUR
+	return MORNING_HOUR - time_of_day
+
 func sleep_to_morning() -> void:
 	if time_of_day >= MORNING_HOUR:
 		day += 1

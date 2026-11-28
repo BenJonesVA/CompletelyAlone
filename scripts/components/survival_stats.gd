@@ -48,6 +48,17 @@ func _deplete(stat_name: String, amount: float) -> void:
 	set(stat_name, value)
 	stat_changed.emit(stat_name, value)
 
+func advance_hours(hours: float) -> void:
+	_deplete("hunger", hunger_depletion_per_hour * hours)
+	_deplete("thirst", thirst_depletion_per_hour * hours)
+	_deplete("fatigue", fatigue_depletion_per_hour * hours)
+
+func drain_hunger(amount: float) -> void:
+	_deplete("hunger", amount)
+
+func drain_thirst(amount: float) -> void:
+	_deplete("thirst", amount)
+
 func restore_hunger(amount: float) -> void:
 	hunger = clamp(hunger + amount, 0.0, MAX_VALUE)
 	stat_changed.emit("hunger", hunger)

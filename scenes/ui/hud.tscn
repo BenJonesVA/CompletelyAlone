@@ -1,6 +1,18 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hunger"]
+bg_color = Color(0.85, 0.55, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_thirst"]
+bg_color = Color(0.25, 0.55, 0.85, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fatigue"]
+bg_color = Color(0.55, 0.35, 0.75, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
+bg_color = Color(0.8, 0.2, 0.2, 1)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -16,7 +28,7 @@ color = Color(0.4, 0, 0, 0)
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 200.0
-offset_bottom = 140.0
+offset_bottom = 230.0
 mouse_filter = 2
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
@@ -28,30 +40,50 @@ layout_mode = 2
 layout_mode = 2
 text = "Day 1 — 07:00"
 
+[node name="HungerLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Hunger"
+
 [node name="HungerBar" type="ProgressBar" parent="Margin/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 16)
+theme_override_styles/fill = SubResource("StyleBoxFlat_hunger")
 max_value = 100.0
 value = 100.0
 show_percentage = false
+
+[node name="ThirstLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Thirst"
 
 [node name="ThirstBar" type="ProgressBar" parent="Margin/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 16)
+theme_override_styles/fill = SubResource("StyleBoxFlat_thirst")
 max_value = 100.0
 value = 100.0
 show_percentage = false
+
+[node name="FatigueLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Fatigue"
 
 [node name="FatigueBar" type="ProgressBar" parent="Margin/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 16)
+theme_override_styles/fill = SubResource("StyleBoxFlat_fatigue")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
+[node name="HealthLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+text = "Health"
+
 [node name="HealthBar" type="ProgressBar" parent="Margin/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 16)
+theme_override_styles/fill = SubResource("StyleBoxFlat_health")
 max_value = 100.0
 value = 100.0
 show_percentage = false

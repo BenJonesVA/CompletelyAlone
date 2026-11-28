@@ -31,6 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if get_global_mouse_position().distance_to(global_position) > CLICK_RADIUS:
 		return
+	get_viewport().set_input_as_handled()
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null or global_position.distance_to(player.global_position) > SCARE_RANGE:
 		return
