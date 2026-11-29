@@ -94,21 +94,33 @@ text = "Bleeding!"
 visible = false
 modulate = Color(0.9, 0.2, 0.2, 1)
 
-[node name="InventoryBar" type="HBoxContainer" parent="Margin/VBox"]
-layout_mode = 2
-
 [node name="JournalMargin" type="MarginContainer" parent="."]
 anchor_left = 0.0
 anchor_top = 1.0
 anchor_right = 0.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = -130.0
+offset_top = -226.0
 offset_right = 268.0
-offset_bottom = -8.0
+offset_bottom = -96.0
 mouse_filter = 2
 theme_override_constants/margin_left = 6
 theme_override_constants/margin_bottom = 6
 
 [node name="JournalBox" type="VBoxContainer" parent="JournalMargin"]
 layout_mode = 2
+
+[node name="InventoryPanel" type="MarginContainer" parent="."]
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -88.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+
+[node name="InventoryGrid" type="GridContainer" parent="InventoryPanel"]
+layout_mode = 2
+columns = 6

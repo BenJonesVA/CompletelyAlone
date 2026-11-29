@@ -11,7 +11,9 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
 @onready var bleeding_label: Label = $Margin/VBox/BleedingLabel
-@onready var inventory_bar: HBoxContainer = $Margin/VBox/InventoryBar
+@onready var inventory_grid: GridContainer = $InventoryPanel/InventoryGrid
+
+const SLOT_SIZE := Vector2(48, 36)
 
 var _inventory: Node
 
@@ -57,18 +59,22 @@ func bind_inventory(inventory: Node) -> void:
 	_on_inventory_changed(inventory.slots)
 
 func _on_inventory_changed(slots: Array) -> void:
-	for child in inventory_bar.get_children():
+	for child in inventory_grid.get_children():
 		child.queue_free()
 	for i in slots.size():
 		var slot = slots[i]
 		var button := Button.new()
+		button.custom_minimum_size = SLOT_SIZE
+		button.clip_text = true
 		if slot == null:
 			button.text = "-"
 			button.disabled = true
 		else:
-			button.text = "%s x%d" % [slot["item"].display_name, slot["count"]]
+			var item_name: String = slot["item"].display_name
+			button.text = "%s\n%d" % [item_name.substr(0, 3), slot["count"]]
+			button.tooltip_text = "%s x%d" % [item_name, slot["count"]]
 			button.pressed.connect(_on_slot_pressed.bind(i))
-		inventory_bar.add_child(button)
+		inventory_grid.add_child(button)
 
 func _on_slot_pressed(slot_index: int) -> void:
 	var player := get_tree().get_first_node_in_group("player")
