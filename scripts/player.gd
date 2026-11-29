@@ -12,6 +12,13 @@ const INPUT_ROTATION := -PI / 4.0
 
 func _ready() -> void:
 	add_to_group("player")
+	add_to_group("saveable")
+
+func get_save_data() -> Dictionary:
+	return {"position": [global_position.x, global_position.y]}
+
+func apply_save_data(data: Dictionary) -> void:
+	global_position = Vector2(data["position"][0], data["position"][1])
 
 func _physics_process(_delta: float) -> void:
 	var speed := SPEED

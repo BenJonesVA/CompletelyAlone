@@ -9,7 +9,14 @@ const MAX_USES := 5
 @export var uses_remaining := MAX_USES
 
 func _ready() -> void:
+	add_to_group("saveable")
 	TimeManager.morning_arrived.connect(_on_morning_arrived)
+
+func get_save_data() -> Dictionary:
+	return {"uses_remaining": uses_remaining}
+
+func apply_save_data(data: Dictionary) -> void:
+	uses_remaining = data.get("uses_remaining", uses_remaining)
 
 func interact(player: Node) -> void:
 	var stats: Node = player.get_node("SurvivalStats")

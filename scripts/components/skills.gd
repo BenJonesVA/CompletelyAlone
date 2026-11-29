@@ -8,6 +8,17 @@ const XP_PER_FAILURE := 0.03
 
 var levels: Dictionary = {}
 
+func _ready() -> void:
+	add_to_group("saveable")
+
+func get_save_data() -> Dictionary:
+	return {"levels": levels.duplicate()}
+
+func apply_save_data(data: Dictionary) -> void:
+	levels = (data.get("levels", {}) as Dictionary).duplicate()
+	for skill_name in levels.keys():
+		skill_changed.emit(skill_name, levels[skill_name])
+
 func get_level(skill_name: String) -> float:
 	return levels.get(skill_name, 0.0)
 

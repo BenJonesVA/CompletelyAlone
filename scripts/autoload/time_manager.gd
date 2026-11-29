@@ -13,6 +13,18 @@ var time_of_day: float = MORNING_HOUR
 var day: int = 1
 var _last_emitted_minute: int = -1
 
+func _ready() -> void:
+	add_to_group("saveable")
+
+func get_save_data() -> Dictionary:
+	return {"day": day, "time_of_day": time_of_day}
+
+func apply_save_data(data: Dictionary) -> void:
+	day = data.get("day", day)
+	time_of_day = data.get("time_of_day", time_of_day)
+	_last_emitted_minute = int(time_of_day * 60.0)
+	time_changed.emit(time_of_day, day)
+
 func _process(delta: float) -> void:
 	var hours_per_second := 24.0 / DAY_LENGTH_SECONDS
 	time_of_day += hours_per_second * delta

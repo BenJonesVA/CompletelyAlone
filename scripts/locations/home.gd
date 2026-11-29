@@ -15,6 +15,7 @@ func _ready() -> void:
 	TimeManager.time_changed.connect(_on_time_changed)
 	player.get_node("SurvivalStats").knocked_out.connect(_on_player_knocked_out)
 	_update_lighting()
+	SaveManager.load_game()
 
 func _on_time_changed(_time_of_day: float, _day: int) -> void:
 	_update_lighting()

@@ -1,0 +1,59 @@
+extends Node
+
+## Autosave only -- no player-facing save/load controls, so a bad outcome
+## can't be undone by reloading an earlier save. Any node in the "saveable"
+## group is (de)serialized by calling its own get_save_data()/
+## apply_save_data(); this script never needs to know what that data is,
+## so new systems opt in later without changing this file.
+
+const SAVE_PATH := "user://save.json"
+const AUTOSAVE_INTERVAL_SECONDS := 60.0
+
+func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	var timer := Timer.new()
+	timer.wait_time = AUTOSAVE_INTERVAL_SECONDS
+	timer.autostart = true
+	timer.timeout.connect(save_game)
+	add_child(timer)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+		get_tree().quit()
+
+func save_game() -> void:
+	var nodes_data: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("saveable"):
+		if node.has_method("get_save_data"):
+			nodes_data[_key_for(node)] = node.get_save_data()
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("SaveManager: could not open %s for writing." % SAVE_PATH)
+		return
+	file.store_string(JSON.stringify({"version": 1, "nodes": nodes_data}))
+
+func load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("SaveManager: could not open %s for reading." % SAVE_PATH)
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("nodes"):
+		push_warning("SaveManager: save file is corrupt or unreadable, ignoring it.")
+		return
+	var nodes_data: Dictionary = parsed["nodes"]
+	for node in get_tree().get_nodes_in_group("saveable"):
+		if not node.has_method("apply_save_data"):
+			continue
+		var key := _key_for(node)
+		if nodes_data.has(key):
+			node.apply_save_data(nodes_data[key])
+
+func _key_for(node: Node) -> String:
+	var current_scene := get_tree().current_scene
+	if current_scene != null and current_scene.is_ancestor_of(node):
+		return str(current_scene.get_path_to(node))
+	return node.name

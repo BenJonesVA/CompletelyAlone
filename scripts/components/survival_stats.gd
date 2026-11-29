@@ -20,6 +20,32 @@ var health := MAX_VALUE
 var is_bleeding := false
 var bleed_timer := 0.0
 
+func _ready() -> void:
+	add_to_group("saveable")
+
+func get_save_data() -> Dictionary:
+	return {
+		"hunger": hunger,
+		"thirst": thirst,
+		"fatigue": fatigue,
+		"health": health,
+		"is_bleeding": is_bleeding,
+		"bleed_timer": bleed_timer,
+	}
+
+func apply_save_data(data: Dictionary) -> void:
+	hunger = data.get("hunger", hunger)
+	thirst = data.get("thirst", thirst)
+	fatigue = data.get("fatigue", fatigue)
+	health = data.get("health", health)
+	is_bleeding = data.get("is_bleeding", is_bleeding)
+	bleed_timer = data.get("bleed_timer", bleed_timer)
+	stat_changed.emit("hunger", hunger)
+	stat_changed.emit("thirst", thirst)
+	stat_changed.emit("fatigue", fatigue)
+	stat_changed.emit("health", health)
+	bleeding_changed.emit(is_bleeding)
+
 func _process(delta: float) -> void:
 	var hours_passed := (24.0 / TimeManager.DAY_LENGTH_SECONDS) * delta
 	_deplete("hunger", hunger_depletion_per_hour * hours_passed)
