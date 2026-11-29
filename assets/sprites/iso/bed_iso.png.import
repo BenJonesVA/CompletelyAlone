@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvd3gk4qa2gpa"
-path="res://.godot/imported/fridge.png-60fab288a6e783fbfd85de6b7fa976b6.ctex"
+uid="uid://c48jmvwnsf3l0"
+path="res://.godot/imported/bed_iso.png-7c05eac37e423853af7bd22f9f4beda8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fridge.png"
-dest_files=["res://.godot/imported/fridge.png-60fab288a6e783fbfd85de6b7fa976b6.ctex"]
+source_file="res://assets/sprites/iso/bed_iso.png"
+dest_files=["res://.godot/imported/bed_iso.png-7c05eac37e423853af7bd22f9f4beda8.ctex"]
 
 [params]
 

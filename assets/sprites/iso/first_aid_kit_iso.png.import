@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ly5qcfeyvvm1"
-path="res://.godot/imported/first_aid_kit.png-ca1e911f291c03d353486cee5722076c.ctex"
+uid="uid://pgebxxdt8ump"
+path="res://.godot/imported/first_aid_kit_iso.png-0d6974d5b46513598919820293f74f42.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/first_aid_kit.png"
-dest_files=["res://.godot/imported/first_aid_kit.png-ca1e911f291c03d353486cee5722076c.ctex"]
+source_file="res://assets/sprites/iso/first_aid_kit_iso.png"
+dest_files=["res://.godot/imported/first_aid_kit_iso.png-0d6974d5b46513598919820293f74f42.ctex"]
 
 [params]
 

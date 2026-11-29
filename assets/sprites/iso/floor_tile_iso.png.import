@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e8co8gn5jwbg"
-path="res://.godot/imported/player.png-e1eaffe0873063c60a0d0b322e4d87d9.ctex"
+uid="uid://c8jepm4f24agw"
+path="res://.godot/imported/floor_tile_iso.png-c12798678a56b9535f13ee28a3654342.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player.png"
-dest_files=["res://.godot/imported/player.png-e1eaffe0873063c60a0d0b322e4d87d9.ctex"]
+source_file="res://assets/sprites/iso/floor_tile_iso.png"
+dest_files=["res://.godot/imported/floor_tile_iso.png-c12798678a56b9535f13ee28a3654342.ctex"]
 
 [params]
 

@@ -7,7 +7,8 @@ class_name Interactable
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
-	if get_global_mouse_position().distance_to(global_position) > click_radius:
+	var logical_click := IsoProjection.unproject(get_global_mouse_position())
+	if logical_click.distance_to(global_position) > click_radius:
 		return
 	get_viewport().set_input_as_handled()
 	var player := get_tree().get_first_node_in_group("player")

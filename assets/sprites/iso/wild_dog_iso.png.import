@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cslyhibij3mii"
-path="res://.godot/imported/grass_tile.png-2f9bca37059a095ef99eb5bca3ebdbdc.ctex"
+uid="uid://bw330m7mqq387"
+path="res://.godot/imported/wild_dog_iso.png-5febf64a8d12699ffd0de2b6914e2831.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/grass_tile.png"
-dest_files=["res://.godot/imported/grass_tile.png-2f9bca37059a095ef99eb5bca3ebdbdc.ctex"]
+source_file="res://assets/sprites/iso/wild_dog_iso.png"
+dest_files=["res://.godot/imported/wild_dog_iso.png-5febf64a8d12699ffd0de2b6914e2831.ctex"]
 
 [params]
 

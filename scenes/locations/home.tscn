@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
@@ -8,13 +8,17 @@
 [ext_resource type="Script" path="res://scripts/objects/bush.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/objects/first_aid_kit.gd" id="8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/floor_tile.png" id="9"]
-[ext_resource type="Texture2D" path="res://assets/sprites/grass_tile.png" id="10"]
-[ext_resource type="Texture2D" path="res://assets/sprites/fridge.png" id="11"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bed.png" id="12"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bush.png" id="13"]
-[ext_resource type="Texture2D" path="res://assets/sprites/wild_dog.png" id="14"]
-[ext_resource type="Texture2D" path="res://assets/sprites/first_aid_kit.png" id="15"]
+[ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wall_iso.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/bed_iso.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wild_dog_iso.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/first_aid_kit_iso.png" id="19"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -49,198 +53,145 @@ script = ExtResource("1")
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(1, 1, 1, 1)
 
-[node name="Floor" type="TextureRect" parent="."]
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 320.0
-offset_bottom = 224.0
-mouse_filter = 2
-texture = ExtResource("9")
-stretch_mode = 1
+[node name="World" type="Node2D" parent="."]
 
-[node name="YardFloor" type="TextureRect" parent="."]
-offset_left = -16.0
-offset_top = 240.0
-offset_right = 336.0
-offset_bottom = 440.0
-mouse_filter = 2
-texture = ExtResource("10")
-stretch_mode = 1
+[node name="Walls" type="StaticBody2D" parent="World"]
 
-[node name="Walls" type="StaticBody2D" parent="."]
-
-[node name="Top" type="CollisionShape2D" parent="Walls"]
+[node name="Top" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(160, -8)
 shape = SubResource("RectangleShape2D_top")
 
-[node name="BottomLeft" type="CollisionShape2D" parent="Walls"]
+[node name="BottomLeft" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(60, 232)
 shape = SubResource("RectangleShape2D_bottom_half")
 
-[node name="BottomRight" type="CollisionShape2D" parent="Walls"]
+[node name="BottomRight" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(260, 232)
 shape = SubResource("RectangleShape2D_bottom_half")
 
-[node name="Left" type="CollisionShape2D" parent="Walls"]
+[node name="Left" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(-8, 112)
 shape = SubResource("RectangleShape2D_left")
 
-[node name="Right" type="CollisionShape2D" parent="Walls"]
+[node name="Right" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(328, 112)
 shape = SubResource("RectangleShape2D_right")
 
-[node name="YardLeft" type="CollisionShape2D" parent="Walls"]
+[node name="YardLeft" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(-8, 340)
 shape = SubResource("RectangleShape2D_left")
 
-[node name="YardRight" type="CollisionShape2D" parent="Walls"]
+[node name="YardRight" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(328, 340)
 shape = SubResource("RectangleShape2D_left")
 
-[node name="YardBottom" type="CollisionShape2D" parent="Walls"]
+[node name="YardBottom" type="CollisionShape2D" parent="World/Walls"]
 position = Vector2(160, 448)
 shape = SubResource("RectangleShape2D_top")
 
-[node name="WallVisualTop" type="ColorRect" parent="."]
-offset_left = -16.0
-offset_top = -16.0
-offset_right = 336.0
-offset_bottom = 0.0
-mouse_filter = 2
-color = Color(0.25, 0.25, 0.25, 1)
-
-[node name="WallVisualBottomLeft" type="ColorRect" parent="."]
-offset_left = -16.0
-offset_top = 224.0
-offset_right = 136.0
-offset_bottom = 240.0
-mouse_filter = 2
-color = Color(0.25, 0.25, 0.25, 1)
-
-[node name="WallVisualBottomRight" type="ColorRect" parent="."]
-offset_left = 184.0
-offset_top = 224.0
-offset_right = 336.0
-offset_bottom = 240.0
-mouse_filter = 2
-color = Color(0.25, 0.25, 0.25, 1)
-
-[node name="WallVisualLeft" type="ColorRect" parent="."]
-offset_left = -16.0
-offset_top = -16.0
-offset_right = 0.0
-offset_bottom = 240.0
-mouse_filter = 2
-color = Color(0.25, 0.25, 0.25, 1)
-
-[node name="WallVisualRight" type="ColorRect" parent="."]
-offset_left = 320.0
-offset_top = -16.0
-offset_right = 336.0
-offset_bottom = 240.0
-mouse_filter = 2
-color = Color(0.25, 0.25, 0.25, 1)
-
-[node name="DoorThreshold" type="ColorRect" parent="."]
-offset_left = 136.0
-offset_top = 224.0
-offset_right = 184.0
-offset_bottom = 240.0
-mouse_filter = 2
-color = Color(0.45, 0.35, 0.2, 1)
-
-[node name="FenceVisualLeft" type="ColorRect" parent="."]
-offset_left = -16.0
-offset_top = 240.0
-offset_right = 0.0
-offset_bottom = 440.0
-mouse_filter = 2
-color = Color(0.35, 0.25, 0.15, 1)
-
-[node name="FenceVisualRight" type="ColorRect" parent="."]
-offset_left = 320.0
-offset_top = 240.0
-offset_right = 336.0
-offset_bottom = 440.0
-mouse_filter = 2
-color = Color(0.35, 0.25, 0.15, 1)
-
-[node name="FenceVisualBottom" type="ColorRect" parent="."]
-offset_left = -16.0
-offset_top = 440.0
-offset_right = 336.0
-offset_bottom = 456.0
-mouse_filter = 2
-color = Color(0.35, 0.25, 0.15, 1)
-
-[node name="Player" parent="." instance=ExtResource("2")]
+[node name="Player" parent="World" instance=ExtResource("2")]
 position = Vector2(160, 112)
 
-[node name="Fridge" type="Area2D" parent="."]
+[node name="Fridge" type="Area2D" parent="World"]
 input_pickable = false
 position = Vector2(60, 40)
 script = ExtResource("3")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Fridge"]
 shape = SubResource("RectangleShape2D_fridge")
 
-[node name="Sprite2D" type="Sprite2D" parent="Fridge"]
-texture = ExtResource("11")
+[node name="Sprite2D" type="Sprite2D" parent="World/Fridge"]
+texture = ExtResource("15")
+script = ExtResource("9")
+visual_offset = Vector2(0, -17)
 
-[node name="Bed" type="Area2D" parent="."]
+[node name="Bed" type="Area2D" parent="World"]
 input_pickable = false
 position = Vector2(240, 160)
 script = ExtResource("4")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Bed"]
 shape = SubResource("RectangleShape2D_bed")
 
-[node name="Sprite2D" type="Sprite2D" parent="Bed"]
-texture = ExtResource("12")
+[node name="Sprite2D" type="Sprite2D" parent="World/Bed"]
+texture = ExtResource("16")
+script = ExtResource("9")
+visual_offset = Vector2(0, -10)
 
-[node name="BushA" type="Area2D" parent="."]
+[node name="BushA" type="Area2D" parent="World"]
 input_pickable = false
 position = Vector2(80, 340)
 script = ExtResource("6")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BushA"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushA"]
 shape = SubResource("RectangleShape2D_bush")
 
-[node name="Sprite2D" type="Sprite2D" parent="BushA"]
-texture = ExtResource("13")
+[node name="Sprite2D" type="Sprite2D" parent="World/BushA"]
+texture = ExtResource("17")
+script = ExtResource("9")
+visual_offset = Vector2(0, -10)
 
-[node name="BushB" type="Area2D" parent="."]
+[node name="BushB" type="Area2D" parent="World"]
 input_pickable = false
 position = Vector2(260, 390)
 script = ExtResource("6")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BushB"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushB"]
 shape = SubResource("RectangleShape2D_bush")
 
-[node name="Sprite2D" type="Sprite2D" parent="BushB"]
-texture = ExtResource("13")
+[node name="Sprite2D" type="Sprite2D" parent="World/BushB"]
+texture = ExtResource("17")
+script = ExtResource("9")
+visual_offset = Vector2(0, -10)
 
-[node name="WildDog" type="CharacterBody2D" parent="."]
+[node name="WildDog" type="CharacterBody2D" parent="World"]
 position = Vector2(160, 380)
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("7")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WildDog"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/WildDog"]
 shape = SubResource("RectangleShape2D_dog")
 
-[node name="Sprite2D" type="Sprite2D" parent="WildDog"]
-texture = ExtResource("14")
+[node name="Sprite2D" type="Sprite2D" parent="World/WildDog"]
+texture = ExtResource("18")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
 
-[node name="FirstAidKit" type="Area2D" parent="."]
+[node name="FirstAidKit" type="Area2D" parent="World"]
 input_pickable = false
 position = Vector2(280, 60)
 script = ExtResource("8")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FirstAidKit"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/FirstAidKit"]
 shape = SubResource("RectangleShape2D_kit")
 
-[node name="Sprite2D" type="Sprite2D" parent="FirstAidKit"]
-texture = ExtResource("15")
+[node name="Sprite2D" type="Sprite2D" parent="World/FirstAidKit"]
+texture = ExtResource("19")
+script = ExtResource("9")
+visual_offset = Vector2(0, -9)
+
+[node name="Background" type="Node2D" parent="."]
+
+[node name="FloorTiles" type="Node2D" parent="Background"]
+script = ExtResource("10")
+tile_texture = ExtResource("12")
+origin = Vector2(0, 0)
+area_size = Vector2(320, 224)
+tile_step = 64.0
+
+[node name="YardTiles" type="Node2D" parent="Background"]
+script = ExtResource("10")
+tile_texture = ExtResource("13")
+origin = Vector2(-16, 240)
+area_size = Vector2(352, 200)
+tile_step = 64.0
+
+[node name="WallArt" type="Node2D" parent="Background"]
+script = ExtResource("11")
+wall_texture = ExtResource("14")
+
+[node name="VisualLayer" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="HUD" parent="." instance=ExtResource("5")]

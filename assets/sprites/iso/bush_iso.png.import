@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d03ik8b0vjwg4"
-path="res://.godot/imported/bed.png-2a4ac332406338198313736f6195bf44.ctex"
+uid="uid://bjnoulboapwbk"
+path="res://.godot/imported/bush_iso.png-c03ad2b43bb02903e72a2cabe02339e9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/bed.png"
-dest_files=["res://.godot/imported/bed.png-2a4ac332406338198313736f6195bf44.ctex"]
+source_file="res://assets/sprites/iso/bush_iso.png"
+dest_files=["res://.godot/imported/bush_iso.png-c03ad2b43bb02903e72a2cabe02339e9.ctex"]
 
 [params]
 

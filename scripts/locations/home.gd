@@ -7,7 +7,7 @@ const KNOCKED_OUT_STAT_PENALTY := 20.0
 @export var respawn_position := Vector2(160, 112)
 
 @onready var hud: CanvasLayer = $HUD
-@onready var player: CharacterBody2D = $Player
+@onready var player: CharacterBody2D = $World/Player
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 
 func _ready() -> void:
