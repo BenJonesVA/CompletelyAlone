@@ -6,7 +6,8 @@ extends Node
 ## apply_save_data(); this script never needs to know what that data is,
 ## so new systems opt in later without changing this file.
 
-const SAVE_PATH := "user://save.json"
+## A var so the test suite can point it at a throwaway file.
+var save_path := "user://save.json"
 const AUTOSAVE_INTERVAL_SECONDS := 60.0
 
 func _ready() -> void:
@@ -33,8 +34,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		new_game()
 
 func new_game() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(SAVE_PATH)
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	TimeManager.reset()
 	print("[DEBUG] New game: save cleared, reloading scene.")
 	get_tree().reload_current_scene()
@@ -44,18 +45,18 @@ func save_game() -> void:
 	for node in get_tree().get_nodes_in_group("saveable"):
 		if node.has_method("get_save_data"):
 			nodes_data[_key_for(node)] = node.get_save_data()
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
-		push_warning("SaveManager: could not open %s for writing." % SAVE_PATH)
+		push_warning("SaveManager: could not open %s for writing." % save_path)
 		return
 	file.store_string(JSON.stringify({"version": 1, "nodes": nodes_data}))
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
-		push_warning("SaveManager: could not open %s for reading." % SAVE_PATH)
+		push_warning("SaveManager: could not open %s for reading." % save_path)
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("nodes"):

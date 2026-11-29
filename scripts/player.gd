@@ -8,9 +8,9 @@ const CRITICAL_SPEED_MULTIPLIER = 0.5
 # rotation is the one deliberate coupling to the isometric projection.
 const INPUT_ROTATION := -PI / 4.0
 
-@onready var survival_stats: Node = $SurvivalStats
-@onready var injury_state: Node = $InjuryState
-@onready var procedure_runner: Node = $ProcedureRunner
+@onready var survival_stats: SurvivalStats = $SurvivalStats
+@onready var injury_state: InjuryState = $InjuryState
+@onready var procedure_runner: ProcedureRunner = $ProcedureRunner
 
 func _ready() -> void:
 	add_to_group("player")
@@ -26,7 +26,7 @@ func _physics_process(_delta: float) -> void:
 	if procedure_runner.is_active:
 		velocity = Vector2.ZERO
 		return
-	var speed: float = SPEED * injury_state.get_speed_multiplier()
+	var speed := SPEED * injury_state.get_speed_multiplier()
 	if survival_stats.is_critical():
 		speed *= CRITICAL_SPEED_MULTIPLIER
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")

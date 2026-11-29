@@ -96,3 +96,29 @@ consuming 60GB+ RSS and climbing, a direct `kill -9 <pid>` from the agent was
 blocked by the permission system. In a repeat of that situation: hand the
 exact command to the user immediately and clearly rather than looking for a
 workaround.
+
+## A signal handler can wipe state mid-function — re-check after emitting
+
+**Symptom:** after bleeding out, the player woke at home with a brand-new
+infection, even though the collapse clears every injury. Separately, a bite
+that knocked the player out left them bleeding at home.
+
+**Cause:** `drain_health()` emits `knocked_out` synchronously, and the
+handler clears all injuries *inside* that call. The bleed code then carried
+on with its stale assumption ("still bleeding, timer ran out → roll
+infection"). The dog applied the bleed *after* the damage call, i.e. after
+the collapse had already cleared injuries.
+
+**Takeaway:** any call that can emit a game-state-resetting signal
+(collapse, death, scene change) is a boundary — re-check state after it, or
+order side effects before it. Heavy reactions to such signals (the collapse
+recovery, which itself skips time) are now deferred so they can't re-enter
+the code that triggered them.
+
+## `--script` test entry points can't name classes that use autoloads
+
+A `godot --headless --script res://tests/run_tests.gd` entry point is
+compiled before autoloads are registered. Type-annotating anything with
+`SurvivalStats`, `TreatmentItem`, etc. forces those scripts to compile early
+and fail on their `TimeManager`/`Notifier` references ("Identifier not
+found"). Keep the test runner untyped against game classes.

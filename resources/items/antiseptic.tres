@@ -6,7 +6,9 @@
 script = ExtResource("1")
 display_name = "Antiseptic"
 max_stack = 3
-treats_injury = "infection"
+treats_injury = 2
+max_severity = 2
+too_severe_message = "Ointment can't reach an infection this deep. You need antibiotics."
 procedure_steps = Array[String](["Wash your hands", "Clean the wound with water", "Apply antiseptic ointment", "Cover with a clean dressing"])
 base_success_chance = 0.4
 skill_success_bonus = 0.45

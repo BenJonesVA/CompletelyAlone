@@ -3,6 +3,7 @@ extends Node2D
 const DAY_COLOR := Color(1, 1, 1, 1)
 const NIGHT_COLOR := Color(0.15, 0.15, 0.35, 1)
 const KNOCKED_OUT_STAT_PENALTY := 20.0
+const KNOCKED_OUT_HOURS := 8.0
 
 @export var respawn_position := Vector2(160, 112)
 
@@ -13,7 +14,7 @@ const KNOCKED_OUT_STAT_PENALTY := 20.0
 func _ready() -> void:
 	hud.bind_player(player)
 	TimeManager.time_changed.connect(_on_time_changed)
-	player.get_node("SurvivalStats").knocked_out.connect(_on_player_knocked_out)
+	(player.get_node("SurvivalStats") as SurvivalStats).knocked_out.connect(_on_player_knocked_out)
 	_update_lighting()
 	SaveManager.load_game()
 
@@ -23,13 +24,18 @@ func _on_time_changed(_time_of_day: float, _day: int) -> void:
 func _update_lighting() -> void:
 	canvas_modulate.color = DAY_COLOR.lerp(NIGHT_COLOR, TimeManager.get_darkness())
 
+## Deferred: a collapse can happen in the middle of a TimeManager.sleep()
+## (an infection killing you in your sleep), and recovering itself sleeps.
 func _on_player_knocked_out() -> void:
+	_recover_from_collapse.call_deferred()
+
+func _recover_from_collapse() -> void:
+	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	Notifier.send("Everything goes dark...")
 	player.global_position = respawn_position
-	var stats: Node = player.get_node("SurvivalStats")
-	stats.advance_hours(TimeManager.hours_until_morning())
-	stats.restore_health(stats.MAX_VALUE)
-	stats.restore_fatigue(stats.MAX_VALUE)
 	player.get_node("InjuryState").clear_all()
+	stats.restore_health(stats.MAX_VALUE)
+	TimeManager.sleep(KNOCKED_OUT_HOURS)
 	stats.drain_hunger(KNOCKED_OUT_STAT_PENALTY)
 	stats.drain_thirst(KNOCKED_OUT_STAT_PENALTY)
-	TimeManager.sleep_to_morning()
+	Notifier.send("You come to at home hours later, weak and parched.")

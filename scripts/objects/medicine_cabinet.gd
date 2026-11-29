@@ -1,34 +1,35 @@
-extends "res://scripts/interactable.gd"
+extends "res://scripts/objects/scavenge_source.gd"
 
-const MAX_USES := 3
 const FIND_CHANCE := 0.5
 
 @export var possible_items: Array[ItemData] = []
-@export var uses_remaining := MAX_USES
-
-func _ready() -> void:
-	add_to_group("saveable")
-	TimeManager.morning_arrived.connect(_on_morning_arrived)
-
-func get_save_data() -> Dictionary:
-	return {"uses_remaining": uses_remaining}
-
-func apply_save_data(data: Dictionary) -> void:
-	uses_remaining = data.get("uses_remaining", uses_remaining)
+## Relative odds for each entry in possible_items (same order). Missing
+## entries count as 1.
+@export var item_weights: Array[float] = []
 
 func interact(player: Node) -> void:
-	if uses_remaining <= 0:
+	if not take_use():
 		Notifier.send("You've already picked the cabinet clean.")
 		return
-	uses_remaining -= 1
 	if possible_items.is_empty() or randf() > FIND_CHANCE:
 		Notifier.send("You rummage through expired pills. Nothing useful.")
 		return
-	var item: ItemData = possible_items.pick_random()
+	var item := _pick_item()
 	if player.get_node("Inventory").add_item(item):
 		Notifier.send("You find: %s." % item.display_name)
 	else:
 		Notifier.send("Your inventory is full.")
 
-func _on_morning_arrived(_day: int) -> void:
-	uses_remaining = MAX_USES
+func _pick_item() -> ItemData:
+	var weights: Array[float] = []
+	var total := 0.0
+	for i in possible_items.size():
+		var w: float = item_weights[i] if i < item_weights.size() else 1.0
+		weights.append(w)
+		total += w
+	var roll := randf() * total
+	for i in possible_items.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			return possible_items[i]
+	return possible_items.back()

@@ -17,7 +17,7 @@ const MAX_OVERLAY_ALPHA := 0.35
 
 const SLOT_SIZE := Vector2(48, 36)
 
-var _inventory: Node
+var _inventory: Inventory
 
 const MAX_JOURNAL_LINES := 5
 const JOURNAL_MIN_ALPHA := 0.35
@@ -49,25 +49,25 @@ func _refresh_journal_fade() -> void:
 		lines[i].modulate = Color(1.0, 1.0, 1.0, lerp(JOURNAL_MIN_ALPHA, 1.0, fade))
 
 func bind_player(player: Node) -> void:
-	var stats: Node = player.get_node("SurvivalStats")
+	var stats: SurvivalStats = player.get_node("SurvivalStats")
 	stats.stat_changed.connect(_on_stat_changed)
 	hunger_bar.value = stats.hunger
 	thirst_bar.value = stats.thirst
 	fatigue_bar.value = stats.fatigue
 	health_bar.value = stats.health
-	var injuries: Node = player.get_node("InjuryState")
+	var injuries: InjuryState = player.get_node("InjuryState")
 	injuries.injuries_changed.connect(_on_injuries_changed.bind(injuries))
 	_on_injuries_changed(injuries)
 	_update_critical_overlay()
 	bind_inventory(player.get_node("Inventory"))
 	character_screen.bind(player)
-	var runner: Node = player.get_node("ProcedureRunner")
+	var runner: ProcedureRunner = player.get_node("ProcedureRunner")
 	procedure_panel.bind(runner)
 	# Both panels sit centered; a procedure started from the inventory grid
 	# would otherwise open underneath an open body screen.
 	runner.procedure_started.connect(func(_item, _steps): character_screen.visible = false)
 
-func bind_inventory(inventory: Node) -> void:
+func bind_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
 	inventory.inventory_changed.connect(_on_inventory_changed)
 	_on_inventory_changed(inventory.slots)

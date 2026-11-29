@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
@@ -28,6 +28,9 @@
 [ext_resource type="Resource" path="res://resources/items/antiseptic.tres" id="26"]
 [ext_resource type="Resource" path="res://resources/items/elastic_wrap.tres" id="27"]
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="28"]
+[ext_resource type="Resource" path="res://resources/items/antibiotics.tres" id="29"]
+[ext_resource type="Script" path="res://scripts/objects/sink.gd" id="30"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/sink_iso.png" id="31"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -58,6 +61,9 @@ size = Vector2(20, 20)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cabinet"]
 size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sink"]
+size = Vector2(28, 28)
 
 [node name="Home" type="Node2D"]
 script = ExtResource("1")
@@ -113,6 +119,7 @@ input_pickable = false
 position = Vector2(60, 40)
 script = ExtResource("3")
 granted_item = ExtResource("21")
+max_uses = 5
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Fridge"]
 shape = SubResource("RectangleShape2D_fridge")
@@ -140,6 +147,8 @@ input_pickable = false
 position = Vector2(80, 340)
 script = ExtResource("6")
 granted_item = ExtResource("22")
+max_uses = 3
+regrow_per_morning = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushA"]
 shape = SubResource("RectangleShape2D_bush")
@@ -154,6 +163,8 @@ input_pickable = false
 position = Vector2(260, 390)
 script = ExtResource("6")
 granted_item = ExtResource("22")
+max_uses = 3
+regrow_per_morning = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushB"]
 shape = SubResource("RectangleShape2D_bush")
@@ -182,6 +193,7 @@ input_pickable = false
 position = Vector2(280, 60)
 script = ExtResource("8")
 granted_item = ExtResource("23")
+max_uses = 5
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/FirstAidKit"]
 shape = SubResource("RectangleShape2D_kit")
@@ -195,7 +207,9 @@ visual_offset = Vector2(0, -9)
 input_pickable = false
 position = Vector2(140, 20)
 script = ExtResource("24")
-possible_items = Array[ExtResource("28")]([ExtResource("26"), ExtResource("27")])
+possible_items = Array[ExtResource("28")]([ExtResource("26"), ExtResource("27"), ExtResource("29")])
+item_weights = Array[float]([0.45, 0.4, 0.15])
+max_uses = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/MedicineCabinet"]
 shape = SubResource("RectangleShape2D_cabinet")
@@ -204,6 +218,19 @@ shape = SubResource("RectangleShape2D_cabinet")
 texture = ExtResource("25")
 script = ExtResource("9")
 visual_offset = Vector2(0, -13)
+
+[node name="Sink" type="Area2D" parent="World"]
+input_pickable = false
+position = Vector2(100, 34)
+script = ExtResource("30")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Sink"]
+shape = SubResource("RectangleShape2D_sink")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/Sink"]
+texture = ExtResource("31")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
 
 [node name="Background" type="Node2D" parent="."]
 

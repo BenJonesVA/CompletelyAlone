@@ -1,4 +1,5 @@
 extends Node
+class_name Skills
 
 signal skill_changed(skill_name: String, level: float)
 

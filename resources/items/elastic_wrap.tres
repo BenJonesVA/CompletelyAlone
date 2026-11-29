@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Elastic Wrap"
 max_stack = 3
-treats_injury = "sprain"
+treats_injury = 1
 procedure_steps = Array[String](["Rest the injured joint", "Apply something cold", "Wrap it for compression", "Elevate the leg"])
 base_success_chance = 0.5
 skill_success_bonus = 0.4

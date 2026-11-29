@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Bandage"
 max_stack = 5
-treats_injury = "bleeding"
+treats_injury = 0
 procedure_steps = Array[String](["Apply firm direct pressure", "Rinse the wound clean", "Cover with a bandage", "Secure the dressing"])
 base_success_chance = 0.45
 skill_success_bonus = 0.45

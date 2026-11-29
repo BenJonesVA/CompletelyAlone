@@ -37,7 +37,7 @@ func use_item(slot_index: int, player: Node) -> void:
 	if slot == null:
 		return
 	var item: ItemData = slot["item"]
-	var runner: Node = player.get_node("ProcedureRunner")
+	var runner: ProcedureRunner = player.get_node("ProcedureRunner")
 	if runner.is_active:
 		Notifier.send("Your hands are busy treating yourself.")
 		return

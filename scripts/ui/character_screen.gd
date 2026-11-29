@@ -22,17 +22,19 @@ const REGIONS := {
 }
 
 const NEEDED_ITEM_TEXT := {
-	"bleeding": "a bandage",
-	"sprain": "an elastic wrap",
-	"infection": "antiseptic",
+	InjuryState.Injury.BLEEDING: "a bandage",
+	InjuryState.Injury.SPRAIN: "an elastic wrap",
+	InjuryState.Injury.INFECTION: "antiseptic or antibiotics",
 }
+
+const NO_INJURY := -1
 
 @onready var diagram: Control = $VBox/Center/Diagram
 @onready var status_label: Label = $VBox/Status
 
 var _player: Node
-var _injuries: Node
-var _inventory: Node
+var _injuries: InjuryState
+var _inventory: Inventory
 var _region_buttons: Dictionary = {}
 
 func _ready() -> void:
@@ -91,28 +93,35 @@ func _paint(region: String, color: Color, tooltip: String) -> void:
 	button.add_theme_stylebox_override("pressed", hover)
 	button.tooltip_text = tooltip
 
-func _injury_to_treat(region: String) -> String:
+func _injury_to_treat(region: String) -> int:
 	match region:
 		"right_arm":
-			if _injuries.needs_treatment("bleeding"):
-				return "bleeding"
-			if _injuries.needs_treatment("infection"):
-				return "infection"
+			if _injuries.needs_treatment(InjuryState.Injury.BLEEDING):
+				return InjuryState.Injury.BLEEDING
+			if _injuries.needs_treatment(InjuryState.Injury.INFECTION):
+				return InjuryState.Injury.INFECTION
 		"right_leg":
-			if _injuries.needs_treatment("sprain"):
-				return "sprain"
-	return ""
+			if _injuries.needs_treatment(InjuryState.Injury.SPRAIN):
+				return InjuryState.Injury.SPRAIN
+	return NO_INJURY
 
 func _on_region_pressed(region: String) -> void:
 	var injury := _injury_to_treat(region)
-	if injury == "":
+	if injury == NO_INJURY:
 		if _region_buttons[region].tooltip_text != "":
 			Notifier.send("It's healing. Give it time.")
 		return
+	# Prefer an item that can actually handle it (antibiotics over antiseptic
+	# for a deep infection); otherwise explain why what you have won't do.
+	var refusal := ""
 	for i in _inventory.slots.size():
 		var slot = _inventory.slots[i]
-		if slot != null and slot["item"] is TreatmentItem and slot["item"].treats_injury == injury:
+		if slot == null or not (slot["item"] is TreatmentItem) or slot["item"].treats_injury != injury:
+			continue
+		var reason: String = slot["item"].refusal_reason(_injuries)
+		if reason == "":
 			visible = false
 			_inventory.use_item(i, _player)
 			return
-	Notifier.send("You need %s to treat that." % NEEDED_ITEM_TEXT[injury])
+		refusal = reason
+	Notifier.send(refusal if refusal != "" else "You need %s to treat that." % NEEDED_ITEM_TEXT[injury])
