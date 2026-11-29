@@ -37,10 +37,28 @@ func use_item(slot_index: int, player: Node) -> void:
 	if slot == null:
 		return
 	var item: ItemData = slot["item"]
+	var runner: Node = player.get_node("ProcedureRunner")
+	if runner.is_active:
+		Notifier.send("Your hands are busy treating yourself.")
+		return
+	if not item.get_procedure_steps().is_empty():
+		runner.start_procedure(item, slot_index, self, player)
+		return
 	if item.use(player):
 		slot["count"] -= 1
 		if slot["count"] <= 0:
 			slots[slot_index] = null
+	inventory_changed.emit(slots)
+
+## Removes one of item from slot_index -- used by ProcedureRunner, which only
+## learns whether an item was spent once a procedure finishes.
+func consume_slot(slot_index: int, item: ItemData) -> void:
+	var slot = slots[slot_index]
+	if slot == null or slot["item"] != item:
+		return
+	slot["count"] -= 1
+	if slot["count"] <= 0:
+		slots[slot_index] = null
 	inventory_changed.emit(slots)
 
 func get_save_data() -> Dictionary:

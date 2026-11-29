@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
@@ -23,6 +23,11 @@
 [ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="21"]
 [ext_resource type="Resource" path="res://resources/items/foraged_food.tres" id="22"]
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="23"]
+[ext_resource type="Script" path="res://scripts/objects/medicine_cabinet.gd" id="24"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/medicine_cabinet_iso.png" id="25"]
+[ext_resource type="Resource" path="res://resources/items/antiseptic.tres" id="26"]
+[ext_resource type="Resource" path="res://resources/items/elastic_wrap.tres" id="27"]
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="28"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -50,6 +55,9 @@ size = Vector2(16, 16)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_kit"]
 size = Vector2(20, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cabinet"]
+size = Vector2(24, 24)
 
 [node name="Home" type="Node2D"]
 script = ExtResource("1")
@@ -182,6 +190,20 @@ shape = SubResource("RectangleShape2D_kit")
 texture = ExtResource("19")
 script = ExtResource("9")
 visual_offset = Vector2(0, -9)
+
+[node name="MedicineCabinet" type="Area2D" parent="World"]
+input_pickable = false
+position = Vector2(140, 20)
+script = ExtResource("24")
+possible_items = Array[ExtResource("28")]([ExtResource("26"), ExtResource("27")])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/MedicineCabinet"]
+shape = SubResource("RectangleShape2D_cabinet")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/MedicineCabinet"]
+texture = ExtResource("25")
+script = ExtResource("9")
+visual_offset = Vector2(0, -13)
 
 [node name="Background" type="Node2D" parent="."]
 

@@ -14,6 +14,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
+	if player.get_node("ProcedureRunner").is_active:
+		Notifier.send("Your hands are busy treating yourself.")
+		return
 	if global_position.distance_to(player.global_position) > interact_range:
 		Notifier.send("Too far away.")
 		return

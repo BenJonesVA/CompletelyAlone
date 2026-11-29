@@ -1,11 +1,15 @@
-[gd_resource type="Resource" script_class="BandageItem" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="TreatmentItem" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bandage_item.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Bandage"
 max_stack = 5
+treats_injury = "bleeding"
+procedure_steps = Array[String](["Apply firm direct pressure", "Rinse the wound clean", "Cover with a bandage", "Secure the dressing"])
 base_success_chance = 0.45
 skill_success_bonus = 0.45
 health_restore = 10.0
+success_message = "The bleeding stops. You patch up the wound."
+failure_message = "Blood soaks straight through. The bandage didn't hold."

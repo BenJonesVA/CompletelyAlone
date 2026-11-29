@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TreatmentItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Antiseptic"
+max_stack = 3
+treats_injury = "infection"
+procedure_steps = Array[String](["Wash your hands", "Clean the wound with water", "Apply antiseptic ointment", "Cover with a clean dressing"])
+base_success_chance = 0.4
+skill_success_bonus = 0.45
+health_restore = 5.0
+success_message = "The wound is clean and dressed. It should start to heal."
+failure_message = "You couldn't get it clean enough. The infection persists."

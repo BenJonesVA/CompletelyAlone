@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TreatmentItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Elastic Wrap"
+max_stack = 3
+treats_injury = "sprain"
+procedure_steps = Array[String](["Rest the injured joint", "Apply something cold", "Wrap it for compression", "Elevate the leg"])
+base_success_chance = 0.5
+skill_success_bonus = 0.4
+success_message = "The ankle is braced. Take it easy while it heals."
+failure_message = "The wrap slips loose. Your ankle still throbs."

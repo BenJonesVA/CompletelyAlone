@@ -8,3 +8,8 @@ class_name ItemData
 ## (false lets a caller leave the item in the slot, e.g. nothing to treat).
 func use(_player: Node) -> bool:
 	return false
+
+## Non-empty means this item is used through a multi-step ProcedureRunner
+## procedure instead of resolving instantly through use().
+func get_procedure_steps() -> Array[String]:
+	return []

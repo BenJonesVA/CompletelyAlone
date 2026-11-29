@@ -10,8 +10,10 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var time_label: Label = $Margin/VBox/TimeLabel
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
-@onready var bleeding_label: Label = $Margin/VBox/BleedingLabel
+@onready var injury_label: Label = $Margin/VBox/InjuryLabel
 @onready var inventory_grid: GridContainer = $InventoryPanel/InventoryGrid
+@onready var character_screen: PanelContainer = $CharacterScreen
+@onready var procedure_panel: PanelContainer = $ProcedurePanel
 
 const SLOT_SIZE := Vector2(48, 36)
 
@@ -23,6 +25,11 @@ const JOURNAL_MIN_ALPHA := 0.35
 func _ready() -> void:
 	TimeManager.time_changed.connect(_on_time_changed)
 	Notifier.message.connect(_on_message)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_character_screen") and not procedure_panel.visible:
+		character_screen.toggle()
+		get_viewport().set_input_as_handled()
 
 func _on_message(text: String) -> void:
 	var label := Label.new()
@@ -48,10 +55,13 @@ func bind_player(player: Node) -> void:
 	thirst_bar.value = stats.thirst
 	fatigue_bar.value = stats.fatigue
 	health_bar.value = stats.health
-	stats.bleeding_changed.connect(_on_bleeding_changed)
-	_on_bleeding_changed(stats.is_bleeding)
+	var injuries: Node = player.get_node("InjuryState")
+	injuries.injuries_changed.connect(_on_injuries_changed.bind(injuries))
+	_on_injuries_changed(injuries)
 	_update_critical_overlay()
 	bind_inventory(player.get_node("Inventory"))
+	character_screen.bind(player)
+	procedure_panel.bind(player.get_node("ProcedureRunner"))
 
 func bind_inventory(inventory: Node) -> void:
 	_inventory = inventory
@@ -81,8 +91,8 @@ func _on_slot_pressed(slot_index: int) -> void:
 	if player != null:
 		_inventory.use_item(slot_index, player)
 
-func _on_bleeding_changed(active: bool) -> void:
-	bleeding_label.visible = active
+func _on_injuries_changed(injuries: Node) -> void:
+	injury_label.visible = injuries.has_any_injury()
 
 func _on_stat_changed(stat_name: String, value: float) -> void:
 	match stat_name:

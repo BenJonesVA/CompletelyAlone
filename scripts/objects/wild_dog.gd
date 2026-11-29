@@ -13,6 +13,7 @@ const SCARE_DURATION := 6.0
 const SCARE_RANGE := 80.0
 const SCARE_CLICK_COOLDOWN := 1.0
 const CLICK_RADIUS := 20.0
+const SPRAIN_CHANCE := 0.2
 
 var home_position := Vector2.ZERO
 var bite_timer := 0.0
@@ -40,6 +41,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if randf() <= SCARE_CHANCE:
 		_scare_off(player.global_position)
 		Notifier.send("The dog yelps and backs off!")
+		if randf() <= SPRAIN_CHANCE:
+			player.get_node("InjuryState").start_sprain()
+			Notifier.send("You twist your ankle lunging at it!")
 	else:
 		Notifier.send("It's not scared off.")
 
@@ -70,7 +74,7 @@ func _physics_process(delta: float) -> void:
 			if bite_timer <= 0.0:
 				var stats: Node = player.get_node("SurvivalStats")
 				stats.damage_health(BITE_DAMAGE)
-				stats.start_bleeding()
+				player.get_node("InjuryState").start_bleeding()
 				bite_timer = BITE_COOLDOWN
 				Notifier.send("The dog bites you! You're bleeding.")
 		else:

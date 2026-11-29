@@ -29,7 +29,7 @@ func _on_player_knocked_out() -> void:
 	stats.advance_hours(TimeManager.hours_until_morning())
 	stats.restore_health(stats.MAX_VALUE)
 	stats.restore_fatigue(stats.MAX_VALUE)
-	stats.stop_bleeding()
+	player.get_node("InjuryState").clear_all()
 	stats.drain_hunger(KNOCKED_OUT_STAT_PENALTY)
 	stats.drain_thirst(KNOCKED_OUT_STAT_PENALTY)
 	TimeManager.sleep_to_morning()
