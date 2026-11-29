@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/locations/home.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
@@ -8,6 +8,13 @@
 [ext_resource type="Script" path="res://scripts/objects/bush.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/objects/first_aid_kit.gd" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/floor_tile.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grass_tile.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fridge.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bed.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/wild_dog.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/sprites/first_aid_kit.png" id="15"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -42,19 +49,21 @@ script = ExtResource("1")
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(1, 1, 1, 1)
 
-[node name="Floor" type="ColorRect" parent="."]
+[node name="Floor" type="TextureRect" parent="."]
 offset_left = 0.0
 offset_top = 0.0
 offset_right = 320.0
 offset_bottom = 224.0
-color = Color(0.55, 0.45, 0.35, 1)
+texture = ExtResource("9")
+stretch_mode = 1
 
-[node name="YardFloor" type="ColorRect" parent="."]
+[node name="YardFloor" type="TextureRect" parent="."]
 offset_left = -16.0
 offset_top = 240.0
 offset_right = 336.0
 offset_bottom = 440.0
-color = Color(0.25, 0.5, 0.3, 1)
+texture = ExtResource("10")
+stretch_mode = 1
 
 [node name="Walls" type="StaticBody2D" parent="."]
 
@@ -164,9 +173,8 @@ script = ExtResource("3")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
 shape = SubResource("RectangleShape2D_fridge")
 
-[node name="Polygon2D" type="Polygon2D" parent="Fridge"]
-color = Color(0.7, 0.75, 0.85, 1)
-polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+[node name="Sprite2D" type="Sprite2D" parent="Fridge"]
+texture = ExtResource("11")
 
 [node name="Bed" type="Area2D" parent="."]
 input_pickable = false
@@ -176,9 +184,8 @@ script = ExtResource("4")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
 shape = SubResource("RectangleShape2D_bed")
 
-[node name="Polygon2D" type="Polygon2D" parent="Bed"]
-color = Color(0.6, 0.3, 0.3, 1)
-polygon = PackedVector2Array(-24, -12, 24, -12, 24, 12, -24, 12)
+[node name="Sprite2D" type="Sprite2D" parent="Bed"]
+texture = ExtResource("12")
 
 [node name="BushA" type="Area2D" parent="."]
 input_pickable = false
@@ -188,9 +195,8 @@ script = ExtResource("6")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BushA"]
 shape = SubResource("RectangleShape2D_bush")
 
-[node name="Polygon2D" type="Polygon2D" parent="BushA"]
-color = Color(0.15, 0.45, 0.15, 1)
-polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+[node name="Sprite2D" type="Sprite2D" parent="BushA"]
+texture = ExtResource("13")
 
 [node name="BushB" type="Area2D" parent="."]
 input_pickable = false
@@ -200,9 +206,8 @@ script = ExtResource("6")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BushB"]
 shape = SubResource("RectangleShape2D_bush")
 
-[node name="Polygon2D" type="Polygon2D" parent="BushB"]
-color = Color(0.15, 0.45, 0.15, 1)
-polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+[node name="Sprite2D" type="Sprite2D" parent="BushB"]
+texture = ExtResource("13")
 
 [node name="WildDog" type="CharacterBody2D" parent="."]
 position = Vector2(160, 380)
@@ -213,9 +218,8 @@ script = ExtResource("7")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WildDog"]
 shape = SubResource("RectangleShape2D_dog")
 
-[node name="Polygon2D" type="Polygon2D" parent="WildDog"]
-color = Color(0.4, 0.3, 0.2, 1)
-polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+[node name="Sprite2D" type="Sprite2D" parent="WildDog"]
+texture = ExtResource("14")
 
 [node name="FirstAidKit" type="Area2D" parent="."]
 input_pickable = false
@@ -225,8 +229,7 @@ script = ExtResource("8")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FirstAidKit"]
 shape = SubResource("RectangleShape2D_kit")
 
-[node name="Polygon2D" type="Polygon2D" parent="FirstAidKit"]
-color = Color(0.9, 0.9, 0.85, 1)
-polygon = PackedVector2Array(-10, -10, 10, -10, 10, 10, -10, 10)
+[node name="Sprite2D" type="Sprite2D" parent="FirstAidKit"]
+texture = ExtResource("15")
 
 [node name="HUD" parent="." instance=ExtResource("5")]

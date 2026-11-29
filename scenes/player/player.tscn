@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/survival_stats.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/components/skills.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="4"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -13,9 +14,9 @@ script = ExtResource("1")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_1")
 
-[node name="Polygon2D" type="Polygon2D" parent="."]
-color = Color(0.3, 0.6, 0.9, 1)
-polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -2)
+texture = ExtResource("4")
 
 [node name="SurvivalStats" type="Node" parent="."]
 script = ExtResource("2")
