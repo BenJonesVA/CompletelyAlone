@@ -17,6 +17,7 @@ var player: Node
 var stats
 var injuries
 var runner
+var actions
 var inv
 var hud: Node
 var dog: Node
@@ -38,7 +39,7 @@ func _initialize() -> void:
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(TEST_SAVE)
 	root.get_node("TimeManager").reset()
-	home = load("res://scenes/locations/home.tscn").instantiate()
+	home = load("res://scenes/world/world.tscn").instantiate()
 	root.add_child(home)
 	current_scene = home
 	await process_frame
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	stats = player.get_node("SurvivalStats")
 	injuries = player.get_node("InjuryState")
 	runner = player.get_node("ProcedureRunner")
+	actions = player.get_node("ActionRunner")
 	inv = player.get_node("Inventory")
 	hud = home.get_node("HUD")
 	dog = home.get_node("World/WildDog")
@@ -62,6 +64,11 @@ func _initialize() -> void:
 	test_starvation_and_healing()
 	test_finite_supplies()
 	test_sink()
+	test_action_runner()
+	test_loot_tables()
+	test_containers()
+	test_weight()
+	await test_doors()
 	test_save_round_trip()
 
 	if FileAccess.file_exists(TEST_SAVE):
@@ -72,6 +79,9 @@ func _initialize() -> void:
 func reset_player() -> void:
 	if runner.is_active:
 		runner.cancel()
+	if actions.is_active:
+		actions.cancel()
+	hud.get_node("LootWindow").close()
 	injuries.clear_all()
 	stats.health = 100.0
 	stats.hunger = 100.0
@@ -204,7 +214,7 @@ func test_infection_severity_gate() -> void:
 func test_sleep() -> void:
 	section("Sleep")
 	var tm = root.get_node("TimeManager")
-	var bed = home.get_node("World/Bed")
+	var bed = home.get_node("World/PlayerHouse/Bed")
 	reset_player()
 	stats.fatigue = 0.0
 	injuries.start_bleeding()
@@ -246,7 +256,7 @@ func test_sleep_can_kill() -> void:
 	injuries.infection_severity = 4
 	stats.fatigue = 0.0
 	stats.health = 50.0
-	home.get_node("World/Bed").interact(player)
+	home.get_node("World/PlayerHouse/Bed").interact(player)
 	await process_frame
 	check(injuries.infection_severity == 0 and stats.health > 90.0, "critical infection kills you in your sleep (collapse + recover)")
 
@@ -297,24 +307,22 @@ func test_starvation_and_healing() -> void:
 func test_finite_supplies() -> void:
 	section("Finite supplies")
 	reset_player()
-	var fridge = home.get_node("World/Fridge")
-	var bush = home.get_node("World/BushA")
-	fridge.uses_remaining = 0
+	var bush = home.get_node("World/Yard/BushA")
 	bush.uses_remaining = 0
 	root.get_node("TimeManager").morning_arrived.emit(99)
-	check(fridge.uses_remaining == 0, "the fridge doesn't restock")
 	check(bush.uses_remaining == 1, "a bush regrows one use a morning")
-	var cabinet = home.get_node("World/MedicineCabinet")
 	var seen := {}
-	for i in 200:
-		seen[cabinet._pick_item().display_name] = true
+	var table = load("res://resources/loot/home_medicine_cabinet.tres")
+	for i in 100:
+		for entry in table.roll():
+			seen[entry["item"].display_name] = true
 	check(seen.has("Antibiotics") and seen.size() == 3, "cabinet can turn up all three medicines")
 
 func test_sink() -> void:
 	section("Sink")
 	reset_player()
 	stats.thirst = 20.0
-	home.get_node("World/Sink").interact(player)
+	home.get_node("World/PlayerHouse/Sink").interact(player)
 	check(stats.thirst > 50.0, "drinking from the tap restores thirst")
 
 func test_save_round_trip() -> void:
@@ -323,13 +331,169 @@ func test_save_round_trip() -> void:
 	injuries.infection_severity = 2
 	injuries.start_sprain()
 	inv.add_item(item("antibiotics"))
-	home.get_node("World/Fridge").uses_remaining = 2
+	var fridge = home.get_node("World/PlayerHouse/Fridge")
+	fridge.searched = true
+	fridge.contents = [{"item": item("canned_food"), "count": 2}]
+	var front = home.get_node("World/House3/FrontDoor")
+	front._set_state(front.State.FORCED)
 	var save_manager = root.get_node("SaveManager")
 	save_manager.save_game()
 	injuries.clear_all()
 	inv.slots[slot_of("Antibiotics")] = null
-	home.get_node("World/Fridge").uses_remaining = 5
+	fridge.searched = false
+	fridge.contents = []
+	front._set_state(front.State.LOCKED)
 	save_manager.load_game()
 	check(injuries.infection_severity == 2 and injuries.sprain_severity == 1, "injuries survive a save")
 	check(count_of("Antibiotics") == 1, "inventory survives a save")
-	check(home.get_node("World/Fridge").uses_remaining == 2, "supply levels survive a save")
+	check(fridge.searched and fridge.contents.size() == 1 and fridge.contents[0]["count"] == 2, "container contents survive a save")
+	check(front.state == front.State.FORCED, "a forced door stays broken after a save")
+
+func test_action_runner() -> void:
+	section("Timed actions")
+	reset_player()
+	var done := [false]
+	actions.start("Searching the test box", 2.0, func(): done[0] = true)
+	check(player.is_busy(), "a timed action roots you")
+	check(not actions.start("Second action", 1.0, func(): pass), "only one action at a time")
+	actions._process(1.0)
+	check(absf(actions.get_progress() - 0.5) < 0.05 and not done[0], "action reports halfway")
+	actions._process(1.1)
+	check(done[0] and not player.is_busy(), "action completes and frees you")
+
+	done[0] = false
+	actions.start("Searching the test box", 2.0, func(): done[0] = true)
+	stats.damage_health(1.0)
+	actions._process(3.0)
+	check(not actions.is_active and not done[0], "getting hit cancels the action, nothing happens")
+
+	actions.start("Searching the test box", 2.0, func(): done[0] = true)
+	actions.stop()
+	check(not actions.is_active and not done[0], "stopping cancels the action")
+
+func test_loot_tables() -> void:
+	section("Loot tables")
+	var mat = load("res://resources/loot/house_2_doormat.tres").roll()
+	check(mat.size() == 1 and mat[0]["item"].key_id == "house_2", "the doormat always hides the key")
+	check(load("res://resources/loot/empty_hiding_spot.tres").roll().is_empty(), "an empty hiding spot is empty")
+	var kitchen = load("res://resources/loot/kitchen.tres")
+	var empties := 0
+	var foods := {}
+	for i in 300:
+		var result = kitchen.roll()
+		if result.is_empty():
+			empties += 1
+		for entry in result:
+			foods[entry["item"].display_name] = true
+	check(empties > 15 and empties < 90, "kitchen cupboards are sometimes bare (%d/300)" % empties)
+	check(foods.size() == 4, "kitchen tables turn up all four foods")
+
+func test_containers() -> void:
+	section("Containers")
+	reset_player()
+	var cupboard = home.get_node("World/House1/KitchenCupboard")
+	player.global_position = cupboard.global_position + Vector2(0, 20)
+	cupboard.searched = false
+	cupboard.contents = []
+	cupboard.interact(player)
+	check(actions.is_active and not cupboard.searched, "searching takes time")
+	stats.damage_health(1.0)
+	check(not actions.is_active and not cupboard.searched, "an interrupted search finds nothing yet")
+
+	cupboard.loot_table = load("res://resources/loot/home_fridge.tres")
+	cupboard.interact(player)
+	actions._process(cupboard.search_seconds + 0.1)
+	check(cupboard.searched and cupboard.contents.size() == 1, "a finished search rolls the contents")
+	var window = hud.get_node("LootWindow")
+	check(window.visible, "the loot window opens")
+	var rolled = cupboard.contents.duplicate(true)
+	cupboard.interact(player)
+	check(not actions.is_active and cupboard.contents == rolled, "searching again is instant and changes nothing")
+
+	window.take(0)
+	check(count_of("Canned Food") == 5 and cupboard.contents.is_empty(), "taking moves the stack to you")
+	hud._on_slot_pressed(slot_of("Canned Food"))
+	check(count_of("Canned Food") == 0 and cupboard.contents.size() == 1, "clicking your item while the window is open stores it")
+	window.take_all()
+	check(count_of("Canned Food") == 5, "take all")
+
+	for i in inv.slots.size():
+		inv.slots[i] = {"item": item("bandage"), "count": 4}
+	cupboard.contents = [{"item": item("crackers"), "count": 2}]
+	window.take(0)
+	check(cupboard.contents.size() == 1 and cupboard.contents[0]["count"] == 2, "a full bag leaves the item in the container")
+	cupboard.capacity = 1
+	cupboard.contents = [{"item": item("crackers"), "count": 2}]
+	hud._on_slot_pressed(0)
+	check(inv.slots[0] != null and inv.slots[0]["count"] == 4 and cupboard.contents.size() == 1, "a full container leaves the item in your bag")
+	cupboard.capacity = 8
+
+	player.global_position = Vector2(160, 112)
+	window._process(0.0)
+	check(not window.visible, "walking away closes the loot window")
+	cupboard.loot_table = load("res://resources/loot/kitchen.tres")
+
+func test_weight() -> void:
+	section("Weight")
+	reset_player()
+	inv.add_item(item("canned_food"), 20)
+	check(is_equal_approx(inv.get_total_weight(), 8.0), "20 cans weigh 8 kg")
+	check(is_equal_approx(inv.get_speed_multiplier(), 1.0), "at the limit you're still at full speed")
+	inv.add_item(item("canned_beans"), 5)
+	check(inv.get_speed_multiplier() < 1.0 and inv.get_speed_multiplier() > 0.35, "over the limit slows you")
+	for i in inv.slots.size():
+		inv.slots[i] = {"item": item("bottled_water"), "count": 4}
+	check(is_equal_approx(inv.get_speed_multiplier(), 0.35), "the slowdown bottoms out")
+	check(inv.add_count(item("crackers"), 3) == 3, "no free slot: nothing added")
+
+func test_doors() -> void:
+	section("Doors")
+	reset_player()
+	var gate = home.get_node("World/Yard/Gate")
+	player.global_position = gate.global_position + Vector2(0, -40)
+	check(gate.state == gate.State.CLOSED and gate.get_actions(player).is_empty(), "the gate starts closed, one click")
+	gate.interact(player)
+	await physics_frame
+	check(gate.state == gate.State.OPEN and gate._blocker_shape.disabled, "opening the gate lets you through")
+	player.global_position = gate.global_position
+	gate.interact(player)
+	check(gate.state == gate.State.OPEN, "can't close a gate you're standing in")
+	player.global_position = gate.global_position + Vector2(0, -40)
+	gate.interact(player)
+	await physics_frame
+	check(gate.state == gate.State.CLOSED and not gate._blocker_shape.disabled, "closing the gate blocks it again")
+
+	var door2 = home.get_node("World/House2/FrontDoor")
+	player.global_position = door2.global_position + Vector2(0, -30)
+	check(door2.state == door2.State.LOCKED, "the blue house is locked")
+	check(door2.get_actions(player).size() == 2, "locked, no key: try it or force it")
+	inv.add_item(load("res://resources/items/house_2_key.tres"))
+	var options = door2.get_actions(player)
+	check(options.size() == 3 and options[1]["label"] == "Use the key", "with the key: a third option")
+	options[1]["callable"].call()
+	check(actions.is_active and door2.state == door2.State.LOCKED, "unlocking takes a moment")
+	actions._process(door2.unlock_seconds + 0.1)
+	check(door2.state == door2.State.OPEN, "the key opens the door")
+
+	var door3 = home.get_node("World/House3/FrontDoor")
+	check(door3.has_key(player) == false, "no key opens the cream house")
+	var injured := 0
+	for i in 400:
+		injuries.clear_all()
+		stats.health = 100.0
+		door3._on_forced(player)
+		if injuries.is_bleeding or injuries.sprain_severity > 0:
+			injured += 1
+	check(door3.state == door3.State.FORCED, "forcing breaks the door open")
+	check(injured > 60 and injured < 140, "forcing injures you about a quarter of the time (%d/400)" % injured)
+	reset_player()
+	player.global_position = door3.global_position + Vector2(0, -30)
+	door3._set_state(door3.State.LOCKED)
+	var force = door3.get_actions(player).back()
+	force["callable"].call()
+	actions._process(door3.force_seconds * 0.5)
+	stats.damage_health(1.0)
+	check(door3.state == door3.State.LOCKED, "interrupted forcing leaves the door locked")
+	door3._set_state(door3.State.FORCED)
+	door3.interact(player)
+	check(door3.state == door3.State.FORCED, "a forced door won't close")

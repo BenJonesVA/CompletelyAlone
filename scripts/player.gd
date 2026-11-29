@@ -11,6 +11,8 @@ const INPUT_ROTATION := -PI / 4.0
 @onready var survival_stats: SurvivalStats = $SurvivalStats
 @onready var injury_state: InjuryState = $InjuryState
 @onready var procedure_runner: ProcedureRunner = $ProcedureRunner
+@onready var action_runner: ActionRunner = $ActionRunner
+@onready var inventory: Inventory = $Inventory
 
 func _ready() -> void:
 	add_to_group("player")
@@ -22,11 +24,16 @@ func get_save_data() -> Dictionary:
 func apply_save_data(data: Dictionary) -> void:
 	global_position = Vector2(data["position"][0], data["position"][1])
 
+## Hands busy: treating an injury or carrying out a timed action. The
+## player is rooted and can't start anything else.
+func is_busy() -> bool:
+	return procedure_runner.is_active or action_runner.is_active
+
 func _physics_process(_delta: float) -> void:
-	if procedure_runner.is_active:
+	if is_busy():
 		velocity = Vector2.ZERO
 		return
-	var speed := SPEED * injury_state.get_speed_multiplier()
+	var speed := SPEED * injury_state.get_speed_multiplier() * inventory.get_speed_multiplier()
 	if survival_stats.is_critical():
 		speed *= CRITICAL_SPEED_MULTIPLIER
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")

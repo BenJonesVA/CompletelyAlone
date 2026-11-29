@@ -11,13 +11,20 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
 @onready var injury_label: Label = $StatsPanel/VBox/InjuryLabel
-@onready var inventory_grid: GridContainer = $InventoryPanel/InventoryGrid
+@onready var inventory_grid: GridContainer = $InventoryPanel/VBox/InventoryGrid
+@onready var weight_label: Label = $InventoryPanel/VBox/WeightLabel
+@onready var action_bar: PanelContainer = $ActionBar
+@onready var loot_window: PanelContainer = $LootWindow
 @onready var character_screen: PanelContainer = $CharacterScreen
 @onready var procedure_panel: PanelContainer = $ProcedurePanel
 
 const SLOT_SIZE := Vector2(22, 22)
 
+const OVERWEIGHT_COLOR := Color(1.0, 0.7, 0.25)
+
 var _inventory: Inventory
+var _action_runner: ActionRunner
+var _was_overweight := false
 
 const MAX_JOURNAL_LINES := 5
 const JOURNAL_MIN_ALPHA := 0.35
@@ -30,6 +37,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_character_screen") and not procedure_panel.visible:
 		character_screen.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and not procedure_panel.visible:
+		if _action_runner != null and _action_runner.is_active:
+			_action_runner.stop()
+			get_viewport().set_input_as_handled()
+		elif loot_window.visible:
+			loot_window.close()
+			get_viewport().set_input_as_handled()
 
 func _on_message(text: String) -> void:
 	var label := Label.new()
@@ -69,6 +83,9 @@ func bind_player(player: Node) -> void:
 	# Both panels sit centered; a procedure started from the inventory grid
 	# would otherwise open underneath an open body screen.
 	runner.procedure_started.connect(func(_item, _steps): character_screen.visible = false)
+	_action_runner = player.get_node("ActionRunner")
+	action_bar.bind(_action_runner)
+	loot_window.bind(player)
 
 func bind_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
@@ -81,6 +98,18 @@ func _on_inventory_changed(slots: Array) -> void:
 		child.queue_free()
 	for i in slots.size():
 		inventory_grid.add_child(_make_slot(slots[i], i))
+	_update_weight()
+
+func _update_weight() -> void:
+	var overweight := _inventory.is_overweight()
+	weight_label.text = "%.1f / %.0f kg" % [_inventory.get_total_weight(), Inventory.CARRY_LIMIT]
+	if overweight:
+		weight_label.add_theme_color_override("font_color", OVERWEIGHT_COLOR)
+	else:
+		weight_label.remove_theme_color_override("font_color")
+	if overweight and not _was_overweight:
+		Notifier.send("Your load is heavy. You're slowing down.")
+	_was_overweight = overweight
 
 func _make_slot(slot, index: int) -> Button:
 	var button := Button.new()
@@ -90,7 +119,7 @@ func _make_slot(slot, index: int) -> Button:
 		button.disabled = true
 		return button
 	var item: ItemData = slot["item"]
-	button.tooltip_text = "%s x%d" % [item.display_name, slot["count"]]
+	button.tooltip_text = "%s x%d  (%.2f kg each)" % [item.display_name, slot["count"], item.weight]
 	button.pressed.connect(_on_slot_pressed.bind(index))
 	if item.icon != null:
 		button.icon = item.icon
@@ -113,7 +142,11 @@ func _make_slot(slot, index: int) -> Button:
 
 func _on_slot_pressed(slot_index: int) -> void:
 	var player := get_tree().get_first_node_in_group("player")
-	if player != null:
+	if player == null:
+		return
+	if loot_window.visible:
+		loot_window.store_from_slot(slot_index)
+	else:
 		_inventory.use_item(slot_index, player)
 
 func _on_injuries_changed(injuries: Node) -> void:

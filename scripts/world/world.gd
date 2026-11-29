@@ -1,5 +1,9 @@
 extends Node2D
 
+## Root of the one seamless world: the player's house and yard, the street
+## and the neighbours' houses (each its own scene under World). Owns lighting
+## and what happens when the player collapses.
+
 const DAY_COLOR := Color(1, 1, 1, 1)
 const NIGHT_COLOR := Color(0.15, 0.15, 0.35, 1)
 const KNOCKED_OUT_STAT_PENALTY := 20.0

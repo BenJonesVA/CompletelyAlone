@@ -1,24 +1,19 @@
 extends Node2D
 
-## Tiles home.tscn's wall/fence rectangles (matching the Walls StaticBody2D
-## collision layout) with projected wall-art sprites. Purely cosmetic --
-## collision shapes are untouched and live elsewhere.
+## Draws projected wall (or fence) sprites along every rectangle collision
+## shape of a sibling StaticBody2D, so each building defines its walls once
+## -- as collision -- and the art can't drift from it. Purely cosmetic.
 ##
 ## The sprites live in the Y-sorted VisualLayer so the player and dog can be
 ## hidden behind a wall, and any wall standing between the camera and the
 ## player fades out (Zomboid-style) so you can always see yourself and the
 ## room you're in.
-const WALL_RECTS: Array[Rect2] = [
-	Rect2(Vector2(-16, -16), Vector2(352, 16)),   # Top
-	Rect2(Vector2(-16, 224), Vector2(152, 16)),   # BottomLeft
-	Rect2(Vector2(184, 224), Vector2(152, 16)),   # BottomRight
-	Rect2(Vector2(-16, -16), Vector2(16, 256)),   # Left
-	Rect2(Vector2(320, -16), Vector2(16, 256)),   # Right
-	Rect2(Vector2(-16, 240), Vector2(16, 200)),   # YardLeft (fence)
-	Rect2(Vector2(320, 240), Vector2(16, 200)),   # YardRight (fence)
-	Rect2(Vector2(-16, 440), Vector2(352, 16)),   # YardBottom (fence)
-]
-const WALL_SPACING := 32.0
+
+@export var wall_texture: Texture2D
+## The StaticBody2D whose RectangleShape2D children are the walls.
+@export var walls_path: NodePath = ^"../Walls"
+@export var spacing := 32.0
+@export var fades := true
 
 ## Screen-space box in front of the player in which walls fade.
 const FADE_HALF_WIDTH := 56.0
@@ -26,21 +21,38 @@ const FADE_DEPTH := 72.0
 const FADED_ALPHA := 0.3
 const FADE_SPEED := 8.0
 
-@export var wall_texture: Texture2D
-
 var _sprites: Array[Sprite2D] = []
 
 func _ready() -> void:
+	# Deferred: global transforms are settled and VisualLayer can take
+	# children once the scene tree has finished building.
+	call_deferred("_build")
+
+## Logical-space rectangles of every wall shape.
+func get_wall_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var body := get_node_or_null(walls_path)
+	if body == null:
+		return rects
+	for child in body.get_children():
+		var shape_node := child as CollisionShape2D
+		if shape_node == null or not (shape_node.shape is RectangleShape2D):
+			continue
+		var size: Vector2 = (shape_node.shape as RectangleShape2D).size
+		rects.append(Rect2(shape_node.global_position - size * 0.5, size))
+	return rects
+
+func _build() -> void:
 	if wall_texture == null:
 		return
-	for rect in WALL_RECTS:
-		_tile_wall(rect)
-	call_deferred("_move_to_visual_layer")
+	var layer := get_tree().current_scene.get_node_or_null("VisualLayer")
+	for rect in get_wall_rects():
+		_tile_wall(rect, layer if layer != null else self)
 
-func _tile_wall(rect: Rect2) -> void:
+func _tile_wall(rect: Rect2, parent: Node) -> void:
 	var horizontal := rect.size.x >= rect.size.y
 	var length: float = rect.size.x if horizontal else rect.size.y
-	var count: int = max(1, int(round(length / WALL_SPACING)))
+	var count: int = max(1, int(round(length / spacing)))
 	for i in count:
 		var t := (float(i) + 0.5) / float(count)
 		var logical: Vector2
@@ -50,26 +62,20 @@ func _tile_wall(rect: Rect2) -> void:
 			logical = Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y + t * rect.size.y)
 		var sprite := Sprite2D.new()
 		sprite.texture = wall_texture
-		sprite.position = IsoProjection.project(logical)
-		add_child(sprite)
+		parent.add_child(sprite)
+		sprite.global_position = IsoProjection.project(logical)
 		_sprites.append(sprite)
 
-func _move_to_visual_layer() -> void:
-	var layer := get_tree().current_scene.get_node_or_null("VisualLayer")
-	if layer == null:
-		return
-	for sprite in _sprites:
-		remove_child(sprite)
-		layer.add_child(sprite)
-
 func _process(delta: float) -> void:
+	if not fades:
+		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null:
 		return
 	var player_screen := IsoProjection.project(player.global_position)
 	var blend: float = clamp(FADE_SPEED * delta, 0.0, 1.0)
 	for sprite in _sprites:
-		var d := sprite.position - player_screen
+		var d := sprite.global_position - player_screen
 		var in_front := d.y > 0.0 and d.y < FADE_DEPTH and absf(d.x) < FADE_HALF_WIDTH
 		var target := FADED_ALPHA if in_front else 1.0
 		sprite.modulate.a = lerpf(sprite.modulate.a, target, blend)

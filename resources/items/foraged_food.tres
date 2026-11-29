@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "Foraged Food"
 icon = ExtResource("2")
+weight = 0.1
 max_stack = 5
 hunger_restore_min = 12.0
 hunger_restore_max = 18.0

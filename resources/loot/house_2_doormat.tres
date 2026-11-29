@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/loot/loot_entry.gd" id="e"]
+[ext_resource type="Resource" path="res://resources/items/house_2_key.tres" id="2"]
+
+[sub_resource type="Resource" id="g0"]
+script = ExtResource("e")
+item = ExtResource("2")
+weight = 1.0
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+guaranteed = Array[ExtResource("e")]([SubResource("g0")])
+entries = Array[ExtResource("e")]([])
+rolls_min = 0
+rolls_max = 0
+empty_chance = 0.0

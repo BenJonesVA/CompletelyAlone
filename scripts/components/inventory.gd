@@ -4,6 +4,10 @@ class_name Inventory
 signal inventory_changed(slots: Array)
 
 const SLOT_COUNT := 12
+## Kilograms you can carry at full speed. Past it you slow down linearly,
+## bottoming out at MIN_SPEED_MULTIPLIER at twice the limit.
+const CARRY_LIMIT := 8.0
+const MIN_SPEED_MULTIPLIER := 0.35
 
 var slots: Array = []
 
@@ -11,7 +15,12 @@ func _ready() -> void:
 	slots.resize(SLOT_COUNT)
 	add_to_group("saveable")
 
+## True if all of them fit. Whatever fits is added either way.
 func add_item(item: ItemData, count: int = 1) -> bool:
+	return add_count(item, count) == 0
+
+## Adds as many as fit and returns how many didn't.
+func add_count(item: ItemData, count: int) -> int:
 	var remaining := count
 	for i in SLOT_COUNT:
 		if remaining <= 0:
@@ -29,8 +38,35 @@ func add_item(item: ItemData, count: int = 1) -> bool:
 			var added: int = min(item.max_stack, remaining)
 			slots[i] = {"item": item, "count": added}
 			remaining -= added
+	if remaining != count:
+		inventory_changed.emit(slots)
+	return remaining
+
+## Removes up to count from a slot (storing it somewhere else).
+func remove_from_slot(slot_index: int, count: int) -> void:
+	var slot = slots[slot_index]
+	if slot == null or count <= 0:
+		return
+	slot["count"] -= count
+	if slot["count"] <= 0:
+		slots[slot_index] = null
 	inventory_changed.emit(slots)
-	return remaining <= 0
+
+func get_total_weight() -> float:
+	var total := 0.0
+	for slot in slots:
+		if slot != null:
+			total += slot["item"].weight * slot["count"]
+	return total
+
+func is_overweight() -> bool:
+	return get_total_weight() > CARRY_LIMIT
+
+func get_speed_multiplier() -> float:
+	var over := get_total_weight() - CARRY_LIMIT
+	if over <= 0.0:
+		return 1.0
+	return maxf(MIN_SPEED_MULTIPLIER, 1.0 - (over / CARRY_LIMIT) * (1.0 - MIN_SPEED_MULTIPLIER))
 
 func use_item(slot_index: int, player: Node) -> void:
 	var slot = slots[slot_index]
@@ -38,8 +74,8 @@ func use_item(slot_index: int, player: Node) -> void:
 		return
 	var item: ItemData = slot["item"]
 	var runner: ProcedureRunner = player.get_node("ProcedureRunner")
-	if runner.is_active:
-		Notifier.send("Your hands are busy treating yourself.")
+	if player.is_busy():
+		Notifier.send("Your hands are busy.")
 		return
 	if not item.get_procedure_steps().is_empty():
 		runner.start_procedure(item, slot_index, self, player)

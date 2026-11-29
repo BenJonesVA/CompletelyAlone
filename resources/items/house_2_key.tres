@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="KeyItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/key_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/key.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spare Key (blue house)"
+icon = ExtResource("2")
+weight = 0.02
+max_stack = 1
+key_id = "house_2"
+hint = "A spare key from under a doormat. It should open the blue house across the street."

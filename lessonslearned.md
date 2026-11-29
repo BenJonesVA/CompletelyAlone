@@ -127,3 +127,20 @@ compiled before autoloads are registered. Type-annotating anything with
 `SurvivalStats`, `TreatmentItem`, etc. forces those scripts to compile early
 and fail on their `TimeManager`/`Notifier` references ("Identifier not
 found"). Keep the test runner untyped against game classes.
+
+## Art built from logical positions must use global positions
+
+`IsoFloor`/`IsoWalls` originally projected *local* coordinates, which only
+worked because everything lived at the world origin. Once buildings became
+their own scenes instanced at an offset (Slice 4a), their art would have
+drawn in the wrong place. Both now project the node's **global logical**
+position and assign `sprite.global_position`, and `IsoWalls` derives its
+rectangles from the building's own `Walls` collision shapes, so art and
+collision can't drift apart.
+
+## Move items "ask first, then remove"
+
+Storing an inventory stack in a container originally emptied the slot and
+re-added any leftover. Re-adding goes through stack limits, so an oversized
+or awkward stack could come back split or partly lost. Transfers now ask the
+destination how much it accepts, then remove exactly that from the source.

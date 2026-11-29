@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "Elastic Wrap"
 icon = ExtResource("2")
+weight = 0.1
 max_stack = 3
 treats_injury = 1
 procedure_steps = Array[String](["Rest the injured joint", "Apply something cold", "Wrap it for compression", "Elevate the leg"])

@@ -1,0 +1,152 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
+[ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wall_iso.png" id="4"]
+[ext_resource type="Script" path="res://scripts/objects/loot_container.gd" id="5"]
+[ext_resource type="Resource" path="res://resources/loot/home_fridge.tres" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="7"]
+[ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="8"]
+[ext_resource type="Resource" path="res://resources/loot/home_first_aid_kit.tres" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/first_aid_kit_iso.png" id="10"]
+[ext_resource type="Resource" path="res://resources/loot/home_medicine_cabinet.tres" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/medicine_cabinet_iso.png" id="12"]
+[ext_resource type="Script" path="res://scripts/objects/bed.gd" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/bed_iso.png" id="14"]
+[ext_resource type="Script" path="res://scripts/objects/sink.gd" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/sink_iso.png" id="16"]
+
+[sub_resource type="RectangleShape2D" id="Rect_352x16"]
+size = Vector2(352, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_152x16"]
+size = Vector2(152, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x256"]
+size = Vector2(16, 256)
+
+[sub_resource type="RectangleShape2D" id="Rect_32x32"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="Rect_20x20"]
+size = Vector2(20, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_24x24"]
+size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_48x24"]
+size = Vector2(48, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_28x28"]
+size = Vector2(28, 28)
+
+[node name="PlayerHouse" type="Node2D"]
+
+[node name="Floor" type="Node2D" parent="."]
+script = ExtResource("1")
+tile_texture = ExtResource("2")
+origin = Vector2(0, 0)
+area_size = Vector2(320, 224)
+tile_step = 64.0
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(160, -8)
+shape = SubResource("Rect_352x16")
+
+[node name="BottomLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(60, 232)
+shape = SubResource("Rect_152x16")
+
+[node name="BottomRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(260, 232)
+shape = SubResource("Rect_152x16")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 112)
+shape = SubResource("Rect_16x256")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 112)
+shape = SubResource("Rect_16x256")
+
+[node name="WallArt" type="Node2D" parent="."]
+script = ExtResource("3")
+wall_texture = ExtResource("4")
+fades = true
+
+[node name="Fridge" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(60, 40)
+script = ExtResource("5")
+container_name = "fridge"
+loot_table = ExtResource("6")
+search_seconds = 1.5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
+shape = SubResource("Rect_32x32")
+
+[node name="Sprite2D" type="Sprite2D" parent="Fridge"]
+texture = ExtResource("7")
+script = ExtResource("8")
+visual_offset = Vector2(0, -17)
+
+[node name="FirstAidKit" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(280, 60)
+script = ExtResource("5")
+container_name = "first-aid kit"
+loot_table = ExtResource("9")
+search_seconds = 1.5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FirstAidKit"]
+shape = SubResource("Rect_20x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="FirstAidKit"]
+texture = ExtResource("10")
+script = ExtResource("8")
+visual_offset = Vector2(0, -9)
+
+[node name="MedicineCabinet" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(140, 20)
+script = ExtResource("5")
+container_name = "medicine cabinet"
+loot_table = ExtResource("11")
+search_seconds = 1.5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MedicineCabinet"]
+shape = SubResource("Rect_24x24")
+
+[node name="Sprite2D" type="Sprite2D" parent="MedicineCabinet"]
+texture = ExtResource("12")
+script = ExtResource("8")
+visual_offset = Vector2(0, -13)
+
+[node name="Bed" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(240, 160)
+script = ExtResource("13")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
+shape = SubResource("Rect_48x24")
+
+[node name="Sprite2D" type="Sprite2D" parent="Bed"]
+texture = ExtResource("14")
+script = ExtResource("8")
+visual_offset = Vector2(0, -10)
+
+[node name="Sink" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(100, 34)
+script = ExtResource("15")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Sink"]
+shape = SubResource("Rect_28x28")
+
+[node name="Sprite2D" type="Sprite2D" parent="Sink"]
+texture = ExtResource("16")
+script = ExtResource("8")
+visual_offset = Vector2(0, -8)

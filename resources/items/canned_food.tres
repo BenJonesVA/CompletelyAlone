@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "Canned Food"
 icon = ExtResource("2")
+weight = 0.4
 max_stack = 5
 hunger_restore = 40.0
 thirst_restore = 25.0

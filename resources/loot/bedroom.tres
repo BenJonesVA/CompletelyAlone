@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/loot/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/loot/loot_entry.gd" id="e"]
+[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/bottled_water.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/items/crackers.tres" id="4"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("e")
+item = ExtResource("3")
+weight = 2.0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("e")
+item = ExtResource("4")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("e")
+item = ExtResource("2")
+weight = 1.0
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+guaranteed = Array[ExtResource("e")]([])
+entries = Array[ExtResource("e")]([SubResource("r0"), SubResource("r1"), SubResource("r2")])
+rolls_min = 1
+rolls_max = 1
+empty_chance = 0.5

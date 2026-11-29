@@ -7,6 +7,7 @@
 script = ExtResource("1")
 display_name = "Antiseptic"
 icon = ExtResource("2")
+weight = 0.2
 max_stack = 3
 treats_injury = 2
 max_severity = 2

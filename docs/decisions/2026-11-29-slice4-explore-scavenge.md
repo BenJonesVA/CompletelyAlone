@@ -28,6 +28,17 @@ player save control, mouse-driven targeted interaction, and free (non-grid) iso 
   "saveable" group; SaveManager needs no changes.
 - **The home's medicine cabinet** moves to the same roll-once loot model, for consistency.
 
+## 4a design choices (user, 2026-11-29, during godot-brainstorming)
+| Decision | Choice | Why |
+|---|---|---|
+| Timed actions | New `ActionRunner` component (search, unlock, force); `ProcedureRunner` stays treatment-only; `player.is_busy()` covers both | Each runner keeps one job; 4b hazards reuse it |
+| Loot pickup | Two-way loot window: click to take, click your own items to store; containers double as storage | Weight makes choosing what to carry matter; gives storage at home |
+| Door choices | Context menu at the mouse when an object has 2+ actions (`Interactable.get_actions`) | Mouse-driven pillar; no accidental forcing; reusable |
+| Home supplies | Fridge, first-aid kit and medicine cabinet all become roll-once `LootContainer`s (fixed contents, 1.5 s search) | One consistent model |
+
+Build plan: `docs/plans/2026-11-29-slice4a-explore-scavenge.md`. Built 2026-11-29: the main scene is
+now `scenes/world/world.tscn`; buildings live in `scenes/buildings/`.
+
 ## Open / deferred
 - Exact weights, carry limit, search durations, loot tables, spoilage timings, forced-entry
   injury odds — **assumed** placeholders authored in the design/build pass, tuned after playtest.

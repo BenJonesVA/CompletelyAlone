@@ -37,8 +37,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null or global_position.distance_to(player.global_position) > SCARE_RANGE:
 		return
-	if player.get_node("ProcedureRunner").is_active:
-		Notifier.send("Your hands are busy treating yourself.")
+	if player.is_busy():
+		Notifier.send("Your hands are busy.")
 		return
 	scare_click_cooldown = SCARE_CLICK_COOLDOWN
 	if randf() <= SCARE_CHANCE:

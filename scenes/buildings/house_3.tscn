@@ -1,0 +1,191 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
+[ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wall_cream_iso.png" id="4"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/door_closed_iso.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/door_open_iso.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/door_broken_iso.png" id="8"]
+[ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/objects/loot_container.gd" id="10"]
+[ext_resource type="Resource" path="res://resources/loot/kitchen.tres" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/cupboard_iso.png" id="12"]
+[ext_resource type="Resource" path="res://resources/loot/bathroom.tres" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/medicine_cabinet_iso.png" id="14"]
+[ext_resource type="Resource" path="res://resources/loot/bedroom.tres" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wardrobe_iso.png" id="16"]
+[ext_resource type="Resource" path="res://resources/loot/empty_hiding_spot.tres" id="17"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/plant_pot_iso.png" id="18"]
+
+[sub_resource type="RectangleShape2D" id="Rect_152x16"]
+size = Vector2(152, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_352x16"]
+size = Vector2(352, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x288"]
+size = Vector2(16, 288)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x104"]
+size = Vector2(16, 104)
+
+[sub_resource type="RectangleShape2D" id="Rect_48x16"]
+size = Vector2(48, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_32x20"]
+size = Vector2(32, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_24x24"]
+size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_12x12"]
+size = Vector2(12, 12)
+
+[node name="House3" type="Node2D"]
+
+[node name="Floor" type="Node2D" parent="."]
+script = ExtResource("1")
+tile_texture = ExtResource("2")
+origin = Vector2(0, 0)
+area_size = Vector2(320, 256)
+tile_step = 64.0
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="FrontLeft" type="CollisionShape2D" parent="Walls"]
+position = Vector2(60, -8)
+shape = SubResource("Rect_152x16")
+
+[node name="FrontRight" type="CollisionShape2D" parent="Walls"]
+position = Vector2(260, -8)
+shape = SubResource("Rect_152x16")
+
+[node name="Back" type="CollisionShape2D" parent="Walls"]
+position = Vector2(160, 264)
+shape = SubResource("Rect_352x16")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 128)
+shape = SubResource("Rect_16x288")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(328, 128)
+shape = SubResource("Rect_16x288")
+
+[node name="PartitionFront" type="CollisionShape2D" parent="Walls"]
+position = Vector2(184, 52)
+shape = SubResource("Rect_16x104")
+
+[node name="PartitionBack" type="CollisionShape2D" parent="Walls"]
+position = Vector2(184, 204)
+shape = SubResource("Rect_16x104")
+
+[node name="WallArt" type="Node2D" parent="."]
+script = ExtResource("3")
+wall_texture = ExtResource("4")
+fades = true
+
+[node name="FrontDoor" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(160, -8)
+script = ExtResource("5")
+door_name = "front door"
+starts_locked = true
+closed_texture = ExtResource("6")
+open_texture = ExtResource("7")
+broken_texture = ExtResource("8")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FrontDoor"]
+shape = SubResource("Rect_48x16")
+
+[node name="Blocker" type="StaticBody2D" parent="FrontDoor"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FrontDoor/Blocker"]
+shape = SubResource("Rect_48x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="FrontDoor"]
+texture = ExtResource("6")
+script = ExtResource("9")
+visual_offset = Vector2(0, -14)
+
+[node name="Pantry" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(34, 40)
+script = ExtResource("10")
+container_name = "pantry"
+loot_table = ExtResource("11")
+search_seconds = 4.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Pantry"]
+shape = SubResource("Rect_32x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="Pantry"]
+texture = ExtResource("12")
+script = ExtResource("9")
+visual_offset = Vector2(0, -10)
+
+[node name="KitchenCupboard" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(110, 26)
+script = ExtResource("10")
+container_name = "kitchen cupboard"
+loot_table = ExtResource("11")
+search_seconds = 4.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KitchenCupboard"]
+shape = SubResource("Rect_32x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="KitchenCupboard"]
+texture = ExtResource("12")
+script = ExtResource("9")
+visual_offset = Vector2(0, -10)
+
+[node name="BathroomCabinet" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(296, 26)
+script = ExtResource("10")
+container_name = "bathroom cabinet"
+loot_table = ExtResource("13")
+search_seconds = 3.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BathroomCabinet"]
+shape = SubResource("Rect_24x24")
+
+[node name="Sprite2D" type="Sprite2D" parent="BathroomCabinet"]
+texture = ExtResource("14")
+script = ExtResource("9")
+visual_offset = Vector2(0, -13)
+
+[node name="Wardrobe" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(290, 226)
+script = ExtResource("10")
+container_name = "wardrobe"
+loot_table = ExtResource("15")
+search_seconds = 6.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Wardrobe"]
+shape = SubResource("Rect_32x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="Wardrobe"]
+texture = ExtResource("16")
+script = ExtResource("9")
+visual_offset = Vector2(0, -19)
+
+[node name="PlantPot" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(110, -28)
+script = ExtResource("10")
+container_name = "plant pot"
+loot_table = ExtResource("17")
+search_seconds = 2.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlantPot"]
+shape = SubResource("Rect_12x12")
+
+[node name="Sprite2D" type="Sprite2D" parent="PlantPot"]
+texture = ExtResource("18")
+script = ExtResource("9")
+visual_offset = Vector2(0, -7)
