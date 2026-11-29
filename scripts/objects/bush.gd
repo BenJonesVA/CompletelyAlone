@@ -3,12 +3,11 @@ extends "res://scripts/interactable.gd"
 const SKILL_NAME := "foraging"
 const BASE_SUCCESS_CHANCE := 0.4
 const SKILL_SUCCESS_BONUS := 0.5
-const HUNGER_RESTORE_MIN := 12.0
-const HUNGER_RESTORE_MAX := 18.0
 const THORN_DAMAGE := 5.0
 const THORN_CHANCE := 0.25
 const MAX_USES := 3
 
+@export var granted_item: ItemData
 @export var uses_remaining := MAX_USES
 
 func _ready() -> void:
@@ -32,8 +31,11 @@ func interact(player: Node) -> void:
 	uses_remaining -= 1
 	skills.gain_experience(SKILL_NAME, success)
 	if success:
-		stats.restore_hunger(randf_range(HUNGER_RESTORE_MIN, HUNGER_RESTORE_MAX))
-		Notifier.send("You found something to eat.")
+		var inventory: Node = player.get_node("Inventory")
+		if inventory.add_item(granted_item):
+			Notifier.send("You found something to eat.")
+		else:
+			Notifier.send("Your inventory is full.")
 	elif randf() <= THORN_CHANCE:
 		stats.damage_health(THORN_DAMAGE)
 		Notifier.send("Thorns! That stung.")

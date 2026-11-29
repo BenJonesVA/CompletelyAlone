@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CannedFoodItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/canned_food_item.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Canned Food"
+max_stack = 5
+hunger_restore = 40.0
+thirst_restore = 25.0

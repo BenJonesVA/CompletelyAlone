@@ -1,0 +1,10 @@
+extends Resource
+class_name ItemData
+
+@export var display_name := ""
+@export var max_stack := 1
+
+## Applies this item's effect to player. Returns true if a use was consumed
+## (false lets a caller leave the item in the slot, e.g. nothing to treat).
+func use(_player: Node) -> bool:
+	return false

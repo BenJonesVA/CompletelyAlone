@@ -11,6 +11,9 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
 @onready var bleeding_label: Label = $Margin/VBox/BleedingLabel
+@onready var inventory_bar: HBoxContainer = $Margin/VBox/InventoryBar
+
+var _inventory: Node
 
 const MAX_JOURNAL_LINES := 5
 const JOURNAL_MIN_ALPHA := 0.35
@@ -46,6 +49,31 @@ func bind_player(player: Node) -> void:
 	stats.bleeding_changed.connect(_on_bleeding_changed)
 	_on_bleeding_changed(stats.is_bleeding)
 	_update_critical_overlay()
+	bind_inventory(player.get_node("Inventory"))
+
+func bind_inventory(inventory: Node) -> void:
+	_inventory = inventory
+	inventory.inventory_changed.connect(_on_inventory_changed)
+	_on_inventory_changed(inventory.slots)
+
+func _on_inventory_changed(slots: Array) -> void:
+	for child in inventory_bar.get_children():
+		child.queue_free()
+	for i in slots.size():
+		var slot = slots[i]
+		var button := Button.new()
+		if slot == null:
+			button.text = "-"
+			button.disabled = true
+		else:
+			button.text = "%s x%d" % [slot["item"].display_name, slot["count"]]
+			button.pressed.connect(_on_slot_pressed.bind(i))
+		inventory_bar.add_child(button)
+
+func _on_slot_pressed(slot_index: int) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null:
+		_inventory.use_item(slot_index, player)
 
 func _on_bleeding_changed(active: bool) -> void:
 	bleeding_label.visible = active

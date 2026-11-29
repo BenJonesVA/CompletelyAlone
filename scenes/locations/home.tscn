@@ -20,6 +20,9 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/wild_dog_iso.png" id="18"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/first_aid_kit_iso.png" id="19"]
 [ext_resource type="Script" path="res://scripts/world/iso_follow_camera.gd" id="20"]
+[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="21"]
+[ext_resource type="Resource" path="res://resources/items/foraged_food.tres" id="22"]
+[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="23"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_top"]
 size = Vector2(352, 16)
@@ -101,6 +104,7 @@ position = Vector2(160, 112)
 input_pickable = false
 position = Vector2(60, 40)
 script = ExtResource("3")
+granted_item = ExtResource("21")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Fridge"]
 shape = SubResource("RectangleShape2D_fridge")
@@ -127,6 +131,7 @@ visual_offset = Vector2(0, -10)
 input_pickable = false
 position = Vector2(80, 340)
 script = ExtResource("6")
+granted_item = ExtResource("22")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushA"]
 shape = SubResource("RectangleShape2D_bush")
@@ -140,6 +145,7 @@ visual_offset = Vector2(0, -10)
 input_pickable = false
 position = Vector2(260, 390)
 script = ExtResource("6")
+granted_item = ExtResource("22")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/BushB"]
 shape = SubResource("RectangleShape2D_bush")
@@ -167,6 +173,7 @@ visual_offset = Vector2(0, -8)
 input_pickable = false
 position = Vector2(280, 60)
 script = ExtResource("8")
+granted_item = ExtResource("23")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/FirstAidKit"]
 shape = SubResource("RectangleShape2D_kit")

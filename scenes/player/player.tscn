@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/components/survival_stats.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/components/skills.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/player_iso.png" id="4"]
 [ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/components/inventory.gd" id="6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -25,3 +26,6 @@ script = ExtResource("2")
 
 [node name="Skills" type="Node" parent="."]
 script = ExtResource("3")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("6")
