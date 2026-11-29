@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LoreNote" format=3]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_note.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Letter on the bathroom floor"
+body = "To whoever finds me,\n\nI'm sorry you had to see this. I'd have tidied up if I could.\n\nMy name is Walter Price. I lived in this house 41 years. My wife Ruth died in March, before any of this, and I've spent today thinking that's a mercy.\n\nMy daughter and Ellie were supposed to come Sunday. They didn't, and the phones stopped. If you ever meet them, tell them Grandpa wasn't scared. That's a lie, but tell them anyway.\n\nThere's food in the pantry. Take it. Don't waste it on me.\n\nMind the floor in the hall. I always meant to fix it.\n\n— W.P."

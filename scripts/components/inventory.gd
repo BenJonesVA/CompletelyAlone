@@ -8,27 +8,38 @@ const SLOT_COUNT := 12
 ## bottoming out at MIN_SPEED_MULTIPLIER at twice the limit.
 const CARRY_LIMIT := 8.0
 const MIN_SPEED_MULTIPLIER := 0.35
+## Rotten food needs a second click within this many msec to eat.
+const ROTTEN_CONFIRM_MSEC := 3000
 
+## Each slot is null or {"item", "count"}; perishable food also carries
+## "age"/"since" (see Freshness). The bag ages food at rate 1.0.
 var slots: Array = []
+var _rotten_warned_slot := -1
+var _rotten_warned_at := 0
 
 func _ready() -> void:
 	slots.resize(SLOT_COUNT)
 	add_to_group("saveable")
 
 ## True if all of them fit. Whatever fits is added either way.
-func add_item(item: ItemData, count: int = 1) -> bool:
-	return add_count(item, count) == 0
+func add_item(item: ItemData, count: int = 1, age: float = 0.0) -> bool:
+	return add_count(item, count, age) == 0
 
-## Adds as many as fit and returns how many didn't.
-func add_count(item: ItemData, count: int) -> int:
+## Adds as many as fit and returns how many didn't. age is how old
+## perishable food already is. It only stacks with food at the same stage
+## (fresh with fresh), and a mixed stack takes the older age.
+func add_count(item: ItemData, count: int, age: float = 0.0) -> int:
 	var remaining := count
+	var incoming_stage := Freshness.stage_for_age(item, age)
 	for i in SLOT_COUNT:
 		if remaining <= 0:
 			break
 		var slot = slots[i]
-		if slot != null and slot["item"] == item and slot["count"] < item.max_stack:
+		if slot != null and slot["item"] == item and slot["count"] < item.max_stack \
+				and Freshness.stage(slot) == incoming_stage:
 			var room: int = item.max_stack - slot["count"]
 			var added: int = min(room, remaining)
+			Freshness.set_age(slot, maxf(Freshness.current_age(slot), age))
 			slot["count"] += added
 			remaining -= added
 	for i in SLOT_COUNT:
@@ -37,6 +48,7 @@ func add_count(item: ItemData, count: int) -> int:
 		if slots[i] == null:
 			var added: int = min(item.max_stack, remaining)
 			slots[i] = {"item": item, "count": added}
+			Freshness.set_age(slots[i], age)
 			remaining -= added
 	if remaining != count:
 		inventory_changed.emit(slots)
@@ -80,11 +92,32 @@ func use_item(slot_index: int, player: Node) -> void:
 	if not item.get_procedure_steps().is_empty():
 		runner.start_procedure(item, slot_index, self, player)
 		return
-	if item.use(player):
+	var stage := Freshness.stage(slot)
+	if stage == Freshness.Stage.ROTTEN and not _rotten_confirmed(slot_index):
+		Notifier.send("The %s smells foul. Click again to eat it anyway." % item.display_name.to_lower())
+		return
+	if item.use(player, stage):
 		slot["count"] -= 1
 		if slot["count"] <= 0:
 			slots[slot_index] = null
 	inventory_changed.emit(slots)
+
+func get_stage(slot_index: int) -> int:
+	var slot = slots[slot_index]
+	return Freshness.stage(slot) if slot != null else Freshness.Stage.FRESH
+
+func get_age(slot_index: int) -> float:
+	var slot = slots[slot_index]
+	return Freshness.current_age(slot) if slot != null else 0.0
+
+func _rotten_confirmed(slot_index: int) -> bool:
+	var now := Time.get_ticks_msec()
+	if _rotten_warned_slot == slot_index and now - _rotten_warned_at <= ROTTEN_CONFIRM_MSEC:
+		_rotten_warned_slot = -1
+		return true
+	_rotten_warned_slot = slot_index
+	_rotten_warned_at = now
+	return false
 
 ## Removes one of item from slot_index -- used by ProcedureRunner, which only
 ## learns whether an item was spent once a procedure finishes.
@@ -101,7 +134,7 @@ func get_save_data() -> Dictionary:
 	var saved_slots: Array = []
 	for slot in slots:
 		if slot != null:
-			saved_slots.append({"path": slot["item"].resource_path, "count": slot["count"]})
+			saved_slots.append(Freshness.save_fields(slot, {"path": slot["item"].resource_path, "count": slot["count"]}))
 		else:
 			saved_slots.append(null)
 	return {"slots": saved_slots}
@@ -118,7 +151,7 @@ func apply_save_data(data: Dictionary) -> void:
 				push_warning("Inventory: dropping missing item %s from save." % entry["path"])
 				slots[i] = null
 			else:
-				slots[i] = {"item": item, "count": int(entry["count"])}
+				slots[i] = Freshness.load_fields(entry, {"item": item, "count": int(entry["count"])})
 		else:
 			slots[i] = null
 	inventory_changed.emit(slots)

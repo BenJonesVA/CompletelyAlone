@@ -36,6 +36,7 @@ var fatigue := MAX_VALUE
 var health := MAX_VALUE
 
 @onready var _injuries: InjuryState = get_parent().get_node_or_null("InjuryState")
+@onready var _illness: IllnessState = get_parent().get_node_or_null("IllnessState")
 
 func _ready() -> void:
 	add_to_group("saveable")
@@ -95,6 +96,8 @@ func _can_heal(asleep: bool) -> bool:
 	if hunger < REGEN_MIN_HUNGER or thirst < REGEN_MIN_THIRST:
 		return false
 	if not asleep and fatigue < REGEN_MIN_FATIGUE:
+		return false
+	if _illness != null and not _illness.allows_healing():
 		return false
 	return _injuries == null or _injuries.allows_healing()
 

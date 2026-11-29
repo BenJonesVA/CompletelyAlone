@@ -84,6 +84,9 @@ script = ExtResource("5")
 container_name = "fridge"
 loot_table = ExtResource("6")
 search_seconds = 1.5
+spoil_rate = 0.25
+start_age_min_hours = 24.0
+start_age_max_hours = 48.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
 shape = SubResource("Rect_32x32")

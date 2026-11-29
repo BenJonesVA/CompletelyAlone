@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LoreNote" format=3]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_note.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Journal on the nightstand"
+body = "Mon — School closed. Work closed. Everyone's saying it's like the flu but it isn't. Mrs. Okafor across the street was taken away in the night.\n\nTue — The TV says stay home, buses will come for people in each district. Packed two bags. Water, papers, Mum's ring, the photo albums.\n\nWed — No bus. Sirens all day, then none. The quiet is worse.\n\nThu — Headache. Probably nothing. Kept the bags by the door.\n\nFri — Fever. Can't eat. Every time I stand up the room tips. The bags are by the door. If the bus comes I'm ready.\n\nSat — Somebody shouting outside, then a car horn that didn't stop for a long time.\n\n(The last page is a single line, the letters wandering off the ruled line:) so cold. door is unlocked for them. the key is under the mat."

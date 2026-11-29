@@ -18,13 +18,14 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var character_screen: PanelContainer = $CharacterScreen
 @onready var procedure_panel: PanelContainer = $ProcedurePanel
 
-const SLOT_SIZE := Vector2(22, 22)
-
 const OVERWEIGHT_COLOR := Color(1.0, 0.7, 0.25)
 
 var _inventory: Inventory
 var _action_runner: ActionRunner
 var _was_overweight := false
+var _last_stages: Array = []
+var _injuries: InjuryState
+var _illness: IllnessState
 
 const MAX_JOURNAL_LINES := 5
 const JOURNAL_MIN_ALPHA := 0.35
@@ -32,6 +33,11 @@ const JOURNAL_MIN_ALPHA := 0.35
 func _ready() -> void:
 	TimeManager.time_changed.connect(_on_time_changed)
 	Notifier.message.connect(_on_message)
+	var stage_timer := Timer.new()
+	stage_timer.wait_time = 1.0
+	stage_timer.autostart = true
+	stage_timer.timeout.connect(_check_stages)
+	add_child(stage_timer)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_character_screen") and not procedure_panel.visible:
@@ -72,9 +78,11 @@ func bind_player(player: Node) -> void:
 	thirst_bar.value = stats.thirst
 	fatigue_bar.value = stats.fatigue
 	health_bar.value = stats.health
-	var injuries: InjuryState = player.get_node("InjuryState")
-	injuries.injuries_changed.connect(_on_injuries_changed.bind(injuries))
-	_on_injuries_changed(injuries)
+	_injuries = player.get_node("InjuryState")
+	_illness = player.get_node("IllnessState")
+	_injuries.injuries_changed.connect(_update_condition_label)
+	_illness.illness_changed.connect(_update_condition_label)
+	_update_condition_label()
 	_update_critical_overlay()
 	bind_inventory(player.get_node("Inventory"))
 	character_screen.bind(player)
@@ -96,8 +104,10 @@ func _on_inventory_changed(slots: Array) -> void:
 	for child in inventory_grid.get_children():
 		inventory_grid.remove_child(child)
 		child.queue_free()
+	_last_stages.clear()
 	for i in slots.size():
 		inventory_grid.add_child(_make_slot(slots[i], i))
+		_last_stages.append(_inventory.get_stage(i))
 	_update_weight()
 
 func _update_weight() -> void:
@@ -112,33 +122,20 @@ func _update_weight() -> void:
 	_was_overweight = overweight
 
 func _make_slot(slot, index: int) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = SLOT_SIZE
-	button.focus_mode = Control.FOCUS_NONE
-	if slot == null:
-		button.disabled = true
-		return button
-	var item: ItemData = slot["item"]
-	button.tooltip_text = "%s x%d  (%.2f kg each)" % [item.display_name, slot["count"], item.weight]
-	button.pressed.connect(_on_slot_pressed.bind(index))
-	if item.icon != null:
-		button.icon = item.icon
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.expand_icon = false
-	else:
-		button.text = item.display_name.substr(0, 2)
-	if slot["count"] > 1:
-		var count := Label.new()
-		count.text = str(slot["count"])
-		count.add_theme_font_size_override("font_size", 6)
-		count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		count.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		count.offset_right = -1
-		count.offset_bottom = 1
-		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(count)
+	var button := ItemSlot.make(slot, _inventory.get_stage(index))
+	if slot != null:
+		button.pressed.connect(_on_slot_pressed.bind(index))
 	return button
+
+## Food goes off while it sits in your bag; redraw when a stage changes.
+func _check_stages() -> void:
+	if _inventory == null:
+		return
+	var stages: Array = []
+	for i in _inventory.slots.size():
+		stages.append(_inventory.get_stage(i))
+	if stages != _last_stages:
+		_on_inventory_changed(_inventory.slots)
 
 func _on_slot_pressed(slot_index: int) -> void:
 	var player := get_tree().get_first_node_in_group("player")
@@ -149,8 +146,16 @@ func _on_slot_pressed(slot_index: int) -> void:
 	else:
 		_inventory.use_item(slot_index, player)
 
-func _on_injuries_changed(injuries: Node) -> void:
-	injury_label.visible = injuries.has_any_injury()
+func _update_condition_label() -> void:
+	var injured := _injuries.has_any_injury()
+	var ill := _illness.is_ill()
+	injury_label.visible = injured or ill
+	if injured and ill:
+		injury_label.text = "Injured and ill — press C"
+	elif ill:
+		injury_label.text = "Ill — press C"
+	else:
+		injury_label.text = "Injured — press C"
 
 func _on_stat_changed(stat_name: String, value: float) -> void:
 	match stat_name:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
@@ -18,6 +18,13 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/wardrobe_iso.png" id="16"]
 [ext_resource type="Resource" path="res://resources/loot/empty_hiding_spot.tres" id="17"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/plant_pot_iso.png" id="18"]
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="19"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/remains_floor_iso.png" id="20"]
+[ext_resource type="Resource" path="res://resources/lore/house3_letter.tres" id="21"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/note_paper_iso.png" id="22"]
+[ext_resource type="Resource" path="res://resources/lore/house3_drawing.tres" id="23"]
+[ext_resource type="Script" path="res://scripts/objects/hazard.gd" id="24"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/rotten_floor_iso.png" id="25"]
 
 [sub_resource type="RectangleShape2D" id="Rect_152x16"]
 size = Vector2(152, 16)
@@ -42,6 +49,15 @@ size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="Rect_12x12"]
 size = Vector2(12, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_36x20"]
+size = Vector2(36, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x16"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_40x40"]
+size = Vector2(40, 40)
 
 [node name="House3" type="Node2D"]
 
@@ -189,3 +205,82 @@ shape = SubResource("Rect_12x12")
 texture = ExtResource("18")
 script = ExtResource("9")
 visual_offset = Vector2(0, -7)
+
+[node name="RemainsOnFloor" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(244, 64)
+script = ExtResource("19")
+lore_id = "house3_remains"
+examine_text = "A man lies curled on the bathroom tiles in a dark, dried pool of what came out of him at the end.\nHis skin has darkened and slipped in places. One hand still grips the edge of the tub.\nThe disease didn't let anyone go quietly."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RemainsOnFloor"]
+shape = SubResource("Rect_36x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="RemainsOnFloor"]
+texture = ExtResource("20")
+script = ExtResource("9")
+visual_offset = Vector2(0, -3)
+
+[node name="Letter" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(214, 96)
+script = ExtResource("19")
+lore_id = "house3_letter"
+examine_text = "A folded letter lies on the floor beside him."
+note = ExtResource("21")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Letter"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="Letter"]
+texture = ExtResource("22")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="ChildsDrawing" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(262, 212)
+script = ExtResource("19")
+lore_id = "house3_drawing"
+examine_text = "A child's drawing has fallen from the wardrobe door."
+note = ExtResource("23")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ChildsDrawing"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="ChildsDrawing"]
+texture = ExtResource("22")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="RottenBoardsHall" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(240, 140)
+script = ExtResource("24")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RottenBoardsHall"]
+shape = SubResource("Rect_40x40")
+
+[node name="Sprite2D" type="Sprite2D" parent="RottenBoardsHall"]
+texture = ExtResource("25")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="RottenBoardsKitchen" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(90, 196)
+script = ExtResource("24")
+kind = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RottenBoardsKitchen"]
+shape = SubResource("Rect_40x40")
+
+[node name="Sprite2D" type="Sprite2D" parent="RottenBoardsKitchen"]
+texture = ExtResource("25")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true

@@ -1,13 +1,17 @@
-[gd_resource type="Resource" script_class="CannedFoodItem" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ConsumableItem" format=3 uid="uid://dljowtknvelmr"]
 
-[ext_resource type="Script" path="res://scripts/items/canned_food_item.gd" id="1"]
+[ext_resource type="Script" uid="uid://b26kwp6xayuar" path="res://scripts/items/consumable_item.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/items/canned_food.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Canned Food"
+max_stack = 5
 icon = ExtResource("2")
 weight = 0.4
-max_stack = 5
+stale_after_hours = 0.0
+rotten_after_hours = 0.0
 hunger_restore = 40.0
+hunger_variance = 0.0
 thirst_restore = 25.0
+use_message = "You eat and drink."

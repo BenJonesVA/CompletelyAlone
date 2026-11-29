@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LoreNote" format=3]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_note.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lore/photo_family.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Photo in a frame"
+body = "A family on a lake shore in summer: two parents, a teenage boy pulling a face, a little girl in a yellow dress. Everyone is squinting into the sun.\n\nOn the back, in pencil: \"Lake Wallis, last July. Best week ever.\"\n"
+photo = ExtResource("2")

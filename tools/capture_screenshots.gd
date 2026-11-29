@@ -16,6 +16,8 @@ func _initialize() -> void:
 	root.add_child(game)
 	current_scene = game
 	game.get_node("World/WildDog").process_mode = Node.PROCESS_MODE_DISABLED
+	for stray in ["StrayDogA", "StrayDogB"]:
+		game.get_node("World/" + stray).process_mode = Node.PROCESS_MODE_DISABLED
 	var player = game.get_node("World/Player")
 	var tm = root.get_node("TimeManager")
 	var hud = game.get_node("HUD")
@@ -72,6 +74,56 @@ func _initialize() -> void:
 	hud.get_node("LootWindow").close()
 	for i in 10: await process_frame
 	await _save(out_dir, "forced_door")
+
+	# 4b: the story inside the houses, hazards, spoiled food, night strays.
+	var house2 = game.get_node("World/House2")
+	house2.get_node("FrontDoor")._set_state(house2.get_node("FrontDoor").State.OPEN)
+	player.global_position = house2.get_node("RemainsInBed").global_position + Vector2(-40, -30)
+	for i in 10: await process_frame
+	await _save(out_dir, "remains_bed")
+	house2.get_node("Journal").interact(player)
+	for i in 5: await process_frame
+	await _save(out_dir, "note_panel")
+	hud.get_node("NotePanel").close()
+
+	player.global_position = door3.global_position + Vector2(80, 140)
+	for i in 10: await process_frame
+	await _save(out_dir, "house3_floor_remains")
+
+	var house1 = game.get_node("World/House1")
+	player.global_position = house1.get_node("UnfinishedMeal").global_position + Vector2(30, -30)
+	for i in 10: await process_frame
+	await _save(out_dir, "house1_meal_glass")
+	house1.get_node("PhotoFrame").interact(player)
+	for i in 5: await process_frame
+	await _save(out_dir, "photo_note")
+	hud.get_node("NotePanel").close()
+
+	for i in inv.slots.size():
+		inv.slots[i] = null
+	var milk = load("res://resources/items/milk.tres")
+	inv.add_item(milk, 1, 0.0)
+	inv.add_item(milk, 1, 30.0)
+	inv.add_item(milk, 1, 90.0)
+	inv.add_item(load("res://resources/items/bread.tres"), 1, 100.0)
+	inv.add_item(load("res://resources/items/apple.tres"), 3, 0.0)
+	inv.add_item(load("res://resources/items/sliced_ham.tres"), 1, 120.0)
+	var illness = player.get_node("IllnessState")
+	illness.severity = 2
+	illness.recovery_hours = 20.0
+	illness.illness_changed.emit()
+	hud.get_node("CharacterScreen").toggle()
+	for i in 5: await process_frame
+	await _save(out_dir, "spoiled_food_illness")
+	hud.get_node("CharacterScreen").toggle()
+
+	tm.time_of_day = 23.0
+	tm.time_changed.emit(23.0, tm.day)
+	var stray = game.get_node("World/StrayDogA")
+	stray.global_position = Vector2(-560, 600)
+	player.global_position = Vector2(-600, 520)
+	for i in 10: await process_frame
+	await _save(out_dir, "night_street_car")
 
 	if FileAccess.file_exists("user://screenshot_save.json"):
 		DirAccess.remove_absolute(OS.get_user_data_dir().path_join("screenshot_save.json"))

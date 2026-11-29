@@ -1,17 +1,16 @@
-[gd_resource type="Resource" script_class="TreatmentItem" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TreatmentItem" format=3 uid="uid://dpe5pmkdgtuai"]
 
-[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/items/elastic_wrap.png" id="2"]
+[ext_resource type="Script" uid="uid://icd4hf3gfqvf" path="res://scripts/items/treatment_item.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://7mui7ltogrnf" path="res://assets/sprites/items/elastic_wrap.png" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Elastic Wrap"
-icon = ExtResource("2")
-weight = 0.1
-max_stack = 3
 treats_injury = 1
 procedure_steps = Array[String](["Rest the injured joint", "Apply something cold", "Wrap it for compression", "Elevate the leg"])
 base_success_chance = 0.5
 skill_success_bonus = 0.4
 success_message = "The ankle is braced. Take it easy while it heals."
 failure_message = "The wrap slips loose. Your ankle still throbs."
+display_name = "Elastic Wrap"
+max_stack = 3
+icon = ExtResource("2")

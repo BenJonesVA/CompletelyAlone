@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
@@ -17,6 +17,11 @@
 [ext_resource type="Resource" path="res://resources/loot/bedroom.tres" id="15"]
 [ext_resource type="Resource" path="res://resources/loot/house_2_doormat.tres" id="16"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/doormat_iso.png" id="17"]
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="18"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/packed_bags_iso.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/remains_bed_iso.png" id="20"]
+[ext_resource type="Resource" path="res://resources/lore/house2_journal.tres" id="21"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/note_paper_iso.png" id="22"]
 
 [sub_resource type="RectangleShape2D" id="Rect_152x16"]
 size = Vector2(152, 16)
@@ -41,6 +46,15 @@ size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="Rect_28x14"]
 size = Vector2(28, 14)
+
+[sub_resource type="RectangleShape2D" id="Rect_28x20"]
+size = Vector2(28, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_48x24"]
+size = Vector2(48, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x16"]
+size = Vector2(16, 16)
 
 [node name="House2" type="Node2D"]
 
@@ -173,3 +187,51 @@ shape = SubResource("Rect_28x14")
 texture = ExtResource("17")
 script = ExtResource("9")
 visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="PackedBags" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(108, 24)
+script = ExtResource("18")
+lore_id = "house2_bags"
+examine_text = "Two suitcases and a backpack, zipped and ready by the door. A paper tag on one reads EVAC - BUS 3.\nNobody came for them."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PackedBags"]
+shape = SubResource("Rect_28x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="PackedBags"]
+texture = ExtResource("19")
+script = ExtResource("9")
+visual_offset = Vector2(0, -6)
+
+[node name="RemainsInBed" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(244, 172)
+script = ExtResource("18")
+lore_id = "house2_remains"
+examine_text = "Someone lies in the bed under a sheet gone stiff and brown with dried fluids.\nThe smell reaches you before you see the face: swollen, grey-green, the lips drawn back from the teeth. Flies lift and settle again.\nWhoever it was went to bed sick and never got up."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RemainsInBed"]
+shape = SubResource("Rect_48x24")
+
+[node name="Sprite2D" type="Sprite2D" parent="RemainsInBed"]
+texture = ExtResource("20")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
+
+[node name="Journal" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(296, 150)
+script = ExtResource("18")
+lore_id = "house2_journal"
+examine_text = "A journal lies open on the nightstand."
+note = ExtResource("21")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Journal"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="Journal"]
+texture = ExtResource("22")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true

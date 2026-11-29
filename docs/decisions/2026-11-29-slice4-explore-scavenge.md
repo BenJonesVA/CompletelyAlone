@@ -39,6 +39,16 @@ player save control, mouse-driven targeted interaction, and free (non-grid) iso 
 Build plan: `docs/plans/2026-11-29-slice4a-explore-scavenge.md`. Built 2026-11-29: the main scene is
 now `scenes/world/world.tscn`; buildings live in `scenes/buildings/`.
 
+## 4b design choices (user, 2026-11-29, during godot-brainstorming)
+| Decision | Choice | Why |
+|---|---|---|
+| Spoilage model | An `{age, since}` date on each stack; stage derived on demand; moving freezes the age; a powered fridge ages at 0.25x | No ticking, one number to save, works for containers and the bag alike |
+| Illness home | New `IllnessState` component beside `InjuryState` | Future illnesses (cold, fever) join it; injuries stay injuries |
+| Night dogs | Placed strays with a day/night enum FSM (REST/ROAM/CHASE/FLEE) | Nothing spawned to save; the street is never entirely safe |
+| Lore delivery | `Examinable` action into the journal + a reading `NotePanel`; found notes saved and rereadable from the body screen | Long notes fit and can be reread |
+
+Build plan: `docs/plans/2026-11-29-slice4b-explore-scavenge.md`.
+
 ## Open / deferred
 - Exact weights, carry limit, search durations, loot tables, spoilage timings, forced-entry
   injury odds — **assumed** placeholders authored in the design/build pass, tuned after playtest.

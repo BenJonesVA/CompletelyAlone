@@ -1,20 +1,19 @@
-[gd_resource type="Resource" script_class="TreatmentItem" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TreatmentItem" format=3 uid="uid://bx1rhebe3ybed"]
 
-[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/items/antiseptic.png" id="2"]
+[ext_resource type="Script" uid="uid://icd4hf3gfqvf" path="res://scripts/items/treatment_item.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bxm6p00f6ub5k" path="res://assets/sprites/items/antiseptic.png" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Antiseptic"
-icon = ExtResource("2")
-weight = 0.2
-max_stack = 3
 treats_injury = 2
+procedure_steps = Array[String](["Wash your hands", "Clean the wound with water", "Apply antiseptic ointment", "Cover with a clean dressing"])
 max_severity = 2
 too_severe_message = "Ointment can't reach an infection this deep. You need antibiotics."
-procedure_steps = Array[String](["Wash your hands", "Clean the wound with water", "Apply antiseptic ointment", "Cover with a clean dressing"])
 base_success_chance = 0.4
-skill_success_bonus = 0.45
 health_restore = 5.0
 success_message = "The wound is clean and dressed. It should start to heal."
 failure_message = "You couldn't get it clean enough. The infection persists."
+display_name = "Antiseptic"
+max_stack = 3
+icon = ExtResource("2")
+weight = 0.2

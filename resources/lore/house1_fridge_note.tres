@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LoreNote" format=3]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_note.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Note from the fridge"
+body = "Sam —\n\nGone to St. Mary's with Dad. His fever went up again in the night and he couldn't keep water down. The radio says the ER is full but they're still taking people.\n\nThere's soup in the fridge. Lock the door. Don't go to the Hendersons', they're sick too.\n\nI'll call as soon as I can. I love you.\n\n— Mom\n\n(Underneath, in a different pen:) Mom the phones are dead. I'm going to the hospital to find you. Wait for me here if you come back."

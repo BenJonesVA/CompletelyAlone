@@ -1,44 +1,60 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="LootTable" format=3]
 
 [ext_resource type="Script" path="res://scripts/loot/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/loot/loot_entry.gd" id="e"]
-[ext_resource type="Resource" path="res://resources/items/bottled_water.tres" id="2"]
-[ext_resource type="Resource" path="res://resources/items/canned_beans.tres" id="3"]
-[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="4"]
-[ext_resource type="Resource" path="res://resources/items/crackers.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="i0"]
+[ext_resource type="Resource" path="res://resources/items/canned_beans.tres" id="i1"]
+[ext_resource type="Resource" path="res://resources/items/crackers.tres" id="i2"]
+[ext_resource type="Resource" path="res://resources/items/bottled_water.tres" id="i3"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="i4"]
+[ext_resource type="Resource" path="res://resources/items/apple.tres" id="i5"]
 
-[sub_resource type="Resource" id="r0"]
+[sub_resource type="Resource" id="r1_0"]
 script = ExtResource("e")
-item = ExtResource("4")
+item = ExtResource("i0")
 weight = 3.0
 min_count = 1
 max_count = 2
 
-[sub_resource type="Resource" id="r1"]
+[sub_resource type="Resource" id="r1_1"]
 script = ExtResource("e")
-item = ExtResource("3")
+item = ExtResource("i1")
 weight = 3.0
 min_count = 1
 max_count = 2
 
-[sub_resource type="Resource" id="r2"]
+[sub_resource type="Resource" id="r1_2"]
 script = ExtResource("e")
-item = ExtResource("5")
+item = ExtResource("i2")
 weight = 3.0
 min_count = 1
 max_count = 2
 
-[sub_resource type="Resource" id="r3"]
+[sub_resource type="Resource" id="r1_3"]
 script = ExtResource("e")
-item = ExtResource("2")
+item = ExtResource("i3")
 weight = 3.0
 min_count = 1
 max_count = 2
+
+[sub_resource type="Resource" id="r1_4"]
+script = ExtResource("e")
+item = ExtResource("i4")
+weight = 2.0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="r1_5"]
+script = ExtResource("e")
+item = ExtResource("i5")
+weight = 2.0
+min_count = 1
+max_count = 3
 
 [resource]
 script = ExtResource("1")
 guaranteed = Array[ExtResource("e")]([])
-entries = Array[ExtResource("e")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3")])
+entries = Array[ExtResource("e")]([SubResource("r1_0"), SubResource("r1_1"), SubResource("r1_2"), SubResource("r1_3"), SubResource("r1_4"), SubResource("r1_5")])
 rolls_min = 1
 rolls_max = 3
 empty_chance = 0.15

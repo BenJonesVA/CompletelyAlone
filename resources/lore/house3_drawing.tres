@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LoreNote" format=3]
+
+[ext_resource type="Script" path="res://scripts/lore/lore_note.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lore/childs_drawing.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "A child's drawing"
+body = "Crayon on paper, taped to the wardrobe door. A red house, a yellow sun, two stick figures holding hands: one tall with a walking stick, one small with pigtails.\n\nAcross the top, in careful wobbly capitals: GET BETTER SOON GRANDPA. LOVE ELLIE.\n\nThe tape has been put back on more than once, as if it was taken down to look at and put back.\n"
+photo = ExtResource("2")

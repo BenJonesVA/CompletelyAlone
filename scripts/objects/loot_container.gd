@@ -14,9 +14,17 @@ signal contents_changed(contents: Array)
 @export var search_seconds := 4.0
 ## How many different stacks it can hold.
 @export var capacity := 8
+## How fast perishable food ages in here: 1.0 normally, less in a fridge
+## that still has power. The neighbours' fridges died with the grid.
+@export var spoil_rate := 1.0
+## Fresh food found here has already been sitting this long (in-game
+## hours) -- the end came days ago.
+@export var start_age_min_hours := 48.0
+@export var start_age_max_hours := 120.0
 
 var searched := false
-## [{"item": ItemData, "count": int}, ...]
+## [{"item": ItemData, "count": int}, ...]; perishable entries also carry
+## "age"/"since" (see Freshness).
 var contents: Array = []
 
 func _ready() -> void:
@@ -32,6 +40,8 @@ func interact(player: Node) -> void:
 func _on_search_done(player: Node) -> void:
 	searched = true
 	contents = loot_table.roll() if loot_table != null else []
+	for entry in contents:
+		Freshness.set_age(entry, randf_range(start_age_min_hours, start_age_max_hours))
 	if contents.is_empty():
 		Notifier.send("You search the %s. Nothing useful." % container_name)
 	contents_changed.emit(contents)
@@ -48,7 +58,8 @@ func take(index: int, inventory: Inventory) -> int:
 	if index < 0 or index >= contents.size():
 		return 0
 	var entry: Dictionary = contents[index]
-	var leftover := inventory.add_count(entry["item"], entry["count"])
+	var age := Freshness.freeze(entry, spoil_rate)
+	var leftover := inventory.add_count(entry["item"], entry["count"], age)
 	var moved: int = entry["count"] - leftover
 	if leftover <= 0:
 		contents.remove_at(index)
@@ -58,23 +69,31 @@ func take(index: int, inventory: Inventory) -> int:
 		contents_changed.emit(contents)
 	return moved
 
-## Puts count of item in. Returns how many didn't fit.
-func store(item: ItemData, count: int) -> int:
+## Puts count of item in, already age hours old. Returns how many didn't
+## fit. Like the inventory, food only stacks with food at the same stage.
+func store(item: ItemData, count: int, age: float = 0.0) -> int:
+	var incoming_stage := Freshness.stage_for_age(item, age)
 	for entry in contents:
-		if entry["item"] == item:
+		if entry["item"] == item and get_stage(entry) == incoming_stage:
+			Freshness.set_age(entry, maxf(Freshness.current_age(entry, spoil_rate), age))
 			entry["count"] += count
 			contents_changed.emit(contents)
 			return 0
 	if contents.size() >= capacity:
 		return count
-	contents.append({"item": item, "count": count})
+	var entry := {"item": item, "count": count}
+	Freshness.set_age(entry, age)
+	contents.append(entry)
 	contents_changed.emit(contents)
 	return 0
+
+func get_stage(entry: Dictionary) -> int:
+	return Freshness.stage(entry, spoil_rate)
 
 func get_save_data() -> Dictionary:
 	var saved: Array = []
 	for entry in contents:
-		saved.append({"path": entry["item"].resource_path, "count": entry["count"]})
+		saved.append(Freshness.save_fields(entry, {"path": entry["item"].resource_path, "count": entry["count"]}))
 	return {"searched": searched, "contents": saved}
 
 func apply_save_data(data: Dictionary) -> void:
@@ -85,5 +104,5 @@ func apply_save_data(data: Dictionary) -> void:
 		if not ResourceLoader.exists(path):
 			push_warning("LootContainer: dropping missing item %s from save." % path)
 			continue
-		contents.append({"item": load(path), "count": int(entry["count"])})
+		contents.append(Freshness.load_fields(entry, {"item": load(path), "count": int(entry["count"])}))
 	contents_changed.emit(contents)

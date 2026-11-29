@@ -1,19 +1,18 @@
-[gd_resource type="Resource" script_class="TreatmentItem" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TreatmentItem" format=3 uid="uid://dbb0twgol5tdm"]
 
-[ext_resource type="Script" path="res://scripts/items/treatment_item.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/items/antibiotics.png" id="2"]
+[ext_resource type="Script" uid="uid://icd4hf3gfqvf" path="res://scripts/items/treatment_item.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://rnb8w4j0cte4" path="res://assets/sprites/items/antibiotics.png" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Antibiotics"
-icon = ExtResource("2")
-weight = 0.05
-max_stack = 3
 treats_injury = 2
 procedure_steps = Array[String](["Check the label and expiry date", "Take a dose with a full glass of water", "Clean and re-dress the wound", "Rest and keep drinking fluids"])
-step_seconds = 3.0
 base_success_chance = 0.6
 skill_success_bonus = 0.3
 health_restore = 5.0
 success_message = "The fever starts to break. The antibiotics are working."
 failure_message = "The pills are long past expiry. They don't seem to help."
+display_name = "Antibiotics"
+max_stack = 3
+icon = ExtResource("2")
+weight = 0.05

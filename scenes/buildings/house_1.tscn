@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
@@ -12,11 +12,20 @@
 [ext_resource type="Script" path="res://scripts/objects/loot_container.gd" id="10"]
 [ext_resource type="Resource" path="res://resources/loot/kitchen.tres" id="11"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/cupboard_iso.png" id="12"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="13"]
-[ext_resource type="Resource" path="res://resources/loot/bathroom.tres" id="14"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/medicine_cabinet_iso.png" id="15"]
-[ext_resource type="Resource" path="res://resources/loot/bedroom.tres" id="16"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/wardrobe_iso.png" id="17"]
+[ext_resource type="Resource" path="res://resources/loot/fridge.tres" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="14"]
+[ext_resource type="Resource" path="res://resources/loot/bathroom.tres" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/medicine_cabinet_iso.png" id="16"]
+[ext_resource type="Resource" path="res://resources/loot/bedroom.tres" id="17"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wardrobe_iso.png" id="18"]
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="19"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/table_meal_iso.png" id="20"]
+[ext_resource type="Resource" path="res://resources/lore/house1_fridge_note.tres" id="21"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/note_paper_iso.png" id="22"]
+[ext_resource type="Resource" path="res://resources/lore/house1_photo.tres" id="23"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/photo_frame_iso.png" id="24"]
+[ext_resource type="Script" path="res://scripts/objects/hazard.gd" id="25"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/glass_shards_iso.png" id="26"]
 
 [sub_resource type="RectangleShape2D" id="Rect_152x16"]
 size = Vector2(152, 16)
@@ -41,6 +50,15 @@ size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="Rect_24x24"]
 size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_32x24"]
+size = Vector2(32, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x16"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_12x12"]
+size = Vector2(12, 12)
 
 [node name="House1" type="Node2D"]
 
@@ -129,14 +147,14 @@ input_pickable = false
 position = Vector2(110, 26)
 script = ExtResource("10")
 container_name = "fridge"
-loot_table = ExtResource("11")
+loot_table = ExtResource("13")
 search_seconds = 3.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Fridge"]
 shape = SubResource("Rect_32x32")
 
 [node name="Sprite2D" type="Sprite2D" parent="Fridge"]
-texture = ExtResource("13")
+texture = ExtResource("14")
 script = ExtResource("9")
 visual_offset = Vector2(0, -17)
 
@@ -145,14 +163,14 @@ input_pickable = false
 position = Vector2(296, 26)
 script = ExtResource("10")
 container_name = "bathroom cabinet"
-loot_table = ExtResource("14")
+loot_table = ExtResource("15")
 search_seconds = 3.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BathroomCabinet"]
 shape = SubResource("Rect_24x24")
 
 [node name="Sprite2D" type="Sprite2D" parent="BathroomCabinet"]
-texture = ExtResource("15")
+texture = ExtResource("16")
 script = ExtResource("9")
 visual_offset = Vector2(0, -13)
 
@@ -161,13 +179,76 @@ input_pickable = false
 position = Vector2(290, 226)
 script = ExtResource("10")
 container_name = "wardrobe"
-loot_table = ExtResource("16")
+loot_table = ExtResource("17")
 search_seconds = 6.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Wardrobe"]
 shape = SubResource("Rect_32x20")
 
 [node name="Sprite2D" type="Sprite2D" parent="Wardrobe"]
-texture = ExtResource("17")
+texture = ExtResource("18")
 script = ExtResource("9")
 visual_offset = Vector2(0, -19)
+
+[node name="UnfinishedMeal" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(90, 130)
+script = ExtResource("19")
+lore_id = "house1_meal"
+examine_text = "Two plates on the table, the food dried hard to them. A fork is still standing in one.\nA chair lies tipped over behind it, as if someone got up in a hurry and never came back."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="UnfinishedMeal"]
+shape = SubResource("Rect_32x24")
+
+[node name="Sprite2D" type="Sprite2D" parent="UnfinishedMeal"]
+texture = ExtResource("20")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
+
+[node name="FridgeNote" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(138, 44)
+script = ExtResource("19")
+lore_id = "house1_note"
+examine_text = "A note has fallen from the fridge door."
+note = ExtResource("21")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FridgeNote"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="FridgeNote"]
+texture = ExtResource("22")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="PhotoFrame" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(226, 200)
+script = ExtResource("19")
+lore_id = "house1_photo"
+examine_text = "A framed photo on the bedside table."
+note = ExtResource("23")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PhotoFrame"]
+shape = SubResource("Rect_12x12")
+
+[node name="Sprite2D" type="Sprite2D" parent="PhotoFrame"]
+texture = ExtResource("24")
+script = ExtResource("9")
+visual_offset = Vector2(0, -7)
+
+[node name="BrokenGlass" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(24, 200)
+script = ExtResource("25")
+kind = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BrokenGlass"]
+shape = SubResource("Rect_32x32")
+
+[node name="Sprite2D" type="Sprite2D" parent="BrokenGlass"]
+texture = ExtResource("26")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true

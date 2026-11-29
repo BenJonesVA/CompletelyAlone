@@ -9,8 +9,10 @@ const HEALTHY_COLOR := Color(0.42, 0.40, 0.37)
 const BLEEDING_COLOR := Color(0.85, 0.1, 0.1)
 const HEALING_COLOR := Color(0.85, 0.78, 0.55)
 const INFECTION_COLORS := [Color(), Color(0.75, 0.7, 0.25), Color(0.6, 0.65, 0.15), Color(0.45, 0.55, 0.1), Color(0.3, 0.45, 0.05)]
+const ILLNESS_COLORS := [Color(), Color(0.65, 0.7, 0.35), Color(0.55, 0.62, 0.22), Color(0.42, 0.52, 0.12)]
 const SPRAIN_COLORS := [Color(), Color(0.7, 0.5, 0.85), Color(0.6, 0.35, 0.8), Color(0.5, 0.2, 0.7)]
 
+# Illness (food poisoning) shows on the torso.
 # Drawn facing the viewer, so the character's right side is on screen-left.
 const REGIONS := {
 	"head": Rect2(40, 0, 20, 20),
@@ -34,8 +36,11 @@ const NO_INJURY := -1
 
 var _player: Node
 var _injuries: InjuryState
+var _illness: IllnessState
 var _inventory: Inventory
 var _region_buttons: Dictionary = {}
+var _notes_box: VBoxContainer
+var _discoveries: Discoveries
 
 func _ready() -> void:
 	visible = false
@@ -49,12 +54,20 @@ func _ready() -> void:
 		button.pressed.connect(_on_region_pressed.bind(region))
 		diagram.add_child(button)
 		_region_buttons[region] = button
+	_notes_box = VBoxContainer.new()
+	_notes_box.add_theme_constant_override("separation", 1)
+	$VBox.add_child(_notes_box)
 
 func bind(player: Node) -> void:
 	_player = player
 	_injuries = player.get_node("InjuryState")
 	_inventory = player.get_node("Inventory")
+	_illness = player.get_node("IllnessState")
 	_injuries.injuries_changed.connect(_refresh)
+	_discoveries = player.get_node("Discoveries")
+	_discoveries.discovered.connect(func(_id): _refresh_notes())
+	_refresh_notes()
+	_illness.illness_changed.connect(_refresh)
 	_refresh()
 
 func toggle() -> void:
@@ -77,10 +90,40 @@ func _refresh() -> void:
 		var color: Color = HEALING_COLOR if _injuries.sprain_treated else SPRAIN_COLORS[_injuries.sprain_severity]
 		_paint("right_leg", color, _injuries.describe_sprain())
 		lines.append("Right leg: " + _injuries.describe_sprain())
+	if _illness.is_ill():
+		_paint("torso", ILLNESS_COLORS[_illness.severity], _illness.describe())
+		lines.append("Stomach: " + _illness.describe())
 	if lines.is_empty():
 		status_label.text = "No injuries."
 	else:
 		status_label.text = "\n".join(lines) + "\nClick an injury to treat it."
+
+## Notes you've found, to read again.
+func _refresh_notes() -> void:
+	for child in _notes_box.get_children():
+		_notes_box.remove_child(child)
+		child.queue_free()
+	if _discoveries.notes.is_empty():
+		return
+	var heading := Label.new()
+	heading.text = "Notes found"
+	heading.add_theme_font_size_override("font_size", 7)
+	_notes_box.add_child(heading)
+	for note in _discoveries.notes:
+		var button := Button.new()
+		button.text = note.title
+		button.flat = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size", 7)
+		button.pressed.connect(_read_note.bind(note))
+		_notes_box.add_child(button)
+
+func _read_note(note: LoreNote) -> void:
+	visible = false
+	var panel := get_tree().get_first_node_in_group("note_panel")
+	if panel != null:
+		panel.open(note)
 
 func _paint(region: String, color: Color, tooltip: String) -> void:
 	var button: Button = _region_buttons[region]
@@ -119,7 +162,9 @@ func _injury_to_treat(region: String) -> int:
 func _on_region_pressed(region: String) -> void:
 	var injury := _injury_to_treat(region)
 	if injury == NO_INJURY:
-		if _region_buttons[region].tooltip_text != "":
+		if region == "torso" and _illness.is_ill():
+			Notifier.send("Nothing to treat it with. Rest, and keep drinking water.")
+		elif _region_buttons[region].tooltip_text != "":
 			Notifier.send("It's healing. Give it time.")
 		return
 	# Prefer an item that can actually handle it (antibiotics over antiseptic

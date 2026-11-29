@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumableItem" format=3]
+
+[ext_resource type="Script" uid="uid://b26kwp6xayuar" path="res://scripts/items/consumable_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/milk.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Milk"
+max_stack = 2
+icon = ExtResource("2")
+weight = 1.0
+stale_after_hours = 24.0
+rotten_after_hours = 72.0
+hunger_restore = 10.0
+hunger_variance = 0.0
+thirst_restore = 30.0
+use_message = "You drink the milk. Cold and creamy."

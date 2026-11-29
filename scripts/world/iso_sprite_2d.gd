@@ -11,12 +11,17 @@ extends Sprite2D
 ## shifted by visual_offset via Sprite2D.offset -- so Y-sort compares where
 ## things stand, not where their (taller or shorter) images happen to centre.
 @export var visual_offset := Vector2.ZERO
+## Lies on the ground (glass, a doormat): stays where it is in the tree so it
+## draws with the floors, under everything that stands up.
+@export var flat := false
 
 var _logical_owner: Node2D
 
 func _ready() -> void:
 	_logical_owner = get_parent() as Node2D
 	offset = visual_offset
+	if flat:
+		return
 	# The scene tree is still being built while every node's _ready() runs;
 	# reparenting here directly would hit a busy parent. Defer it a frame.
 	call_deferred("_reparent_to_visual_layer")

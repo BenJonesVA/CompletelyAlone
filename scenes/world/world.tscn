@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=44 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/iso_follow_camera.gd" id="2"]
@@ -7,24 +7,28 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/road_tile_iso.png" id="5"]
 [ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/fence_iso.png" id="7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/car_iso.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/car_driver_iso.png" id="8"]
 [ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="9"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/fallen_tree_iso.png" id="10"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="11"]
-[ext_resource type="Script" path="res://scripts/objects/door.gd" id="12"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/gate_closed_iso.png" id="13"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/gate_open_iso.png" id="14"]
-[ext_resource type="Script" path="res://scripts/objects/bush.gd" id="15"]
-[ext_resource type="Resource" path="res://resources/items/foraged_food.tres" id="16"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="17"]
-[ext_resource type="PackedScene" path="res://scenes/buildings/player_house.tscn" id="18"]
-[ext_resource type="PackedScene" path="res://scenes/buildings/house_1.tscn" id="19"]
-[ext_resource type="PackedScene" path="res://scenes/buildings/house_2.tscn" id="20"]
-[ext_resource type="PackedScene" path="res://scenes/buildings/house_3.tscn" id="21"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="22"]
-[ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="23"]
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/wild_dog_iso.png" id="24"]
-[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="25"]
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/objects/hazard.gd" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/glass_shards_iso.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="14"]
+[ext_resource type="Script" path="res://scripts/objects/door.gd" id="15"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/gate_closed_iso.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/gate_open_iso.png" id="17"]
+[ext_resource type="Script" path="res://scripts/objects/bush.gd" id="18"]
+[ext_resource type="Resource" path="res://resources/items/foraged_food.tres" id="19"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="20"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/player_house.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_1.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_2.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/house_3.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="25"]
+[ext_resource type="Script" path="res://scripts/objects/wild_dog.gd" id="26"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wild_dog_iso.png" id="27"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/stray_dog_iso.png" id="28"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="29"]
 
 [sub_resource type="RectangleShape2D" id="Rect_720x16"]
 size = Vector2(720, 16)
@@ -46,6 +50,12 @@ size = Vector2(36, 80)
 
 [sub_resource type="RectangleShape2D" id="Rect_14x140"]
 size = Vector2(14, 140)
+
+[sub_resource type="RectangleShape2D" id="Rect_40x84"]
+size = Vector2(40, 84)
+
+[sub_resource type="RectangleShape2D" id="Rect_32x32"]
+size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x200"]
 size = Vector2(16, 200)
@@ -160,11 +170,51 @@ texture = ExtResource("10")
 script = ExtResource("9")
 visual_offset = Vector2(0, -4)
 
+[node name="CarRemains" type="Area2D" parent="World/Street"]
+input_pickable = false
+position = Vector2(-680, 560)
+script = ExtResource("11")
+lore_id = "street_driver"
+examine_text = "The driver is slumped over the wheel, seatbelt still on.\nDays shut in a car in the sun have not been kind: the face is dark and bloated against the window, the glass fogged from inside.\nThe keys are still in the ignition. He was trying to get somewhere."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Street/CarRemains"]
+shape = SubResource("Rect_40x84")
+
+[node name="CarGlass" type="Area2D" parent="World/Street"]
+input_pickable = false
+position = Vector2(-636, 572)
+script = ExtResource("12")
+kind = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Street/CarGlass"]
+shape = SubResource("Rect_32x32")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/Street/CarGlass"]
+texture = ExtResource("13")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
+[node name="RoadGlass" type="Area2D" parent="World/Street"]
+input_pickable = false
+position = Vector2(480, 600)
+script = ExtResource("12")
+kind = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Street/RoadGlass"]
+shape = SubResource("Rect_32x32")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/Street/RoadGlass"]
+texture = ExtResource("13")
+script = ExtResource("9")
+visual_offset = Vector2(0, 0)
+flat = true
+
 [node name="Yard" type="Node2D" parent="World"]
 
 [node name="Grass" type="Node2D" parent="World/Yard"]
 script = ExtResource("3")
-tile_texture = ExtResource("11")
+tile_texture = ExtResource("14")
 origin = Vector2(-16, 240)
 area_size = Vector2(352, 200)
 tile_step = 64.0
@@ -195,11 +245,11 @@ fades = true
 [node name="Gate" type="Area2D" parent="World/Yard"]
 input_pickable = false
 position = Vector2(160, 448)
-script = ExtResource("12")
+script = ExtResource("15")
 door_name = "gate"
-closed_texture = ExtResource("13")
-open_texture = ExtResource("14")
-broken_texture = ExtResource("14")
+closed_texture = ExtResource("16")
+open_texture = ExtResource("17")
+broken_texture = ExtResource("17")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Yard/Gate"]
 shape = SubResource("Rect_48x16")
@@ -210,15 +260,15 @@ shape = SubResource("Rect_48x16")
 shape = SubResource("Rect_48x16")
 
 [node name="Sprite2D" type="Sprite2D" parent="World/Yard/Gate"]
-texture = ExtResource("13")
+texture = ExtResource("16")
 script = ExtResource("9")
 visual_offset = Vector2(0, -10)
 
 [node name="BushA" type="Area2D" parent="World/Yard"]
 input_pickable = false
 position = Vector2(80, 340)
-script = ExtResource("15")
-granted_item = ExtResource("16")
+script = ExtResource("18")
+granted_item = ExtResource("19")
 max_uses = 3
 regrow_per_morning = 1
 
@@ -226,15 +276,15 @@ regrow_per_morning = 1
 shape = SubResource("Rect_24x24")
 
 [node name="Sprite2D" type="Sprite2D" parent="World/Yard/BushA"]
-texture = ExtResource("17")
+texture = ExtResource("20")
 script = ExtResource("9")
 visual_offset = Vector2(0, -10)
 
 [node name="BushB" type="Area2D" parent="World/Yard"]
 input_pickable = false
 position = Vector2(260, 390)
-script = ExtResource("15")
-granted_item = ExtResource("16")
+script = ExtResource("18")
+granted_item = ExtResource("19")
 max_uses = 3
 regrow_per_morning = 1
 
@@ -242,39 +292,75 @@ regrow_per_morning = 1
 shape = SubResource("Rect_24x24")
 
 [node name="Sprite2D" type="Sprite2D" parent="World/Yard/BushB"]
-texture = ExtResource("17")
+texture = ExtResource("20")
 script = ExtResource("9")
 visual_offset = Vector2(0, -10)
 
-[node name="PlayerHouse" parent="World" instance=ExtResource("18")]
+[node name="PlayerHouse" parent="World" instance=ExtResource("21")]
 
-[node name="House1" parent="World" instance=ExtResource("19")]
+[node name="House1" parent="World" instance=ExtResource("22")]
 position = Vector2(-560, 728)
 
-[node name="House2" parent="World" instance=ExtResource("20")]
+[node name="House2" parent="World" instance=ExtResource("23")]
 position = Vector2(40, 728)
 
-[node name="House3" parent="World" instance=ExtResource("21")]
+[node name="House3" parent="World" instance=ExtResource("24")]
 position = Vector2(640, 728)
 
-[node name="Player" parent="World" instance=ExtResource("22")]
+[node name="Player" parent="World" instance=ExtResource("25")]
 position = Vector2(160, 112)
 
 [node name="WildDog" type="CharacterBody2D" parent="World"]
 position = Vector2(160, 380)
 collision_layer = 2
 collision_mask = 1
-script = ExtResource("23")
+script = ExtResource("26")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/WildDog"]
 shape = SubResource("Rect_16x16")
 
 [node name="Sprite2D" type="Sprite2D" parent="World/WildDog"]
-texture = ExtResource("24")
+texture = ExtResource("27")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
+
+[node name="StrayDogA" type="CharacterBody2D" parent="World"]
+position = Vector2(-600, 684)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("26")
+nocturnal = true
+roam_rect = Rect2(-700, 470, 1720, 230)
+day_detect_range = 50.0
+night_detect_range = 160.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/StrayDogA"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/StrayDogA"]
+texture = ExtResource("28")
+script = ExtResource("9")
+visual_offset = Vector2(0, -8)
+
+[node name="StrayDogB" type="CharacterBody2D" parent="World"]
+position = Vector2(950, 484)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("26")
+nocturnal = true
+roam_rect = Rect2(-700, 470, 1720, 230)
+day_detect_range = 50.0
+night_detect_range = 160.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/StrayDogB"]
+shape = SubResource("Rect_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="World/StrayDogB"]
+texture = ExtResource("28")
 script = ExtResource("9")
 visual_offset = Vector2(0, -8)
 
 [node name="VisualLayer" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="HUD" parent="." instance=ExtResource("25")]
+[node name="HUD" parent="." instance=ExtResource("29")]

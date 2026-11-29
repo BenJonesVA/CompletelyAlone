@@ -144,3 +144,19 @@ Storing an inventory stack in a container originally emptied the slot and
 re-added any leftover. Re-adding goes through stack limits, so an oversized
 or awkward stack could come back split or partly lost. Transfers now ask the
 destination how much it accepts, then remove exactly that from the source.
+
+## The game theme outlines every Label
+
+`game_theme.tres` gives labels a dark outline so HUD text reads over the
+world. On a light panel (the paper-coloured NotePanel, Slice 4b) dark text
+with a dark outline smears into an unreadable blob. Labels on light
+backgrounds need `add_theme_constant_override("outline_size", 0)`.
+
+## Freshness lives on the stack, not the item
+
+Item `.tres` files are shared resources -- every can of milk in the world is
+the same object -- so per-copy state (how old this food is) can't go on the
+ItemData. It lives on the stack dictionary as `{age, since}`: age when it
+last moved, plus in-game hours since then times the place's spoil rate.
+Moving a stack freezes the age first. Nothing ticks, and saves just store the
+two numbers (absolute in-game hours, so load order doesn't matter).

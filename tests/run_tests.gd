@@ -16,6 +16,8 @@ var home: Node
 var player: Node
 var stats
 var injuries
+var illness
+var discoveries
 var runner
 var actions
 var inv
@@ -46,6 +48,8 @@ func _initialize() -> void:
 	player = home.get_node("World/Player")
 	stats = player.get_node("SurvivalStats")
 	injuries = player.get_node("InjuryState")
+	illness = player.get_node("IllnessState")
+	discoveries = player.get_node("Discoveries")
 	runner = player.get_node("ProcedureRunner")
 	actions = player.get_node("ActionRunner")
 	inv = player.get_node("Inventory")
@@ -53,6 +57,8 @@ func _initialize() -> void:
 	dog = home.get_node("World/WildDog")
 	# Keep the dog from wandering over and biting mid-test.
 	dog.process_mode = Node.PROCESS_MODE_DISABLED
+	for stray in ["StrayDogA", "StrayDogB"]:
+		home.get_node("World/" + stray).process_mode = Node.PROCESS_MODE_DISABLED
 
 	await test_collapse_edge_cases()
 	test_food_still_instant()
@@ -69,6 +75,12 @@ func _initialize() -> void:
 	test_containers()
 	test_weight()
 	await test_doors()
+	test_freshness()
+	test_eating()
+	await test_illness()
+	test_hazards()
+	test_dogs()
+	test_lore()
 	test_save_round_trip()
 
 	if FileAccess.file_exists(TEST_SAVE):
@@ -83,6 +95,8 @@ func reset_player() -> void:
 		actions.cancel()
 	hud.get_node("LootWindow").close()
 	injuries.clear_all()
+	illness.clear_all()
+	illness.forced_roll = -1.0
 	stats.health = 100.0
 	stats.hunger = 100.0
 	stats.thirst = 100.0
@@ -128,6 +142,7 @@ func test_collapse_edge_cases() -> void:
 	dog.scare_timer = 0.0
 	dog.bite_timer = 0.0
 	dog.global_position = player.global_position + Vector2(5, 0)
+	dog._set_state(dog.State.CHASE)
 	dog._physics_process(0.016)
 	await process_frame
 	check(stats.health > 50.0, "a fatal bite collapses and recovers you")
@@ -336,8 +351,17 @@ func test_save_round_trip() -> void:
 	fridge.contents = [{"item": item("canned_food"), "count": 2}]
 	var front = home.get_node("World/House3/FrontDoor")
 	front._set_state(front.State.FORCED)
+	var milk = item("milk")
+	inv.add_item(milk, 1, 30.0)
+	fridge.contents.append({"item": milk, "count": 1})
+	illness.severity = 2
+	illness.recovery_hours = 7.0
+	discoveries.record("save_test_lore")
 	var save_manager = root.get_node("SaveManager")
 	save_manager.save_game()
+	illness.clear_all()
+	discoveries.found.clear()
+	inv.slots[slot_of("Milk")] = null
 	injuries.clear_all()
 	inv.slots[slot_of("Antibiotics")] = null
 	fridge.searched = false
@@ -346,7 +370,10 @@ func test_save_round_trip() -> void:
 	save_manager.load_game()
 	check(injuries.infection_severity == 2 and injuries.sprain_severity == 1, "injuries survive a save")
 	check(count_of("Antibiotics") == 1, "inventory survives a save")
-	check(fridge.searched and fridge.contents.size() == 1 and fridge.contents[0]["count"] == 2, "container contents survive a save")
+	check(fridge.searched and fridge.contents.size() == 2 and fridge.contents[0]["count"] == 2, "container contents survive a save")
+	check(slot_of("Milk") >= 0 and absf(inv.get_age(slot_of("Milk")) - 30.0) < 0.5, "food keeps its age through a save")
+	check(illness.severity == 2 and is_equal_approx(illness.recovery_hours, 7.0), "illness survives a save")
+	check(discoveries.has_found("save_test_lore"), "discoveries survive a save")
 	check(front.state == front.State.FORCED, "a forced door stays broken after a save")
 
 func test_action_runner() -> void:
@@ -386,7 +413,7 @@ func test_loot_tables() -> void:
 		for entry in result:
 			foods[entry["item"].display_name] = true
 	check(empties > 15 and empties < 90, "kitchen cupboards are sometimes bare (%d/300)" % empties)
-	check(foods.size() == 4, "kitchen tables turn up all four foods")
+	check(foods.size() == 6, "kitchen tables turn up all six foods (%d)" % foods.size())
 
 func test_containers() -> void:
 	section("Containers")
@@ -400,7 +427,13 @@ func test_containers() -> void:
 	stats.damage_health(1.0)
 	check(not actions.is_active and not cupboard.searched, "an interrupted search finds nothing yet")
 
-	cupboard.loot_table = load("res://resources/loot/home_fridge.tres")
+	var five_cans = load("res://scripts/loot/loot_table.gd").new()
+	var cans = load("res://scripts/loot/loot_entry.gd").new()
+	cans.item = item("canned_food")
+	cans.min_count = 5
+	cans.max_count = 5
+	five_cans.guaranteed.append(cans)
+	cupboard.loot_table = five_cans
 	cupboard.interact(player)
 	actions._process(cupboard.search_seconds + 0.1)
 	check(cupboard.searched and cupboard.contents.size() == 1, "a finished search rolls the contents")
@@ -497,3 +530,221 @@ func test_doors() -> void:
 	door3._set_state(door3.State.FORCED)
 	door3.interact(player)
 	check(door3.state == door3.State.FORCED, "a forced door won't close")
+
+func test_freshness() -> void:
+	section("Freshness")
+	reset_player()
+	var tm = root.get_node("TimeManager")
+	var freshness = load("res://scripts/items/freshness.gd")
+	var milk = item("milk")
+	var entry := {"item": milk, "count": 1}
+	freshness.set_age(entry, 10.0)
+	check(freshness.stage(entry) == freshness.Stage.FRESH, "milk is fresh at 10 h")
+	freshness.set_age(entry, 30.0)
+	check(freshness.stage(entry) == freshness.Stage.STALE, "milk is stale at 30 h")
+	freshness.set_age(entry, 80.0)
+	check(freshness.stage(entry) == freshness.Stage.ROTTEN, "milk is rotten at 80 h")
+	var can := {"item": item("canned_food"), "count": 1}
+	freshness.set_age(can, 5000.0)
+	check(freshness.stage(can) == freshness.Stage.FRESH and not can.has("age"), "canned food never goes off")
+
+	var fridge = home.get_node("World/PlayerHouse/Fridge")
+	fridge.searched = true
+	fridge.contents = []
+	fridge.store(milk, 1, 0.0)
+	inv.add_item(milk, 1, 0.0)
+	tm._advance(40.0)
+	check(fridge.get_stage(fridge.contents[0]) == freshness.Stage.FRESH, "a powered fridge keeps milk fresh for 40 h")
+	check(inv.get_stage(slot_of("Milk")) == freshness.Stage.STALE, "milk in your bag is stale after 40 h")
+	for i in inv.slots.size():
+		inv.slots[i] = null
+	fridge.take(0, inv)
+	check(absf(inv.get_age(slot_of("Milk")) - 10.0) < 0.1, "taking it out keeps the age it reached in the fridge")
+	tm._advance(10.0)
+	check(absf(inv.get_age(slot_of("Milk")) - 20.0) < 0.1, "out of the fridge it ages at full speed")
+
+	for i in inv.slots.size():
+		inv.slots[i] = null
+	inv.add_item(milk, 1, 0.0)
+	inv.add_item(milk, 1, 30.0)
+	check(inv.slots[0]["count"] == 1 and inv.slots[1] != null, "fresh and stale milk don't stack")
+	inv.add_item(milk, 1, 12.0)
+	check(inv.slots[0]["count"] == 2 and absf(inv.get_age(0) - 12.0) < 0.1, "a mixed stack takes the older age")
+
+	var cupboard = home.get_node("World/House1/Fridge")
+	cupboard.searched = false
+	cupboard.contents = []
+	var aged := true
+	var found_fresh_food := false
+	for i in 20:
+		cupboard.searched = false
+		cupboard._on_search_done(player)
+		for e in cupboard.contents:
+			if freshness.is_perishable(e["item"]):
+				found_fresh_food = true
+				var age = freshness.current_age(e)
+				aged = aged and age >= 48.0 and age <= 120.0
+	hud.get_node("LootWindow").close()
+	check(found_fresh_food and aged, "food in a dead fridge has been sitting 2-5 days")
+	cupboard.searched = false
+	cupboard.contents = []
+
+func test_eating() -> void:
+	section("Eating food that's gone off")
+	reset_player()
+	var consumable = load("res://scripts/items/consumable_item.gd")
+	consumable.forced_roll = 0.99
+	var bread = item("bread")
+	stats.hunger = 20.0
+	inv.add_item(bread, 1, 0.0)
+	inv.use_item(slot_of("Bread"), player)
+	check(is_equal_approx(stats.hunger, 45.0), "fresh bread gives full value (%.1f)" % stats.hunger)
+	stats.hunger = 20.0
+	inv.add_item(bread, 1, 100.0)
+	inv.use_item(slot_of("Bread"), player)
+	check(is_equal_approx(stats.hunger, 37.5), "stale bread gives less (%.1f)" % stats.hunger)
+	stats.hunger = 20.0
+	inv.add_item(bread, 1, 200.0)
+	inv.use_item(slot_of("Bread"), player)
+	check(count_of("Bread") == 1 and is_equal_approx(stats.hunger, 20.0), "rotten food warns before you eat it")
+	inv.use_item(slot_of("Bread"), player)
+	check(count_of("Bread") == 0 and is_equal_approx(stats.hunger, 30.0), "clicking again eats it, for little (%.1f)" % stats.hunger)
+	check(illness.pending_severity == 0, "a lucky roll: no food poisoning")
+
+	consumable.forced_roll = 0.0
+	inv.add_item(bread, 1, 100.0)
+	inv.use_item(slot_of("Bread"), player)
+	check(illness.pending_severity == illness.Severity.MILD and not illness.is_ill(), "stale food can poison you, but not right away")
+	inv.add_item(bread, 1, 0.0)
+	illness.clear_all()
+	inv.use_item(slot_of("Bread"), player)
+	check(illness.pending_severity == 0, "fresh food never poisons you")
+	consumable.forced_roll = -1.0
+
+func test_illness() -> void:
+	section("Food poisoning")
+	reset_player()
+	illness.contract(illness.Severity.MODERATE)
+	check(not illness.is_ill() and illness.incubation_hours >= 2.0 and illness.incubation_hours <= 6.0, "incubates 2-6 hours")
+	for i in 6:
+		illness.hourly_tick(false)
+	check(illness.is_ill() and illness.severity == illness.Severity.MODERATE, "then it hits")
+	check(is_equal_approx(player.illness_state.get_speed_multiplier(), 0.85), "being ill slows you")
+	illness.forced_roll = 0.99
+	var recovery = illness.recovery_hours
+	stats.hunger = 100.0
+	stats.thirst = 100.0
+	illness.hourly_tick(false)
+	check(is_equal_approx(stats.hunger, 96.0) and is_equal_approx(stats.thirst, 94.0), "nausea drains food and water")
+	check(is_equal_approx(illness.recovery_hours, recovery - 1.0), "recovers an hour at a time with fluids")
+	illness.hourly_tick(true)
+	check(is_equal_approx(illness.recovery_hours, recovery - 3.0), "recovers twice as fast asleep")
+	stats.thirst = 30.0
+	recovery = illness.recovery_hours
+	illness.hourly_tick(false)
+	check(is_equal_approx(illness.recovery_hours, recovery), "no recovery without enough water")
+	stats.thirst = 10.0
+	illness.forced_roll = 0.0
+	stats.hunger = 100.0
+	illness.hourly_tick(false)
+	check(illness.severity == illness.Severity.SEVERE, "dehydrated, it gets worse")
+	check(stats.hunger < 90.0, "and you vomit")
+	stats.hunger = 50.0
+	stats.thirst = 100.0
+	check(illness.vomits_on_eating(), "eating while sick can come straight back up")
+	stats.health = 50.0
+	stats.hunger = 100.0
+	stats._apply_body_effects(4.0, false)
+	check(is_equal_approx(stats.health, 50.0), "no natural healing while ill")
+	illness.forced_roll = 0.99
+	illness.recovery_hours = 1.0
+	illness.hourly_tick(false)
+	check(not illness.is_ill(), "it passes")
+
+	illness.contract(illness.Severity.MILD)
+	for i in 6:
+		illness.hourly_tick(false)
+	stats.health = 0.05
+	stats.drain_health(1.0)
+	await process_frame
+	check(not illness.is_ill(), "a collapse clears it")
+	reset_player()
+
+func test_hazards() -> void:
+	section("Hazards")
+	reset_player()
+	var glass = home.get_node("World/House1/BrokenGlass")
+	check(glass.step_on(player, 0.0) and injuries.is_bleeding and stats.health < 100.0, "glass can cut you")
+	injuries.clear_all()
+	check(not glass.step_on(player, 0.0), "one roll per step, not per frame")
+	glass._process(1.1)
+	check(not glass.step_on(player, 0.99) and not injuries.is_bleeding, "or you pick your way through")
+	var boards = home.get_node("World/House3/RottenBoardsHall")
+	check(boards.step_on(player, 0.0) and injuries.sprain_severity == 1, "rotten boards can give way")
+	check(is_equal_approx(glass.get_chance(), 0.35) and is_equal_approx(boards.get_chance(), 0.3), "default odds per kind")
+	reset_player()
+
+func test_dogs() -> void:
+	section("Strays")
+	reset_player()
+	var tm = root.get_node("TimeManager")
+	var stray = home.get_node("World/StrayDogA")
+	var saved_time = tm.time_of_day
+	tm.time_of_day = 12.0
+	stray.global_position = stray.home_position
+	stray._set_state(stray._idle_state())
+	check(stray.state == stray.State.REST, "by day a stray rests by its den")
+	player.global_position = stray.global_position + Vector2(100, 0)
+	stray._process_idle(player)
+	check(stray.state == stray.State.REST, "it doesn't notice you at 100")
+	player.global_position = stray.global_position + Vector2(40, 0)
+	stray._process_idle(player)
+	check(stray.state == stray.State.CHASE, "but it does close up")
+	stray._set_state(stray.State.REST)
+
+	tm.time_of_day = 22.0
+	player.global_position = Vector2(5000, 5000)
+	stray._process_idle(player)
+	check(stray.state == stray.State.ROAM and stray.roam_rect.has_point(stray.wander_target), "at night it roams the street")
+	check(is_equal_approx(stray.get_detect_range(), 160.0), "and spots you from much further away")
+	player.global_position = stray.global_position + Vector2(130, 0)
+	stray._process_idle(player)
+	check(stray.state == stray.State.CHASE, "130 away is close enough at night")
+	stray._set_state(stray.State.ROAM)
+
+	tm.time_of_day = 12.0
+	player.global_position = Vector2(5000, 5000)
+	stray._process_idle(player)
+	check(stray.state == stray.State.REST and stray.wander_target.distance_to(stray.home_position) < 30.0, "at dawn it heads back to its den")
+	tm.time_of_day = 12.0
+	check(dog._idle_state() == dog.State.ROAM, "the yard dog is about by day")
+	tm.time_of_day = saved_time
+	reset_player()
+
+func test_lore() -> void:
+	section("Lore")
+	reset_player()
+	var hits := [0]
+	var counter := func(_id): hits[0] += 1
+	discoveries.discovered.connect(counter)
+	var remains = home.get_node("World/House2/RemainsInBed")
+	remains.interact(player)
+	remains.interact(player)
+	check(discoveries.has_found("house2_remains") and hits[0] == 1, "examining records it, once")
+	var journal = home.get_node("World/House2/Journal")
+	journal.interact(player)
+	var panel = hud.get_node("NotePanel")
+	check(panel.visible and panel._title.text == journal.note.title, "a note opens to read")
+	check(discoveries.notes.has(journal.note), "and is kept to reread")
+	panel.close()
+	var screen = hud.get_node("CharacterScreen")
+	var buttons := 0
+	for child in screen._notes_box.get_children():
+		if child is Button:
+			buttons += 1
+	check(buttons == discoveries.notes.size(), "the body screen lists notes found")
+	discoveries.discovered.disconnect(counter)
+	var photo = home.get_node("World/House1/PhotoFrame")
+	photo.interact(player)
+	check(panel._photo.visible, "a photo shows its picture")
+	panel.close()
