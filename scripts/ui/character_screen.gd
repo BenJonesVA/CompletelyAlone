@@ -84,14 +84,25 @@ func _refresh() -> void:
 
 func _paint(region: String, color: Color, tooltip: String) -> void:
 	var button: Button = _region_buttons[region]
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = color
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = color.lightened(0.2)
+	var normal := _region_style(region, color)
+	var hover := _region_style(region, color.lightened(0.2))
+	hover.border_color = Color(1, 0.95, 0.75)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)
 	button.tooltip_text = tooltip
+
+## Rounded, outlined body part -- the head is a circle, limbs are capsules.
+func _region_style(region: String, color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.border_color = color.darkened(0.55)
+	box.set_border_width_all(1)
+	var rect: Rect2 = REGIONS[region]
+	var radius := int(min(rect.size.x, rect.size.y) / 2.0) if region != "torso" else 6
+	box.set_corner_radius_all(radius)
+	box.anti_aliasing = false
+	return box
 
 func _injury_to_treat(region: String) -> int:
 	match region:

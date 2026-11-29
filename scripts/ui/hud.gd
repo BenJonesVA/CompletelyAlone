@@ -3,19 +3,19 @@ extends CanvasLayer
 const CRITICAL_THRESHOLD := 15.0
 const MAX_OVERLAY_ALPHA := 0.35
 
-@onready var hunger_bar: ProgressBar = $Margin/VBox/HungerBar
-@onready var thirst_bar: ProgressBar = $Margin/VBox/ThirstBar
-@onready var fatigue_bar: ProgressBar = $Margin/VBox/FatigueBar
-@onready var health_bar: ProgressBar = $Margin/VBox/HealthBar
-@onready var time_label: Label = $Margin/VBox/TimeLabel
+@onready var hunger_bar: ProgressBar = $StatsPanel/VBox/Bars/HungerBar
+@onready var thirst_bar: ProgressBar = $StatsPanel/VBox/Bars/ThirstBar
+@onready var fatigue_bar: ProgressBar = $StatsPanel/VBox/Bars/FatigueBar
+@onready var health_bar: ProgressBar = $StatsPanel/VBox/Bars/HealthBar
+@onready var time_label: Label = $StatsPanel/VBox/TimeLabel
 @onready var critical_overlay: ColorRect = $CriticalOverlay
 @onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
-@onready var injury_label: Label = $Margin/VBox/InjuryLabel
+@onready var injury_label: Label = $StatsPanel/VBox/InjuryLabel
 @onready var inventory_grid: GridContainer = $InventoryPanel/InventoryGrid
 @onready var character_screen: PanelContainer = $CharacterScreen
 @onready var procedure_panel: PanelContainer = $ProcedurePanel
 
-const SLOT_SIZE := Vector2(48, 36)
+const SLOT_SIZE := Vector2(22, 22)
 
 var _inventory: Inventory
 
@@ -34,6 +34,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_message(text: String) -> void:
 	var label := Label.new()
 	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 230
+	label.add_theme_font_size_override("font_size", 7)
 	journal_box.add_child(label)
 	while journal_box.get_child_count() > MAX_JOURNAL_LINES:
 		var oldest := journal_box.get_child(0)
@@ -74,21 +77,39 @@ func bind_inventory(inventory: Inventory) -> void:
 
 func _on_inventory_changed(slots: Array) -> void:
 	for child in inventory_grid.get_children():
+		inventory_grid.remove_child(child)
 		child.queue_free()
 	for i in slots.size():
-		var slot = slots[i]
-		var button := Button.new()
-		button.custom_minimum_size = SLOT_SIZE
-		button.clip_text = true
-		if slot == null:
-			button.text = "-"
-			button.disabled = true
-		else:
-			var item_name: String = slot["item"].display_name
-			button.text = "%s\n%d" % [item_name.substr(0, 3), slot["count"]]
-			button.tooltip_text = "%s x%d" % [item_name, slot["count"]]
-			button.pressed.connect(_on_slot_pressed.bind(i))
-		inventory_grid.add_child(button)
+		inventory_grid.add_child(_make_slot(slots[i], i))
+
+func _make_slot(slot, index: int) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = SLOT_SIZE
+	button.focus_mode = Control.FOCUS_NONE
+	if slot == null:
+		button.disabled = true
+		return button
+	var item: ItemData = slot["item"]
+	button.tooltip_text = "%s x%d" % [item.display_name, slot["count"]]
+	button.pressed.connect(_on_slot_pressed.bind(index))
+	if item.icon != null:
+		button.icon = item.icon
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.expand_icon = false
+	else:
+		button.text = item.display_name.substr(0, 2)
+	if slot["count"] > 1:
+		var count := Label.new()
+		count.text = str(slot["count"])
+		count.add_theme_font_size_override("font_size", 6)
+		count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		count.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		count.offset_right = -1
+		count.offset_bottom = 1
+		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(count)
+	return button
 
 func _on_slot_pressed(slot_index: int) -> void:
 	var player := get_tree().get_first_node_in_group("player")

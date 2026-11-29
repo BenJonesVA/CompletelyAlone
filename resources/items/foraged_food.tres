@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="ForagedFoodItem" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ForagedFoodItem" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/items/foraged_food_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/foraged_food.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Foraged Food"
+icon = ExtResource("2")
 max_stack = 5
 hunger_restore_min = 12.0
 hunger_restore_max = 18.0

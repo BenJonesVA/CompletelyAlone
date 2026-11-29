@@ -26,126 +26,159 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.4, 0, 0, 0)
 
-[node name="Margin" type="MarginContainer" parent="."]
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 200.0
-offset_bottom = 230.0
+[node name="StatsPanel" type="PanelContainer" parent="."]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 104.0
+offset_bottom = 70.0
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
 
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="StatsPanel"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="TimeLabel" type="Label" parent="Margin/VBox"]
+[node name="TimeLabel" type="Label" parent="StatsPanel/VBox"]
 layout_mode = 2
 text = "Day 1 — 07:00"
 
-[node name="HungerLabel" type="Label" parent="Margin/VBox"]
+[node name="Bars" type="GridContainer" parent="StatsPanel/VBox"]
 layout_mode = 2
-text = "Hunger"
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 2
+columns = 2
 
-[node name="HungerBar" type="ProgressBar" parent="Margin/VBox"]
+[node name="HungerLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-custom_minimum_size = Vector2(180, 16)
+theme_override_font_sizes/font_size = 7
+text = "Food"
+
+[node name="HungerBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(56, 5)
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_hunger")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="ThirstLabel" type="Label" parent="Margin/VBox"]
+[node name="ThirstLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-text = "Thirst"
+theme_override_font_sizes/font_size = 7
+text = "Water"
 
-[node name="ThirstBar" type="ProgressBar" parent="Margin/VBox"]
+[node name="ThirstBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-custom_minimum_size = Vector2(180, 16)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(56, 5)
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_thirst")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="FatigueLabel" type="Label" parent="Margin/VBox"]
+[node name="FatigueLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-text = "Fatigue"
+theme_override_font_sizes/font_size = 7
+text = "Energy"
 
-[node name="FatigueBar" type="ProgressBar" parent="Margin/VBox"]
+[node name="FatigueBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-custom_minimum_size = Vector2(180, 16)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(56, 5)
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_fatigue")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="HealthLabel" type="Label" parent="Margin/VBox"]
+[node name="HealthLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 7
 text = "Health"
 
-[node name="HealthBar" type="ProgressBar" parent="Margin/VBox"]
+[node name="HealthBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-custom_minimum_size = Vector2(180, 16)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(56, 5)
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_health")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="InjuryLabel" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "Injured! (C)"
+[node name="InjuryLabel" type="Label" parent="StatsPanel/VBox"]
 visible = false
-modulate = Color(0.9, 0.2, 0.2, 1)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
+theme_override_font_sizes/font_size = 7
+text = "Injured — press C"
 
 [node name="JournalMargin" type="MarginContainer" parent="."]
-anchor_left = 0.0
+anchors_preset = 2
 anchor_top = 1.0
-anchor_right = 0.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -226.0
-offset_right = 268.0
-offset_bottom = -96.0
+offset_left = 6.0
+offset_top = -110.0
+offset_right = 240.0
+offset_bottom = -32.0
+grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_bottom = 6
 
 [node name="JournalBox" type="VBoxContainer" parent="JournalMargin"]
 layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="InventoryPanel" type="MarginContainer" parent="."]
-anchor_left = 0.0
+[node name="InventoryPanel" type="PanelContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -88.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = -150.0
+offset_top = -30.0
+offset_right = 150.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 
 [node name="InventoryGrid" type="GridContainer" parent="InventoryPanel"]
 layout_mode = 2
-columns = 6
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 12
 
 [node name="CharacterScreen" type="PanelContainer" parent="."]
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -130.0
-offset_top = -150.0
-offset_right = 130.0
-offset_bottom = 130.0
+offset_left = -80.0
+offset_top = -110.0
+offset_right = 80.0
+offset_bottom = 90.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2")
 
 [node name="VBox" type="VBoxContainer" parent="CharacterScreen"]
 layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="Title" type="Label" parent="CharacterScreen/VBox"]
 layout_mode = 2
-text = "Body  (C to close)"
+text = "Body   (C to close)"
 horizontal_alignment = 1
 
 [node name="Center" type="CenterContainer" parent="CharacterScreen/VBox"]
@@ -157,25 +190,27 @@ custom_minimum_size = Vector2(100, 142)
 
 [node name="Status" type="Label" parent="CharacterScreen/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(148, 0)
 autowrap_mode = 3
 text = "No injuries."
 
 [node name="ProcedurePanel" type="PanelContainer" parent="."]
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -110.0
-offset_right = 150.0
-offset_bottom = 90.0
+offset_left = -95.0
+offset_top = -70.0
+offset_right = 95.0
+offset_bottom = 50.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3")
 
 [node name="VBox" type="VBoxContainer" parent="ProcedurePanel"]
 layout_mode = 2
+theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="ProcedurePanel/VBox"]
 layout_mode = 2
@@ -184,10 +219,11 @@ horizontal_alignment = 1
 
 [node name="Steps" type="VBoxContainer" parent="ProcedurePanel/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 2
 
 [node name="Progress" type="ProgressBar" parent="ProcedurePanel/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 5)
 max_value = 1.0
 show_percentage = false
 

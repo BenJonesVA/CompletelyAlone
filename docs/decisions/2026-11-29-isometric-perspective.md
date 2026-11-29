@@ -18,6 +18,17 @@
 - **Floor rendering:** the current single stretched `TextureRect` floor gets replaced with a tiled/diamond iso-perspective floor sprite positioned via the projection, rather than keeping a plain rectangle. Walls get isometric-style art (angled, suggesting height) but remain flat 2D sprites — no real height/Z geometry yet, per the verticality decision.
 - **Everything currently using a flat top-down sprite** (player, fridge, bed, bush, dog, first aid kit) gets a new placeholder sprite drawn in isometric perspective; the straight-top-down PNGs generated this session will be replaced, not reused.
 
+## Visual pass (2026-11-29, after the realism pass)
+
+| Decision | Choice | Why | Revisit when |
+|---|---|---|---|
+| HUD scale | Project-wide Theme (`resources/ui/game_theme.tres`), 8px font with outlines; compact stats panel | At 16px on a 352px viewport the stat bars covered the top half of the world, including the player | a real pixel font is chosen |
+| Stat labels | Food / Water / Energy / Health | A full "Fatigue" bar meant *rested* — read backwards | — |
+| Depth sorting | Walls moved into the Y-sorted VisualLayer; every sprite's node position is its projected ground point, art shifted via `Sprite2D.offset` | Walls were background, so entities always drew over them, even behind a fence | real height/Z exists |
+| Wall cutaway | Walls within a box in front of the player fade to 30% | Front walls hid the interior and the player (Zomboid-style) | — |
+| Inventory | One row of 12 icon slots; 16x16 generated item icons on `ItemData.icon` | 3-letter text slots took a fifth of the screen | final item art |
+| Background | Dark clear colour instead of editor grey | Grey void read as unfinished | the world extends past the house |
+
 ## Open / deferred
 - Real height/Z-axis and multi-story buildings — deferred until the flat isometric look is validated.
 - Final (non-placeholder) art pass — deferred until the perspective itself is confirmed to feel right.

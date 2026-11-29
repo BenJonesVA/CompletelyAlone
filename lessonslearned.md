@@ -77,9 +77,14 @@ The `mcp__godot__*` tools can launch the real game window and capture
 stdout/stderr (boot errors, uncaught exceptions, `print()` output), which is
 useful for fast regression checks after a change. They **cannot** inject
 clicks/keys or take screenshots, so they can't verify gameplay logic, visual
-layout, or input-handling bugs like the one above — those still need a
-manual playtest. Use the MCP tools for "does it boot cleanly," and a human
-pass for "does it play/look right."
+layout, or input-handling bugs like the one above. Use the MCP tools for
+"does it boot cleanly," and a human pass for "does it play right."
+
+**Screenshots are possible another way:** `godot --path . --script
+res://tools/capture_screenshots.gd` runs the scene in a real (non-headless)
+window and saves viewport images. That is how the HUD covering half the world
+and the player was finally spotted — it was invisible from code review.
+Re-run it after any visual or HUD change.
 
 ## Headless verification pattern for engine-level bugs
 

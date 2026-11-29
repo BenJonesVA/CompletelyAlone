@@ -11,11 +11,13 @@ extends Node2D
 func _ready() -> void:
 	if tile_texture == null:
 		return
-	var cols := int(ceil(area_size.x / tile_step)) + 1
-	var rows := int(ceil(area_size.y / tile_step)) + 1
+	# Tiles are centred half a step in, so the floor starts exactly at origin
+	# instead of overhanging the walls by half a tile.
+	var cols := int(ceil(area_size.x / tile_step))
+	var rows := int(ceil(area_size.y / tile_step))
 	for row in rows:
 		for col in cols:
-			var logical := origin + Vector2(col * tile_step, row * tile_step)
+			var logical := origin + Vector2((col + 0.5) * tile_step, (row + 0.5) * tile_step)
 			var tile := Sprite2D.new()
 			tile.texture = tile_texture
 			tile.position = IsoProjection.project(logical)
