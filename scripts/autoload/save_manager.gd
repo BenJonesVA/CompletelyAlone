@@ -22,6 +22,22 @@ func _notification(what: int) -> void:
 		save_game()
 		get_tree().quit()
 
+func _unhandled_input(event: InputEvent) -> void:
+	# Debug-only: wipes the save and restarts fresh for testing. Gated to
+	# debug builds -- there is deliberately no player-facing way to do this,
+	# per the no-save-scumming design rule (this discards everything rather
+	# than letting you undo one risky choice, so it doesn't defeat that rule).
+	if not OS.is_debug_build():
+		return
+	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_F1:
+		new_game()
+
+func new_game() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	print("[DEBUG] New game: save cleared, reloading scene.")
+	get_tree().reload_current_scene()
+
 func save_game() -> void:
 	var nodes_data: Dictionary = {}
 	for node in get_tree().get_nodes_in_group("saveable"):
