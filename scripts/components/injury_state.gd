@@ -75,7 +75,9 @@ func _process(delta: float) -> void:
 	if is_bleeding:
 		_stats.drain_health(BLEED_DRAIN_PER_SECOND * delta)
 		bleed_timer -= delta
-		if bleed_timer <= 0.0:
+		# The drain can collapse the player, which clears every injury -- don't
+		# then treat that as the bleed stopping on its own and roll infection.
+		if is_bleeding and bleed_timer <= 0.0:
 			_bleeding_stopped_untreated()
 	if infection_severity > 0 and not infection_treated:
 		_stats.drain_health(INFECTION_DRAIN_PER_SECOND[infection_severity] * delta)

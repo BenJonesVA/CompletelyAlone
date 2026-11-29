@@ -61,7 +61,11 @@ func bind_player(player: Node) -> void:
 	_update_critical_overlay()
 	bind_inventory(player.get_node("Inventory"))
 	character_screen.bind(player)
-	procedure_panel.bind(player.get_node("ProcedureRunner"))
+	var runner: Node = player.get_node("ProcedureRunner")
+	procedure_panel.bind(runner)
+	# Both panels sit centered; a procedure started from the inventory grid
+	# would otherwise open underneath an open body screen.
+	runner.procedure_started.connect(func(_item, _steps): character_screen.visible = false)
 
 func bind_inventory(inventory: Node) -> void:
 	_inventory = inventory

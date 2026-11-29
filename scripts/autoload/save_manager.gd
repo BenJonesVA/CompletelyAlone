@@ -35,6 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func new_game() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
+	TimeManager.reset()
 	print("[DEBUG] New game: save cleared, reloading scene.")
 	get_tree().reload_current_scene()
 

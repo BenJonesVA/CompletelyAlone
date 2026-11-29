@@ -37,6 +37,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null or global_position.distance_to(player.global_position) > SCARE_RANGE:
 		return
+	if player.get_node("ProcedureRunner").is_active:
+		Notifier.send("Your hands are busy treating yourself.")
+		return
 	scare_click_cooldown = SCARE_CLICK_COOLDOWN
 	if randf() <= SCARE_CHANCE:
 		_scare_off(player.global_position)
@@ -72,9 +75,10 @@ func _physics_process(delta: float) -> void:
 		if distance <= BITE_RANGE:
 			velocity = Vector2.ZERO
 			if bite_timer <= 0.0:
-				var stats: Node = player.get_node("SurvivalStats")
-				stats.damage_health(BITE_DAMAGE)
+				# Bleed first: if the bite collapses the player, the collapse
+				# clears injuries and they shouldn't wake up still bleeding.
 				player.get_node("InjuryState").start_bleeding()
+				player.get_node("SurvivalStats").damage_health(BITE_DAMAGE)
 				bite_timer = BITE_COOLDOWN
 				Notifier.send("The dog bites you! You're bleeding.")
 		else:

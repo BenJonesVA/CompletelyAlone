@@ -25,6 +25,13 @@ func apply_save_data(data: Dictionary) -> void:
 	_last_emitted_minute = int(time_of_day * 60.0)
 	time_changed.emit(time_of_day, day)
 
+## Back to the very first morning. Autoloads survive a scene reload, so a new
+## game has to reset the clock explicitly.
+func reset() -> void:
+	day = 1
+	time_of_day = MORNING_HOUR
+	_last_emitted_minute = int(time_of_day * 60.0)
+
 func _process(delta: float) -> void:
 	var hours_per_second := 24.0 / DAY_LENGTH_SECONDS
 	time_of_day += hours_per_second * delta

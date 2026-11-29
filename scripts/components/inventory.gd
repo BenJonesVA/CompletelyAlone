@@ -76,7 +76,13 @@ func apply_save_data(data: Dictionary) -> void:
 	for i in SLOT_COUNT:
 		if i < saved_slots.size() and saved_slots[i] != null:
 			var entry: Dictionary = saved_slots[i]
-			slots[i] = {"item": load(entry["path"]), "count": int(entry["count"])}
+			var item: ItemData = load(entry["path"]) if ResourceLoader.exists(entry["path"]) else null
+			if item == null:
+				# An item removed from the game since this save was written.
+				push_warning("Inventory: dropping missing item %s from save." % entry["path"])
+				slots[i] = null
+			else:
+				slots[i] = {"item": item, "count": int(entry["count"])}
 		else:
 			slots[i] = null
 	inventory_changed.emit(slots)

@@ -21,7 +21,11 @@ var _player: Node
 var _progress := 0
 
 func _ready() -> void:
-	get_parent().get_node("SurvivalStats").damaged.connect(_on_damaged)
+	var stats: Node = get_parent().get_node("SurvivalStats")
+	stats.damaged.connect(_on_damaged)
+	# Collapsing (e.g. bleeding out mid-treatment) ends it too, item kept --
+	# otherwise the player would wake at home still rooted in place.
+	stats.knocked_out.connect(cancel)
 
 func start_procedure(item: TreatmentItem, slot_index: int, inventory: Node, player: Node) -> void:
 	if is_active:
