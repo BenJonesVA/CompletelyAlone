@@ -1,0 +1,98 @@
+# Lessons Learned
+
+Engineering pitfalls hit (and fixed) during development, kept here so we don't
+rediscover them the hard way a second time.
+
+## `queue_free()` is deferred — don't loop on `get_child_count()` with it alone
+
+**Symptom:** the game would go completely unresponsive (black screen) a few
+seconds after the journal filled up, with memory climbing without bound —
+tens of GB in under a minute, nearly exhausting the whole system.
+
+**Cause:** `scripts/ui/hud.gd`'s journal trim logic called `queue_free()`
+inside a `while journal_box.get_child_count() > MAX_JOURNAL_LINES:` loop.
+`queue_free()` only *schedules* removal at the end of the frame — it does not
+update `get_child_count()` synchronously. Once the journal exceeded the line
+cap, the loop never saw the count drop and spun forever on the main thread,
+queuing an unbounded number of deferred deletions.
+
+**Fix:** call `remove_child(oldest)` before `queue_free()`, so the child
+count updates immediately and the loop actually terminates.
+
+**Takeaway:** never gate a loop's exit condition on a count that only
+changes after a deferred operation. If you must both detach and free a node
+in a loop, detach synchronously (`remove_child`) and free afterward.
+
+**How we verified it (worth repeating for anything this severe):** wrote a
+disposable headless reproduction, confirmed the *unfixed* code hangs under a
+hard `timeout` (negative control), then confirmed the fixed code completes
+cleanly (positive test), before trusting the diagnosis. Deleted the scratch
+files afterward.
+
+## `ColorRect`/Control nodes can silently swallow clicks meant for `Area2D`s underneath
+
+**Symptom:** clicking the fridge, bed, bushes, etc. frequently did nothing;
+anecdotally "resizing the window" sometimes seemed to fix it. This was
+originally (wrongly) suspected to be a Hyprland/Wayland window-manager quirk.
+
+**Cause:** `Floor` and `YardFloor` were `ColorRect`s covering the entire
+house interior and yard — i.e. everywhere the clickable objects live.
+`ColorRect`'s default `mouse_filter` is `STOP` (confirmed by instantiating
+one headless: `ColorRect.mouse_filter == 0`), which consumes mouse button
+events before they ever reach `_unhandled_input` on the `Area2D`
+interactables sitting visually "under" them. `TextureRect` defaults to
+`PASS` (`1`), which is why swapping the floor `ColorRect`s for `TextureRect`
+sprites — done for unrelated graphics reasons — fixed the symptom as a side
+effect.
+
+**Fix:** explicitly set `mouse_filter = 2` (Ignore) on every purely
+decorative/background `Control` node (floor, walls, fences, HUD margins),
+rather than relying on whatever a node type's default happens to be.
+
+**Takeaway:** any full-area `Control`-derived node (`ColorRect`,
+`TextureRect`, `Panel`, `NinePatchRect`, ...) placed over interactive
+gameplay objects is a click-sink unless `mouse_filter` is set to Ignore.
+This class of bug is invisible in the scene tree and only shows up as
+"clicking sometimes doesn't work" — check `mouse_filter` on background UI
+elements early when diagnosing unresponsive clicks.
+
+## `project.godot` silently drops lines that match the engine's compiled-in default
+
+**Symptom:** `window/stretch/aspect="keep"` kept disappearing from
+`project.godot` after being re-added, with no corresponding git diff — looked
+like a mysterious regression.
+
+**Cause:** the Godot editor only writes settings that differ from the
+engine's built-in default when it resaves `project.godot` (e.g. on pressing
+Play, or on any asset reimport). `"keep"` *is* the actual default for that
+setting, so it gets pruned every time the file is resaved.
+
+**Takeaway:** this is cosmetic, not a bug — don't chase it. If a setting
+matches the engine default, expect it to vanish from the file on the next
+editor-triggered save regardless of whether it's "fixed" again.
+
+## Godot MCP tooling: what it can and can't verify
+
+The `mcp__godot__*` tools can launch the real game window and capture
+stdout/stderr (boot errors, uncaught exceptions, `print()` output), which is
+useful for fast regression checks after a change. They **cannot** inject
+clicks/keys or take screenshots, so they can't verify gameplay logic, visual
+layout, or input-handling bugs like the one above — those still need a
+manual playtest. Use the MCP tools for "does it boot cleanly," and a human
+pass for "does it play/look right."
+
+## Headless verification pattern for engine-level bugs
+
+`godot --headless --check-only --quit` catches parse/reference errors fast
+without launching anything. `timeout N godot --headless --path . res://scenes/<scene>.tscn`
+runs a specific scene with a hard safety cutoff — useful both as routine
+verification and as a *safe* way to reproduce a suspected hang/runaway-memory
+bug without risking the host machine again.
+
+## Destructive process control is off-limits to the agent
+
+When the memory-exhaustion bug above was live and the game process was
+consuming 60GB+ RSS and climbing, a direct `kill -9 <pid>` from the agent was
+blocked by the permission system. In a repeat of that situation: hand the
+exact command to the user immediately and clearly rather than looking for a
+workaround.
