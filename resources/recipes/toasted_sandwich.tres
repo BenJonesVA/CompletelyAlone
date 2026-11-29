@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/recipe.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/sliced_ham.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/items/toasted_sandwich.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/items/burnt_sandwich.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="6"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Make a toasted ham sandwich"
+inputs = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+output = ExtResource("4")
+burnt_output = ExtResource("5")
+minutes = 15.0
+success_message = "The bread crisps golden in the pan."
+burnt_message = "Smoke. The bread is black on one side."

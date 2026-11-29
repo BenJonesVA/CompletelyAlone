@@ -35,10 +35,13 @@ func interact(player: Node) -> void:
 		_open_window(player)
 		return
 	player.get_node("ActionRunner").start("Searching the %s" % container_name, search_seconds,
-			_on_search_done.bind(player))
+			_on_search_done.bind(player), true)
 
 func _on_search_done(player: Node) -> void:
 	searched = true
+	var hope: HopeState = player.get_node_or_null("HopeState")
+	if hope != null:
+		hope.note_activity("search")
 	contents = loot_table.roll() if loot_table != null else []
 	for entry in contents:
 		Freshness.set_age(entry, randf_range(start_age_min_hours, start_age_max_hours))

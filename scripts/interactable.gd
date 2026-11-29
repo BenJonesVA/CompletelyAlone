@@ -7,6 +7,8 @@ class_name Interactable
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
+	if not is_visible_in_tree():
+		return
 	var logical_click := IsoProjection.unproject(get_global_mouse_position())
 	if logical_click.distance_to(global_position) > click_radius:
 		return

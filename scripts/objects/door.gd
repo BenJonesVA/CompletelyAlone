@@ -81,11 +81,14 @@ func _on_unlocked() -> void:
 
 func _force(player: Node) -> void:
 	Notifier.send("You throw your shoulder into the %s. It's loud." % door_name)
-	player.get_node("ActionRunner").start("Forcing the %s" % door_name, force_seconds, _on_forced.bind(player))
+	player.get_node("ActionRunner").start("Forcing the %s" % door_name, force_seconds, _on_forced.bind(player), true)
 
 func _on_forced(player: Node) -> void:
 	_set_state(State.FORCED)
-	if randf() >= FORCE_INJURY_CHANCE:
+	# Poor focus when you're low makes it easier to get hurt.
+	var hope: HopeState = player.get_node_or_null("HopeState")
+	var injury_chance := FORCE_INJURY_CHANCE - (hope.get_skill_modifier() if hope != null else 0.0)
+	if randf() >= injury_chance:
 		Notifier.send("The frame splinters and the %s gives way." % door_name)
 		return
 	var injuries: InjuryState = player.get_node("InjuryState")

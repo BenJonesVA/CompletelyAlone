@@ -23,10 +23,15 @@ func _ready() -> void:
 	stats.damaged.connect(_on_damaged)
 	stats.knocked_out.connect(cancel)
 
-## Returns false if another action is already running.
-func start(label: String, seconds: float, on_complete: Callable) -> bool:
+## Returns false if another action is already running, or if it's optional
+## effort (refusable) and low hope won't let you start (HopeState.refuses).
+func start(label: String, seconds: float, on_complete: Callable, refusable := false) -> bool:
 	if is_active:
 		return false
+	if refusable:
+		var hope: HopeState = get_parent().get_node_or_null("HopeState")
+		if hope != null and hope.refuses():
+			return false
 	_label = label
 	_duration = maxf(seconds, 0.0)
 	_time_left = _duration

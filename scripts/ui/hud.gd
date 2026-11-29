@@ -27,10 +27,27 @@ var _last_stages: Array = []
 var _injuries: InjuryState
 var _illness: IllnessState
 
+## The world greys as hope falls below HopeState's first stage floor, up to
+## this much; the vignette closes in through the bottom stage.
+const MAX_DESATURATION := 0.7
+const OVERLAY_EASE := 0.5
+
+var _hope: HopeState
+var _hope_overlay: ColorRect
+
 const MAX_JOURNAL_LINES := 5
 const JOURNAL_MIN_ALPHA := 0.35
 
 func _ready() -> void:
+	_hope_overlay = ColorRect.new()
+	_hope_overlay.name = "HopeOverlay"
+	_hope_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hope_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/shaders/hope_overlay.gdshader")
+	_hope_overlay.material = material
+	add_child(_hope_overlay)
+	move_child(_hope_overlay, 0)
 	TimeManager.time_changed.connect(_on_time_changed)
 	Notifier.message.connect(_on_message)
 	var stage_timer := Timer.new()
@@ -80,6 +97,8 @@ func bind_player(player: Node) -> void:
 	health_bar.value = stats.health
 	_injuries = player.get_node("InjuryState")
 	_illness = player.get_node("IllnessState")
+	_hope = player.get_node("HopeState")
+	_update_hope_overlay(1.0)
 	_injuries.injuries_changed.connect(_update_condition_label)
 	_illness.illness_changed.connect(_update_condition_label)
 	_update_condition_label()
@@ -182,3 +201,26 @@ func _update_critical_overlay() -> void:
 	var color := critical_overlay.color
 	color.a = t * MAX_OVERLAY_ALPHA
 	critical_overlay.color = color
+
+func _process(delta: float) -> void:
+	_update_hope_overlay(minf(delta * OVERLAY_EASE, 1.0))
+
+## Eases the greying toward where hope is now.
+func _update_hope_overlay(weight: float) -> void:
+	if _hope == null:
+		return
+	var top: float = HopeState.STAGE_FLOORS[0]
+	var bottom: float = HopeState.STAGE_FLOORS[2]
+	var desat := clampf((top - _hope.hope) / top, 0.0, 1.0) * MAX_DESATURATION
+	var vig := clampf((bottom - _hope.hope) / bottom, 0.0, 1.0)
+	var material := _hope_overlay.material as ShaderMaterial
+	material.set_shader_parameter("desaturation", lerpf(_shader_float("desaturation"), desat, weight))
+	material.set_shader_parameter("vignette", lerpf(_shader_float("vignette"), vig, weight))
+
+## Unset shader parameters read back as null.
+func _shader_float(param: String) -> float:
+	var value: Variant = (_hope_overlay.material as ShaderMaterial).get_shader_parameter(param)
+	return 0.0 if value == null else float(value)
+
+func get_hope_desaturation() -> float:
+	return _shader_float("desaturation")

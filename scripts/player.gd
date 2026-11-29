@@ -14,6 +14,7 @@ const INPUT_ROTATION := -PI / 4.0
 @onready var action_runner: ActionRunner = $ActionRunner
 @onready var inventory: Inventory = $Inventory
 @onready var illness_state: IllnessState = $IllnessState
+@onready var hope_state: HopeState = $HopeState
 
 func _ready() -> void:
 	add_to_group("player")
@@ -35,7 +36,7 @@ func _physics_process(_delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var speed := SPEED * injury_state.get_speed_multiplier() * inventory.get_speed_multiplier() \
-			* illness_state.get_speed_multiplier()
+			* illness_state.get_speed_multiplier() * hope_state.get_speed_multiplier()
 	if survival_stats.is_critical():
 		speed *= CRITICAL_SPEED_MULTIPLIER
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="KeepsakeItem" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/keepsake_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/keepsake_childs_drawing.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/drawing_standing_iso.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ellie's Drawing"
+max_stack = 1
+icon = ExtResource("2")
+weight = 0.05
+placed_texture = ExtResource("3")
+placed_offset = Vector2(0, -7)
+look_text = "Crayon: a house, a dog, a big yellow sun, and four stick people holding hands. ELLIE, in careful letters."

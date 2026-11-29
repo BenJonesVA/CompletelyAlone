@@ -160,3 +160,13 @@ ItemData. It lives on the stack dictionary as `{age, since}`: age when it
 last moved, plus in-game hours since then times the place's spoil rate.
 Moving a stack freezes the age first. Nothing ticks, and saves just store the
 two numbers (absolute in-game hours, so load order doesn't matter).
+
+## Runtime-freed iso objects must free their own sprite
+`IsoSprite2D` reparents itself into VisualLayer, so `queue_free()` on its logical owner leaves the
+sprite behind. Anything that can disappear at runtime (placed keepsakes) keeps a reference and frees
+the sprite in `_exit_tree` when queued for deletion -- and when removing it yourself, call
+`queue_free()` before `remove_child()` so `is_queued_for_deletion()` is already true on exit.
+
+## Unset shader parameters read back as null
+`ShaderMaterial.get_shader_parameter()` returns null until the parameter is set, not the uniform's
+default -- `float(null)` is a script error. Read through a helper that treats null as the default.

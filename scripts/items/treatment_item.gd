@@ -35,6 +35,9 @@ func refusal_reason(injuries: InjuryState) -> String:
 func resolve_procedure(player: Node) -> bool:
 	var skills: Skills = player.get_node("Skills")
 	var success_chance: float = base_success_chance + skills.get_level(SKILL_NAME) * skill_success_bonus
+	var hope: HopeState = player.get_node_or_null("HopeState")
+	if hope != null:
+		success_chance += hope.get_skill_modifier()
 	var success: bool = randf() <= success_chance
 	skills.gain_experience(SKILL_NAME, success)
 	if success:

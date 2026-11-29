@@ -125,6 +125,39 @@ func _initialize() -> void:
 	for i in 10: await process_frame
 	await _save(out_dir, "night_street_car")
 
+	# 5a: home comforts, a keepsake set out, the stove's menu.
+	tm.time_of_day = 12.0
+	tm.time_changed.emit(12.0, tm.day)
+	var hope = player.get_node("HopeState")
+	var keepsakes = game.get_node("World/Keepsakes")
+	keepsakes.spawn(load("res://resources/items/keepsake_family_photo.tres"), Vector2(200, 40))
+	keepsakes.spawn(load("res://resources/items/keepsake_childs_drawing.tres"), Vector2(216, 40))
+	player.global_position = Vector2(70, 90)
+	inv.add_item(load("res://resources/items/canned_food.tres"))
+	inv.add_item(load("res://resources/items/bread.tres"))
+	inv.add_item(load("res://resources/items/sliced_ham.tres"))
+	inv.add_item(load("res://resources/items/book_poems.tres"))
+	var stove = game.get_node("World/PlayerHouse/Stove")
+	for i in 10: await process_frame
+	hud.get_node("ContextMenu").show_actions(stove.get_actions(player), stove, player)
+	for i in 5: await process_frame
+	await _save(out_dir, "home_comforts")
+	hud.get_node("ContextMenu").hide()
+
+	# The same room, steady vs hopeless.
+	hope.set_hope(70.0)
+	hud._update_hope_overlay(1.0)
+	for i in 5: await process_frame
+	await _save(out_dir, "hope_steady")
+	hope.set_hope(5.0)
+	hud._update_hope_overlay(1.0)
+	for i in 5: await process_frame
+	await _save(out_dir, "hope_hopeless")
+	hud.get_node("CharacterScreen").toggle()
+	for i in 5: await process_frame
+	await _save(out_dir, "hope_mood_line")
+	hud.get_node("CharacterScreen").toggle()
+
 	if FileAccess.file_exists("user://screenshot_save.json"):
 		DirAccess.remove_absolute(OS.get_user_data_dir().path_join("screenshot_save.json"))
 	print("Screenshots saved to ", out_dir)

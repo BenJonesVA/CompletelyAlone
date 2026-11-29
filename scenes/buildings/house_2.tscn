@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/remains_bed_iso.png" id="20"]
 [ext_resource type="Resource" path="res://resources/lore/house2_journal.tres" id="21"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/note_paper_iso.png" id="22"]
+[ext_resource type="Script" path="res://scripts/world/place.gd" id="23"]
 
 [sub_resource type="RectangleShape2D" id="Rect_152x16"]
 size = Vector2(152, 16)
@@ -55,6 +56,9 @@ size = Vector2(48, 24)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x16"]
 size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_320x256"]
+size = Vector2(320, 256)
 
 [node name="House2" type="Node2D"]
 
@@ -235,3 +239,14 @@ texture = ExtResource("22")
 script = ExtResource("9")
 visual_offset = Vector2(0, 0)
 flat = true
+
+[node name="Place" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(160.0, 128.0)
+script = ExtResource("23")
+place_id = "house_2"
+purpose = 3.0
+reminder_lore_ids = PackedStringArray("house2_remains")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Place"]
+shape = SubResource("Rect_320x256")

@@ -18,6 +18,8 @@ var stats
 var injuries
 var illness
 var discoveries
+var hope
+var keepsakes
 var runner
 var actions
 var inv
@@ -50,6 +52,8 @@ func _initialize() -> void:
 	injuries = player.get_node("InjuryState")
 	illness = player.get_node("IllnessState")
 	discoveries = player.get_node("Discoveries")
+	hope = player.get_node("HopeState")
+	keepsakes = home.get_node("World/Keepsakes")
 	runner = player.get_node("ProcedureRunner")
 	actions = player.get_node("ActionRunner")
 	inv = player.get_node("Inventory")
@@ -81,6 +85,12 @@ func _initialize() -> void:
 	test_hazards()
 	test_dogs()
 	test_lore()
+	test_hope_core()
+	test_hope_drift()
+	test_hope_effects()
+	test_comforts()
+	test_keepsakes()
+	test_hope_feedback()
 	test_save_round_trip()
 
 	if FileAccess.file_exists(TEST_SAVE):
@@ -97,6 +107,15 @@ func reset_player() -> void:
 	injuries.clear_all()
 	illness.clear_all()
 	illness.forced_roll = -1.0
+	hope.clear_all()
+	hope.forced_roll = -1.0
+	hope._places.clear()
+	load("res://scripts/objects/stove.gd").forced_roll = -1.0
+	load("res://scripts/objects/bed.gd").forced_roll = -1.0
+	keepsakes.cancel()
+	for placed in keepsakes.get_placed():
+		placed.queue_free()
+		keepsakes.remove_child(placed)
 	stats.health = 100.0
 	stats.hunger = 100.0
 	stats.thirst = 100.0
@@ -357,8 +376,18 @@ func test_save_round_trip() -> void:
 	illness.severity = 2
 	illness.recovery_hours = 7.0
 	discoveries.record("save_test_lore")
+	hope.set_hope(42.0)
+	hope.feel("save_test", -5.0, 1.0, 10.0)
+	var photo = home.get_node("World/House1/PhotoFrame")
+	photo._set_taken(true)
+	keepsakes.spawn(item("keepsake_family_photo"), Vector2(220, 90))
 	var save_manager = root.get_node("SaveManager")
 	save_manager.save_game()
+	hope.clear_all()
+	photo._set_taken(false)
+	for placed in keepsakes.get_placed():
+		placed.queue_free()
+		keepsakes.remove_child(placed)
 	illness.clear_all()
 	discoveries.found.clear()
 	inv.slots[slot_of("Milk")] = null
@@ -375,6 +404,9 @@ func test_save_round_trip() -> void:
 	check(illness.severity == 2 and is_equal_approx(illness.recovery_hours, 7.0), "illness survives a save")
 	check(discoveries.has_found("save_test_lore"), "discoveries survive a save")
 	check(front.state == front.State.FORCED, "a forced door stays broken after a save")
+	check(is_equal_approx(hope.hope, 42.0) and hope.effects.filter(func(e): return e["id"] == "save_test").size() == 1, "hope and its mood effects survive a save")
+	check(photo.taken and not photo.visible, "a taken keepsake stays taken")
+	check(keepsakes.get_placed().size() == 1 and hope.keepsakes_at_home() == 1, "placed keepsakes survive a save")
 
 func test_action_runner() -> void:
 	section("Timed actions")
@@ -748,3 +780,311 @@ func test_lore() -> void:
 	photo.interact(player)
 	check(panel._photo.visible, "a photo shows its picture")
 	panel.close()
+
+func home_place():
+	return home.get_node("World/PlayerHouse/Home")
+
+## Drift with the player held idle, at home, by day, everything else neutral.
+func drift_now() -> float:
+	return hope.get_drift(false)
+
+func test_hope_core() -> void:
+	section("Hope: stages and effects")
+	reset_player()
+	var expect := [[70.0, 0, 1.0, 0.0], [50.0, 1, 0.95, -0.05], [30.0, 2, 0.9, -0.1], [10.0, 3, 0.85, -0.15]]
+	for row in expect:
+		hope.set_hope(row[0])
+		check(hope.stage() == row[1] and is_equal_approx(hope.get_speed_multiplier(), row[2])
+				and is_equal_approx(hope.get_skill_modifier(), row[3]), "hope %d: stage %d, speed and focus" % [row[0], row[1]])
+	hope.set_hope(30.0)
+	check(is_equal_approx(hope.get_appetite_factor(), 0.85), "despondent: appetite drops")
+	check(hope.mood_line() == "It's hard to care about anything.", "mood line follows the stage")
+
+	hope.forced_roll = 0.0
+	hope.set_hope(70.0)
+	check(not hope.refuses(), "steady: never refuses")
+	hope.set_hope(10.0)
+	check(hope.refuses(), "hopeless: can refuse a task")
+	var done := [false]
+	check(not actions.start("Searching", 1.0, func(): done[0] = true, true), "a refusable action can be refused")
+	check(actions.start("Eating", 0.0, func(): done[0] = true), "a non-refusable action never is")
+	check(done[0], "and it runs")
+	hope.forced_roll = 0.99
+	check(actions.start("Searching", 0.0, func(): pass, true), "hopeless but the roll passes: you go ahead")
+	hope.forced_roll = 0.0
+	var bush = home.get_node("World/Yard/BushA")
+	var uses_before: int = bush.uses_remaining
+	bush.interact(player)
+	check(bush.uses_remaining == uses_before, "low hope can stop you foraging")
+
+func test_hope_drift() -> void:
+	section("Hope: hourly drift")
+	var tm = root.get_node("TimeManager")
+	reset_player()
+	tm.time_of_day = 12.0
+	hope._places = [home_place()]
+	hope._active_time = 0.0
+	hope._total_time = 1.0
+	var idle := drift_now()
+	hope._active_time = 1.0
+	var active := drift_now()
+	check(is_equal_approx(active - idle, 0.9), "doing things beats sitting idle (%.2f vs %.2f)" % [active, idle])
+	hope._active_time = 0.0
+	check(is_equal_approx(idle, -1.1), "idle at home by day drains (%.2f)" % idle)
+
+	hope._places = []
+	var outside_day := drift_now()
+	check(is_equal_approx(outside_day - idle, 0.4), "daylight outside lifts")
+	tm.time_of_day = 23.0
+	var outside_night := drift_now()
+	check(is_equal_approx(outside_night - idle, -1.0), "outside at night frightens")
+	hope._places = [home_place()]
+	check(is_equal_approx(drift_now() - idle, -0.2), "a dark house at night weighs a little")
+	tm.time_of_day = 12.0
+	hope.last_daylight_hour = tm.get_total_hours() - 30.0
+	check(is_equal_approx(drift_now() - idle, -0.5), "shut in for over a day tells")
+	hope.last_daylight_hour = tm.get_total_hours()
+
+	stats.hunger = 10.0
+	check(is_equal_approx(drift_now() - idle, -0.4), "hunger drags it down")
+	stats.hunger = 100.0
+	illness.severity = 1
+	check(is_equal_approx(drift_now() - idle, -0.75), "illness drags it down")
+	illness.clear_all()
+	injuries.start_sprain()
+	check(is_equal_approx(drift_now() - idle, -0.5), "pain drags it down")
+	injuries.clear_all()
+
+	keepsakes.spawn(item("keepsake_family_photo"), Vector2(200, 60))
+	keepsakes.spawn(item("keepsake_childs_drawing"), Vector2(210, 60))
+	keepsakes.spawn(item("keepsake_childs_drawing"), Vector2(-500, 900))
+	check(hope.keepsakes_at_home() == 2, "only keepsakes inside the home count")
+	check(is_equal_approx(drift_now() - idle, 0.2), "keepsakes at home comfort you")
+	hope._places = []
+	check(is_equal_approx(drift_now() - outside_day, 0.0), "only while you're home")
+	hope._places = [home_place()]
+	for placed in keepsakes.get_placed():
+		placed.queue_free()
+		keepsakes.remove_child(placed)
+
+	var today: int = tm.day
+	hope.days = [{"day": today - 1, "slept_in_bed": true, "meals": 2, "variety": ["a", "b", "c", "d", "e"]},
+			{"day": today, "slept_in_bed": false, "meals": 0, "variety": []}]
+	check(is_equal_approx(hope.get_routine_drift(), 0.3), "a day of routine steadies you")
+	check(is_equal_approx(hope.get_monotony_drift(), 0.0), "a varied stretch: no monotony")
+	hope.days = [{"day": today - 1, "slept_in_bed": false, "meals": 1, "variety": ["home"]},
+			{"day": today, "slept_in_bed": false, "meals": 0, "variety": []}]
+	check(is_equal_approx(hope.get_routine_drift(), -0.2), "no routine erodes it")
+	check(is_equal_approx(hope.get_monotony_drift(), -0.4), "the same four walls every day drains")
+	hope.days = [{"day": today, "slept_in_bed": false, "meals": 0, "variety": []}]
+	check(hope.get_routine_drift() == 0.0 and hope.get_monotony_drift() == 0.0, "no history yet: neither applies")
+
+	hope.set_hope(50.0)
+	hope.days = [{"day": today, "slept_in_bed": false, "meals": 0, "variety": []}]
+	hope._active_time = 0.0
+	hope._total_time = 1.0
+	hope.advance(2.0, false)
+	check(is_equal_approx(hope.hope, 50.0 + idle * 2.0), "advance applies drift per hour (%.2f)" % hope.hope)
+
+func test_hope_effects() -> void:
+	section("Hope: mood effects")
+	var tm = root.get_node("TimeManager")
+	reset_player()
+	var now: float = tm.get_total_hours()
+	hope.set_hope(50.0)
+	hope.feel("test", 10.0, 1.0, 4.0)
+	check(is_equal_approx(hope.hope, 50.0), "a mood effect doesn't jump hope")
+	var effect: Dictionary = hope.effects.back()
+	check(is_equal_approx(hope._delivered(effect, now + 0.5), 0.3), "it arrives over its onset")
+	check(is_equal_approx(hope._delivered(effect, now + 1.0), 0.6), "most of it by the end of onset")
+	check(hope._delivered(effect, now + 3.0) < 1.0 and hope._delivered(effect, now + 5.0) == 1.0, "then lingers and fades")
+	check(is_equal_approx(hope._effects_delta(now, now + 10.0), 10.0) and hope.effects.is_empty(), "all of it, then it's gone")
+
+	check(is_equal_approx(hope.feel("music_test", 4.0), 4.0), "a pleasure lands in full the first time")
+	check(is_equal_approx(hope.feel("music_test", 4.0), 2.0), "half on a repeat (hedonic adaptation)")
+	hope.feel_counts["music_test"]["last"] = now - 72.0
+	check(hope.feel("music_test", 4.0) > 3.0, "the novelty comes back after a while")
+	hope.set_hope(10.0)
+	check(is_equal_approx(hope.feel("fresh_test", 4.0), 2.0), "hopeless: pleasures reach you half as much (anhedonia)")
+	hope.set_hope(30.0)
+	check(is_equal_approx(hope.feel("fresh_test2", 4.0), 3.0), "despondent: three quarters")
+	check(is_equal_approx(hope.feel("pain_test", -4.0), -4.0) and is_equal_approx(hope.feel("pain_test", -4.0), -4.0), "hurts don't wear off with repetition")
+
+	reset_player()
+	discoveries.found.erase("house3_remains")
+	discoveries.record("house3_remains")
+	var grief: Array = hope.effects.filter(func(e): return e["id"] == "grief_house3_remains")
+	check(grief.size() == 1 and is_equal_approx(grief[0]["total"], -15.0) and is_equal_approx(grief[0]["fade"], 72.0), "finding the dead: deep grief over days")
+	discoveries.record("house3_remains")
+	check(hope.effects.filter(func(e): return e["id"] == "grief_house3_remains").size() == 1, "only the first time")
+	var place = home.get_node("World/House3/Place")
+	hope.entered_place(place)
+	check(hope.effects.filter(func(e): return e["id"].begins_with("reminder_")).is_empty(), "no reminder straight after")
+	hope._reminder_hours["house3_remains"] = now - 25.0
+	hope.exited_place(place)
+	hope.entered_place(place)
+	var wave: Array = hope.effects.filter(func(e): return e["id"] == "reminder_house3_remains")
+	check(wave.size() == 1 and is_equal_approx(wave[0]["total"], -3.75), "coming back brings a smaller wave")
+	check(hope.visited.has("house_3") and hope.effects.filter(func(e): return e["id"] == "visit_house_3").size() == 1, "a first visit gives purpose")
+	hope.exited_place(place)
+	hope.entered_place(place)
+	check(hope.effects.filter(func(e): return e["id"] == "visit_house_3").size() == 1, "once")
+	check(hope.effects.filter(func(e): return e["id"] == "find").size() >= 1, "any find gives a little purpose")
+
+	reset_player()
+	hope.feel("grief_x", -10.0, 2.0, 72.0)
+	var sink = home.get_node("World/PlayerHouse/Sink")
+	check(sink.get_actions(player).size() == 2, "the sink offers drink and wash")
+	sink.wash(player)
+	actions._process(100.0)
+	var g: Array = hope.effects.filter(func(e): return e["id"] == "grief_x")
+	check(g[0]["total"] > -10.0, "washing softens grief still landing (%.2f)" % g[0]["total"])
+	check(hope.effects.filter(func(e): return e["id"] == "wash").size() == 1, "and is a small comfort")
+
+	reset_player()
+	hope.collapsed()
+	check(hope.effects.filter(func(e): return e["id"] == "collapse").size() == 1, "nearly dying leaves a mark")
+
+	section("Hope: sleep and appetite")
+	reset_player()
+	var bed = home.get_node("World/PlayerHouse/Bed")
+	hope.set_hope(30.0)
+	stats.fatigue = 0.0
+	var before: float = tm.get_total_hours()
+	bed.interact(player)
+	var slept: float = tm.get_total_hours() - before
+	check(slept < 6.0 and slept > 5.0, "despondent: insomnia cuts sleep short (%.1f h)" % slept)
+	check(hope.effects.filter(func(e): return e["id"] == "bad_sleep").size() == 1, "and a bad night costs you")
+	var slept_days: Array = hope.days.filter(func(d): return d["slept_in_bed"])
+	check(slept_days.size() == 1, "sleeping in your own bed counts toward routine")
+	reset_player()
+	hope.set_hope(10.0)
+	bed.forced_roll = 0.0
+	stats.fatigue = 0.0
+	before = tm.get_total_hours()
+	bed.interact(player)
+	slept = tm.get_total_hours() - before
+	check(slept > 10.5 and stats.fatigue < 90.0, "hopeless: can oversleep and still wake groggy (%.1f h, %.0f)" % [slept, stats.fatigue])
+	reset_player()
+	stats.fatigue = 0.0
+	bed.interact(player)
+	check(hope.effects.filter(func(e): return e["id"] == "good_sleep").size() == 1, "a good night's sleep lifts")
+
+	reset_player()
+	hope.set_hope(30.0)
+	stats.hunger = 20.0
+	item("canned_food").use(player, 0)
+	check(is_equal_approx(stats.hunger, 54.0), "despondent: you pick at food (%.1f)" % stats.hunger)
+
+func test_comforts() -> void:
+	section("Comforts")
+	reset_player()
+	var stew = item("hot_stew")
+	player.global_position = Vector2(280, 200)
+	check(not hope.is_at_table(), "away from the table")
+	stew.use(player, 0)
+	var meal: Array = hope.effects.filter(func(e): return e["id"] == "meal_hot")
+	check(meal.size() == 1 and is_equal_approx(meal[0]["total"], 5.0), "a hot meal comforts")
+	check(hope.days.back()["meals"] == 1, "and counts as a meal")
+	reset_player()
+	player.global_position = Vector2(110, 150)
+	check(hope.is_at_table(), "at the table")
+	stew.use(player, 0)
+	meal = hope.effects.filter(func(e): return e["id"] == "meal_hot")
+	check(is_equal_approx(meal[0]["total"], 10.0), "eaten at the table it counts double")
+	reset_player()
+	item("canned_food").use(player, 0)
+	check(hope.effects.filter(func(e): return e["id"] == "meal_hot").is_empty(), "cold food from a can doesn't")
+
+	reset_player()
+	var stove = home.get_node("World/PlayerHouse/Stove")
+	check(stove.get_actions(player)[0]["label"] == "Nothing to cook", "nothing to cook with an empty bag")
+	inv.add_item(item("canned_food"))
+	inv.add_item(item("bread"))
+	inv.add_item(item("sliced_ham"))
+	check(stove.get_actions(player).size() == 2, "a recipe for what you carry")
+	stove.forced_roll = 0.0
+	check(stove.cook(stove.recipes[0], player), "cooking starts")
+	actions._process(100.0)
+	check(count_of("Hot Stew") == 1 and count_of("Canned Food") == 0, "the can becomes hot stew")
+	check(player.get_node("Skills").get_level("cooking") > 0.0, "cooking is learned by doing")
+	stove.forced_roll = 0.99
+	stove.cook(stove.recipes[2], player)
+	actions._process(100.0)
+	check(count_of("Burnt Sandwich") == 1 and count_of("Bread") == 0 and count_of("Sliced Ham") == 0, "early on, you burn things")
+	inv.add_item(item("sliced_ham"), 1, 200.0)
+	inv.add_item(item("bread"))
+	stove.forced_roll = 0.0
+	stove.cook(stove.recipes[2], player)
+	actions._process(100.0)
+	check(inv.get_stage(slot_of("Toasted Sandwich")) == 2, "cooking doesn't save rotten ham")
+	hope.set_hope(10.0)
+	hope.forced_roll = 0.0
+	inv.add_item(item("canned_food"))
+	check(not stove.cook(stove.recipes[0], player), "hopeless: you may not bother cooking")
+
+	reset_player()
+	var book = item("book_mystery")
+	inv.add_item(book)
+	inv.use_item(slot_of("Paperback Mystery"), player)
+	check(actions.is_active, "reading takes time")
+	actions._process(100.0)
+	check(hope.effects.filter(func(e): return e["id"] == "book_mystery").size() == 1, "a book takes you somewhere else")
+	check(count_of("Paperback Mystery") == 1, "and you keep it")
+	hope.set_hope(10.0)
+	hope.forced_roll = 0.0
+	inv.use_item(slot_of("Paperback Mystery"), player)
+	check(actions.is_active, "comforts are never refused")
+	actions.cancel()
+
+	reset_player()
+	var records = home.get_node("World/PlayerHouse/RecordPlayer")
+	check(records.get_actions(player).size() == 3, "three records to choose from")
+	check(records.play("piano", player), "a record plays")
+	check(not records.play("folk", player), "one at a time")
+	check(hope.effects.filter(func(e): return e["id"] == "record_piano").size() == 1, "music lifts")
+	records._playing_until = -INF
+
+func test_keepsakes() -> void:
+	section("Keepsakes")
+	reset_player()
+	var photo = home.get_node("World/House1/PhotoFrame")
+	photo.taken = false
+	check(photo.get_actions(player).size() == 2, "a keepsake can be looked at or taken")
+	player.global_position = photo.global_position
+	check(photo.take(player), "you can take it")
+	check(count_of("Family Photo") == 1 and photo.taken and not photo.visible, "it's in the bag and gone from the house")
+	check(photo.get_actions(player).is_empty(), "nothing left to take")
+	player.global_position = Vector2(200, 100)
+	inv.use_item(slot_of("Family Photo"), player)
+	check(keepsakes.is_placing() and count_of("Family Photo") == 1, "using it starts placing it")
+	check(keepsakes.place_at(Vector2(400, 300)) == null and keepsakes.is_placing(), "not out of reach")
+	var placed = keepsakes.place_at(Vector2(220, 90))
+	check(placed != null and count_of("Family Photo") == 0 and not keepsakes.is_placing(), "set down where you click")
+	check(hope.keepsakes_at_home() == 1, "and it's at home")
+	check(placed.pick_up(player) and count_of("Family Photo") == 1, "it can be picked back up")
+	inv.use_item(slot_of("Family Photo"), player)
+	keepsakes.place_at(Vector2(220, 90))
+	photo.taken = true
+
+func test_hope_feedback() -> void:
+	section("Hope: feedback")
+	reset_player()
+	hope.set_hope(70.0)
+	hud._update_hope_overlay(1.0)
+	check(hud.get_hope_desaturation() == 0.0, "steady: full colour")
+	hope.set_hope(10.0)
+	hud._update_hope_overlay(1.0)
+	check(absf(hud.get_hope_desaturation() - 0.583) < 0.01, "hopeless: the world greys (%.2f)" % hud.get_hope_desaturation())
+	var screen = hud.get_node("CharacterScreen")
+	screen._refresh()
+	check(screen._mood_label.text == "Mind: What's the point of any of this?", "the body screen says how you feel")
+	var lines := [0]
+	var counter := func(_t): lines[0] += 1
+	root.get_node("Notifier").message.connect(counter)
+	hope._stage = 0
+	hope._check_stage()
+	check(lines[0] == 1, "a change of stage surfaces as a thought")
+	root.get_node("Notifier").message.disconnect(counter)
+	hope.set_hope(70.0)
+	hud._update_hope_overlay(1.0)

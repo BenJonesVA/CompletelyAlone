@@ -39,6 +39,7 @@ func _recover_from_collapse() -> void:
 	player.global_position = respawn_position
 	player.get_node("InjuryState").clear_all()
 	player.get_node("IllnessState").clear_all()
+	player.get_node("HopeState").collapsed()
 	stats.restore_health(stats.MAX_VALUE)
 	TimeManager.sleep(KNOCKED_OUT_HOURS)
 	stats.drain_hunger(KNOCKED_OUT_STAT_PENALTY)

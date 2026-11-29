@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BookItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/book_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/book_birds.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Field Guide to Birds"
+max_stack = 1
+icon = ExtResource("2")
+weight = 0.3
+book_id = "birds"
+read_message = "You learn the robin outside is a robin. It is something to know."

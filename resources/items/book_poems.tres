@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BookItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/book_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/book_poems.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Collected Poems"
+max_stack = 1
+icon = ExtResource("2")
+weight = 0.3
+book_id = "poems"
+read_message = "One line stays with you after you close it. You say it out loud to the empty room."

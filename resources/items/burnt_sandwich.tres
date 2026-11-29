@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumableItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/burnt_sandwich.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Burnt Sandwich"
+max_stack = 2
+icon = ExtResource("2")
+weight = 0.4
+stale_after_hours = 12.0
+rotten_after_hours = 36.0
+hunger_restore = 30.0
+thirst_restore = 0.0
+use_message = "You scrape off the black and eat what is left."
+comfort = 0.0

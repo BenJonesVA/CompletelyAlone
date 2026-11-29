@@ -27,6 +27,8 @@ func _ready() -> void:
 	call_deferred("_reparent_to_visual_layer")
 
 func _reparent_to_visual_layer() -> void:
+	if not is_inside_tree():
+		return
 	var layer := get_tree().current_scene.get_node_or_null("VisualLayer")
 	if layer == null:
 		push_warning("IsoSprite2D: no VisualLayer node in current scene; staying nested, no projection applied.")

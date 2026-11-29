@@ -41,6 +41,8 @@ var _inventory: Inventory
 var _region_buttons: Dictionary = {}
 var _notes_box: VBoxContainer
 var _discoveries: Discoveries
+var _hope: HopeState
+var _mood_label: Label
 
 func _ready() -> void:
 	visible = false
@@ -54,6 +56,12 @@ func _ready() -> void:
 		button.pressed.connect(_on_region_pressed.bind(region))
 		diagram.add_child(button)
 		_region_buttons[region] = button
+	# How you feel, in words: hope is never shown as a number.
+	_mood_label = Label.new()
+	_mood_label.add_theme_font_size_override("font_size", 7)
+	_mood_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$VBox.add_child(_mood_label)
+	$VBox.move_child(_mood_label, 1)
 	_notes_box = VBoxContainer.new()
 	_notes_box.add_theme_constant_override("separation", 1)
 	$VBox.add_child(_notes_box)
@@ -68,6 +76,8 @@ func bind(player: Node) -> void:
 	_discoveries.discovered.connect(func(_id): _refresh_notes())
 	_refresh_notes()
 	_illness.illness_changed.connect(_refresh)
+	_hope = player.get_node("HopeState")
+	_hope.hope_changed.connect(func(_stage): _refresh())
 	_refresh()
 
 func toggle() -> void:
@@ -78,6 +88,7 @@ func toggle() -> void:
 func _refresh() -> void:
 	for region in _region_buttons:
 		_paint(region, HEALTHY_COLOR, "")
+	_mood_label.text = "Mind: " + _hope.mood_line()
 	var lines: Array[String] = []
 	if _injuries.infection_severity > 0:
 		var color: Color = HEALING_COLOR if _injuries.infection_treated else INFECTION_COLORS[_injuries.infection_severity]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumableItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/consumable_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/burnt_stew.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Burnt Stew"
+max_stack = 2
+icon = ExtResource("2")
+weight = 0.5
+stale_after_hours = 6.0
+rotten_after_hours = 24.0
+hunger_restore = 25.0
+thirst_restore = 10.0
+use_message = "Bitter and scorched. You eat it anyway."
+comfort = 0.0

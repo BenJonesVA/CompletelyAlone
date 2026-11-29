@@ -64,6 +64,23 @@ func remove_from_slot(slot_index: int, count: int) -> void:
 		slots[slot_index] = null
 	inventory_changed.emit(slots)
 
+func has_item(item: ItemData) -> bool:
+	for slot in slots:
+		if slot != null and slot["item"] == item:
+			return true
+	return false
+
+## Takes one of item out of the bag. Returns the Freshness stage of the one
+## taken, or -1 if there was none.
+func take_one(item: ItemData) -> int:
+	for i in SLOT_COUNT:
+		var slot = slots[i]
+		if slot != null and slot["item"] == item:
+			var stage := Freshness.stage(slot)
+			remove_from_slot(i, 1)
+			return stage
+	return -1
+
 func get_total_weight() -> float:
 	var total := 0.0
 	for slot in slots:

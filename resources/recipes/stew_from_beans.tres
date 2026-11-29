@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Recipe" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/recipe.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/items/canned_beans.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/items/hot_stew.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/items/burnt_stew.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="5"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Heat up the canned beans"
+inputs = Array[ExtResource("5")]([ExtResource("2")])
+output = ExtResource("3")
+burnt_output = ExtResource("4")
+minutes = 20.0
+success_message = "It bubbles and smells like a kitchen should."
+burnt_message = "You look away too long. It catches and burns."

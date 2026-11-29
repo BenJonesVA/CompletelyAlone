@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BookItem" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/book_item.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/book_mystery.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Paperback Mystery"
+max_stack = 1
+icon = ExtResource("2")
+weight = 0.3
+book_id = "mystery"
+read_message = "For an hour you are somewhere else, chasing a killer through a city full of people."
