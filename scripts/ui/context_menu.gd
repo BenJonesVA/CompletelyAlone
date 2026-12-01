@@ -5,14 +5,16 @@ extends PopupMenu
 ## needs a reference to the HUD.
 
 var _actions: Array = []
-var _target: Interactable
+## Untyped: doors and cupboards are Interactables, a dog is a CharacterBody2D.
+## Both implement is_in_range().
+var _target
 var _player: Node2D
 
 func _ready() -> void:
 	add_to_group("context_menu")
 	id_pressed.connect(_on_id_pressed)
 
-func show_actions(actions: Array, target: Interactable, player: Node2D) -> void:
+func show_actions(actions: Array, target, player: Node2D) -> void:
 	_actions = actions
 	_target = target
 	_player = player

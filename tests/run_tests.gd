@@ -91,6 +91,7 @@ func _initialize() -> void:
 	test_comforts()
 	test_keepsakes()
 	test_hope_feedback()
+	test_companion()
 	test_save_round_trip()
 
 	if FileAccess.file_exists(TEST_SAVE):
@@ -123,6 +124,14 @@ func reset_player() -> void:
 	player.global_position = Vector2(160, 112)
 	for i in inv.slots.size():
 		inv.slots[i] = null
+	for dog_name in ["WildDog", "StrayDogA", "StrayDogB"]:
+		var stray_dog = home.get_node("World/" + dog_name)
+		stray_dog.companion = false
+		stray_dog.calm_feedings = 0
+		stray_dog._offering = false
+		stray_dog.velocity = Vector2.ZERO
+		stray_dog.global_position = stray_dog.home_position
+		stray_dog._set_state(stray_dog._idle_state())
 
 func item(path: String):
 	return load("res://resources/items/%s.tres" % path)
@@ -358,6 +367,85 @@ func test_sink() -> void:
 	stats.thirst = 20.0
 	home.get_node("World/PlayerHouse/Sink").interact(player)
 	check(stats.thirst > 50.0, "drinking from the tap restores thirst")
+
+func test_companion() -> void:
+	section("Companion")
+	reset_player()
+	var stray = home.get_node("World/StrayDogA")
+	player.global_position = dog.global_position + Vector2(20, 0)
+	check(dog.feedings_needed() == 2 and stray.feedings_needed() == 3, "a yard dog trusts sooner than a stray")
+	var labels: Array = []
+	for action in dog.get_actions(player):
+		labels.append(action["label"])
+	check(not labels.has("Offer food") and labels.has("Scare it off"), "with nothing to eat you can only scare it")
+	inv.add_item(item("milk"), 1, 80.0)
+	labels.clear()
+	for action in dog.get_actions(player):
+		labels.append(action["label"])
+	check(not labels.has("Offer food"), "rotten food is not offered")
+	inv.slots[slot_of("Milk")] = null
+	inv.add_item(item("crackers"), 1)
+	check(dog.offer_food(player), "offering food starts")
+	check(count_of("Crackers") == 1 and dog.calm_feedings == 0, "the food stays in your hand until it takes it")
+	actions.cancel()
+	check(count_of("Crackers") == 1 and dog.calm_feedings == 0, "stopping keeps the food")
+	check(dog.offer_food(player), "you can offer again")
+	actions._process(dog.OFFER_SECONDS + 0.1)
+	check(count_of("Crackers") == 0 and dog.calm_feedings == 1 and not dog.companion, "one feeding is not trust yet")
+	inv.add_item(item("crackers"), 1)
+	check(dog.offer_food(player), "the second offer starts")
+	actions._process(dog.OFFER_SECONDS + 0.1)
+	check(dog.companion and dog.state == dog.State.FOLLOW, "the yard dog follows after two calm feedings")
+	check(hope.effects.filter(func(e): return e["id"] == "dog_tamed").size() == 1, "taming lifts hope once")
+	var health_before = stats.health
+	dog._process_chase(player)
+	check(stats.health == health_before and dog.state == dog.State.FOLLOW, "a companion does not bite you")
+	player.global_position = dog.global_position + Vector2(80, 0)
+	dog._process_follow(player)
+	check(dog.velocity.length() > 0.0, "it follows when you walk off")
+	player.global_position = dog.global_position + Vector2(10, 0)
+	dog._process_follow(player)
+	check(dog.velocity == Vector2.ZERO, "and it stops at your heel")
+	player.global_position = stray.global_position + Vector2(20, 0)
+	labels.clear()
+	for action in stray.get_actions(player):
+		labels.append(action["label"])
+	check(not labels.has("Offer food") and not stray.offer_food(player), "a second dog is not offered to")
+	var save_manager = root.get_node("SaveManager")
+	var fed = dog.calm_feedings
+	save_manager.save_game()
+	dog.companion = false
+	dog.calm_feedings = 0
+	dog.state = dog.State.ROAM
+	dog.global_position = dog.home_position + Vector2(40, 0)
+	save_manager.load_game()
+	check(dog.companion and dog.calm_feedings == fed and dog.state == dog.State.FOLLOW, "trust survives a save")
+	reset_player()
+
+	player.global_position = dog.global_position + Vector2(70, 0)
+	dog.bite_timer = 0.0
+	dog._set_state(dog.State.CHASE)
+	dog.process_mode = Node.PROCESS_MODE_INHERIT
+	for _i in 30:
+		dog._physics_process(0.05)
+	check(stats.health < 100.0 and injuries.is_bleeding, "a dog that catches you does bite")
+	dog.process_mode = Node.PROCESS_MODE_DISABLED
+	reset_player()
+
+	inv.add_item(item("crackers"), 1)
+	player.global_position = dog.global_position + Vector2(40, 0)
+	dog.bite_timer = 0.0
+	dog._set_state(dog.State.CHASE)
+	var health_while_offering = stats.health
+	check(dog.offer_food(player), "an offer can start while it is chasing")
+	dog.process_mode = Node.PROCESS_MODE_INHERIT
+	for _i in 20:
+		dog._physics_process(0.05)
+	check(stats.health == health_while_offering and actions.is_active, "it holds still instead of biting during the offer")
+	actions._process(dog.OFFER_SECONDS + 0.1)
+	check(dog.calm_feedings == 1 and stats.health == health_while_offering, "the offer finishes and you are unhurt")
+	dog.process_mode = Node.PROCESS_MODE_DISABLED
+	reset_player()
 
 func test_save_round_trip() -> void:
 	section("Save round trip")
