@@ -131,13 +131,16 @@ func build_note() -> LoreNote:
 	note.body = "\n".join(lines)
 	return note
 
-## "3 days, 7 hours" -- the epitaph's wording.
+## "3 days, 7 hours" -- the epitaph's wording. Under a day it's just "5 hours"
+## (the guide: no "0 days").
 static func format_survived(hours: float) -> String:
 	var whole := int(floor(hours))
 	var days := whole / 24
 	var rest := whole % 24
 	var day_word := "day" if days == 1 else "days"
 	var hour_word := "hour" if rest == 1 else "hours"
+	if days == 0:
+		return "%d %s" % [rest, hour_word]
 	return "%d %s, %d %s" % [days, day_word, rest, hour_word]
 
 ## The record with this body's current loot state written back.

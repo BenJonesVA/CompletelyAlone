@@ -31,6 +31,7 @@ const BLACK := Color("080A0C")
 ## The collapse's black is warm so it never reads as the death's.
 const COLLAPSE_BLACK := Color("0C0A09")
 const COLLAPSE_TEXT := Color("A3ADB4")
+const CARD_SHADOW := Color(0, 0, 0, 0.67)
 const COLLAPSE_LINE_1 := "Everything goes dark."
 const COLLAPSE_LINE_2 := "Eight hours pass."
 const COLLAPSE_LINE_2_ALPHA := 0.7
@@ -108,6 +109,13 @@ func _ready() -> void:
 	_hours_line = _label(16, 234)
 	_hours_line.text = COLLAPSE_LINE_2
 	_hours_line.add_theme_color_override("font_color", COLLAPSE_TEXT)
+	# The name card lands over the lit world (min contrast 4:1 on a mid-grey
+	# fence): the guide's 1 px black shadow at (0, 1), alpha 0.67. The theme's
+	# Label default says the same; it is stated here so it can't be lost.
+	for label in [_name, _survived, _cause, _continue, _hint, _card, _dark_line, _hours_line]:
+		label.add_theme_color_override("font_shadow_color", CARD_SHADOW)
+		label.add_theme_constant_override("shadow_offset_x", 0)
+		label.add_theme_constant_override("shadow_offset_y", 1)
 	visible = false
 
 func _label(size: int, y: float) -> Label:

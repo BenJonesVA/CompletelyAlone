@@ -988,6 +988,9 @@ func test_end_screen() -> void:
 	await process_frame
 	check(es.is_playing() and es.mode == es.Mode.DEATH, "the second zero plays the death")
 	check(es._name.text == "Sam" and es._survived.text.begins_with("Survived ") and es._cause.text != "", "epitaph: name, time survived, cause")
+	check(not es._survived.text.contains("0 day"), "no '0 days' in it ('%s')" % es._survived.text)
+	check(es._card.get_theme_color("font_shadow_color") == Color(0, 0, 0, 0.67) and es._card.get_theme_constant("shadow_offset_y") == 1
+			and es._card.get_theme_constant("shadow_offset_x") == 0 and es._card.get_theme_font_size("font_size") == 24, "the name card: size 24, a 1 px black shadow at (0, 1), alpha 0.67")
 	check(player.journal.entries.back()["text"] == "Your legs give way.", "\"Your legs give way.\" goes in the journal of the life that ended")
 	es.advance(1.0)
 	check(hud.get_hope_desaturation() > 0.5, "the world greys")
@@ -2151,6 +2154,17 @@ func test_previous_selves() -> void:
 	check(note.title == "Sam's coat" and note.body.contains("stitched inside the collar: Sam") and note.body.contains("3 days, 7 hours")
 			and note.body.contains("Fever. The wound was never clean."), "the coat says who, how long and why")
 	check(note.body.contains(voice) and note.body.contains("Your legs give way."), "with their last journal lines, the voice among them")
+	var R = load("res://scripts/life/remains.gd")
+	check(R.format_survived(5.0) == "5 hours" and R.format_survived(5.9) == "5 hours" and R.format_survived(1.0) == "1 hour" and R.format_survived(0.4) == "0 hours", "under a day: just the hours, no '0 days'")
+	check(R.format_survived(24.0) == "1 day, 0 hours" and R.format_survived(31.0) == "1 day, 7 hours" and R.format_survived(3 * 24 + 7.0) == "3 days, 7 hours", "from a day up: days and hours as before")
+	var young := sam.duplicate(true)
+	young["id"] = 9
+	young["died_at_hours"] = 31.0 + 5.2
+	var young_body = R.new()
+	root.add_child(young_body)
+	young_body.setup(holder.clean_record(young))
+	check(young_body.build_note().body.contains("They lasted 5 hours.") and not young_body.build_note().body.contains("0 day"), "the note says 'They lasted 5 hours.'")
+	young_body.free()
 	check(note.body.contains("Their things are still with them."), "and that their things are still there")
 	check(home.get_node("World/House1/Place").reminder_lore_ids.has("previous_self_1"), "the house remembers them")
 	# Look: a discovery for this life, grief once.
