@@ -20,6 +20,7 @@ var new_game_button: Button
 var settings_button: Button
 var quit_button: Button
 var settings_panel: PanelContainer
+var title: Label
 var menu_panel: PanelContainer
 var confirm_panel: PanelContainer
 var confirm_cancel: Button
@@ -39,7 +40,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 28)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
-	var title := MenuUtil.label("Completely Alone", "MenuTitle")
+	title = MenuUtil.label("Completely Alone", "MenuTitle")
 	title.name = "Title"
 	column.add_child(title)
 	var holder := Control.new()
@@ -102,9 +103,12 @@ func refresh() -> void:
 
 func open_settings() -> void:
 	menu_panel.visible = false
+	# The panel is taller than the menu; the title makes room.
+	title.visible = false
 	settings_panel.open()
 
 func _on_settings_closed() -> void:
+	title.visible = true
 	menu_panel.visible = true
 	settings_button.grab_focus.call_deferred()
 
