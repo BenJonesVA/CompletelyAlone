@@ -42,7 +42,8 @@ func _initialize() -> void:
 		root.get_node("Notifier").send(line)
 	await frames(8)
 	await save("journal_street_day")
-	# A busier moment: three event lines, the oldest fading, still at the cap.
+	# A busier moment: three event lines; the repeated "You're bleeding." is
+	# dropped from the bite and the feed keeps at most three rendered lines.
 	_clear_feed()
 	# Off the road glass, in front of House 2, so a real hazard doesn't add a fourth line.
 	player.global_position = Vector2(160, 700)
