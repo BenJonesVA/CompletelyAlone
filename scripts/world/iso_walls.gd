@@ -178,9 +178,10 @@ func _focus_screen_position() -> Vector2:
 			best = item
 			best_distance = distance
 	if best == null and _player.has_method("is_busy") and _player.is_busy():
-		best = _player.get_meta("last_interactable", null) as Node2D
-		if not is_instance_valid(best):
-			best = null
+		# (get_meta with a null default logs an error; check first.)
+		var remembered: Variant = _player.get_meta("last_interactable") if _player.has_meta("last_interactable") else null
+		if is_instance_valid(remembered):
+			best = remembered as Node2D
 	if best != null:
 		_focus_cache = IsoProjection.project(best.global_position)
 	return _focus_cache
