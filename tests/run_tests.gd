@@ -76,6 +76,7 @@ func _initialize() -> void:
 	await test_zone_b()
 	await test_zone_grade()
 	test_zone_b_walls()
+	test_zone_b_floors()
 	await test_handoff_round_trip()
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
@@ -367,6 +368,35 @@ func test_zone_b_walls() -> void:
 	s0.modulate.a = 0.2
 	check(is_equal_approx(s0.modulate.g, 0.94), "a faded wall keeps its tint")
 	s0.modulate.a = 1.0
+
+## Zone B P0: floor recolours and the five-step connector road.
+func test_zone_b_floors() -> void:
+	section("Zone B floors")
+	var zb = home.get_node("World/ZoneB")
+	var cases := {
+		"Street/Road": Color(1.22, 1.28, 1.42),
+		"Street/NorthSidewalk": Color(1.06, 1.00, 0.88),
+		"Street/SouthSidewalk": Color(1.06, 1.00, 0.88),
+		"Home/Floor": Color(0.86, 0.92, 1.04),
+	}
+	for path in cases:
+		var floor = zb.get_node(path)
+		var ok: bool = floor.tile_modulate.is_equal_approx(cases[path]) and floor.get_child_count() > 0
+		for tile in floor.get_children():
+			ok = ok and tile.modulate.is_equal_approx(cases[path])
+		check(ok, "%s tile_modulate %s" % [path, cases[path]])
+	var last := -1.0
+	var ok_steps := true
+	for i in 5:
+		var road = zb.get_node_or_null("Connector/Road%d" % i)
+		ok_steps = ok_steps and road != null and road.origin == Vector2(1040 + 64 * i, 520) and road.area_size == Vector2(64, 128)
+		if road != null:
+			ok_steps = ok_steps and road.tile_modulate.b > last
+			last = road.tile_modulate.b
+	check(ok_steps and zb.get_node("Connector/Road0").tile_modulate == Color(1, 1, 1, 1)
+			and zb.get_node("Connector/Road4").tile_modulate.is_equal_approx(Color(1.22, 1.28, 1.42)), "the connector road steps from zone A's colour to zone B's in five 64 px strips")
+	check(zb.get_node_or_null("Connector/Road") == null, "no single connector road left")
+	check(home.get_node("World/Street/Road").tile_modulate == Color(1, 1, 1, 1), "zone A road untouched")
 
 func test_zone_b() -> void:
 	section("Zone B")

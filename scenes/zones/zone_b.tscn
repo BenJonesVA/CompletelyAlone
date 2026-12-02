@@ -37,12 +37,45 @@ size = Vector2(320, 128)
 
 [node name="Connector" type="Node2D" parent="."]
 
-[node name="Road" type="Node2D" parent="Connector"]
+[node name="Road0" type="Node2D" parent="Connector"]
 script = ExtResource("floor")
 tile_texture = ExtResource("road")
 origin = Vector2(1040, 520)
-area_size = Vector2(320, 128)
+area_size = Vector2(64, 128)
 tile_step = 64.0
+tile_modulate = Color(1.0, 1.0, 1.0, 1)
+
+[node name="Road1" type="Node2D" parent="Connector"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1104, 520)
+area_size = Vector2(64, 128)
+tile_step = 64.0
+tile_modulate = Color(1.055, 1.07, 1.105, 1)
+
+[node name="Road2" type="Node2D" parent="Connector"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1168, 520)
+area_size = Vector2(64, 128)
+tile_step = 64.0
+tile_modulate = Color(1.11, 1.14, 1.21, 1)
+
+[node name="Road3" type="Node2D" parent="Connector"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1232, 520)
+area_size = Vector2(64, 128)
+tile_step = 64.0
+tile_modulate = Color(1.165, 1.21, 1.315, 1)
+
+[node name="Road4" type="Node2D" parent="Connector"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1296, 520)
+area_size = Vector2(64, 128)
+tile_step = 64.0
+tile_modulate = Color(1.22, 1.28, 1.42, 1)
 
 [node name="Walls" type="StaticBody2D" parent="Connector"]
 
@@ -79,6 +112,7 @@ tile_texture = ExtResource("sidewalk")
 origin = Vector2(1360, 456)
 area_size = Vector2(800, 64)
 tile_step = 64.0
+tile_modulate = Color(1.06, 1, 0.88, 1)
 
 [node name="Road" type="Node2D" parent="Street"]
 script = ExtResource("floor")
@@ -86,6 +120,7 @@ tile_texture = ExtResource("road")
 origin = Vector2(1360, 520)
 area_size = Vector2(800, 128)
 tile_step = 64.0
+tile_modulate = Color(1.22, 1.28, 1.42, 1)
 
 [node name="SouthSidewalk" type="Node2D" parent="Street"]
 script = ExtResource("floor")
@@ -93,6 +128,7 @@ tile_texture = ExtResource("sidewalk")
 origin = Vector2(1360, 648)
 area_size = Vector2(800, 64)
 tile_step = 64.0
+tile_modulate = Color(1.06, 1, 0.88, 1)
 
 [node name="Walls" type="StaticBody2D" parent="Street"]
 

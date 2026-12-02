@@ -97,6 +97,7 @@ tile_texture = ExtResource("2")
 origin = Vector2(0, 0)
 area_size = Vector2(320, 256)
 tile_step = 64.0
+tile_modulate = Color(0.86, 0.92, 1.04, 1)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 
