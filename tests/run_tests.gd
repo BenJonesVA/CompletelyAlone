@@ -74,6 +74,7 @@ func _initialize() -> void:
 	await test_handoff()
 	await test_end_screen()
 	await test_zone_b()
+	await test_zone_grade()
 	await test_handoff_round_trip()
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
@@ -310,6 +311,35 @@ func place_by_id(id: String) -> Node:
 		if place.place_id == id:
 			return place
 	return null
+
+## Zone B P0: the grade and fog follow the player's x across the connector.
+func test_zone_grade() -> void:
+	section("Zone B grade")
+	var W = home
+	var tm = root.get_node("TimeManager")
+	check(W.zone_mix_at(1000.0) == 0.0 and W.zone_mix_at(1040.0) == 0.0 and W.zone_mix_at(1360.0) == 1.0 and W.zone_mix_at(2000.0) == 1.0, "zone A 0, zone B 1, by x alone")
+	var mid: float = W.zone_mix_at(1200.0)
+	check(mid > 0.45 and mid < 0.55, "half way across the connector (%.2f)" % mid)
+	check(same_colour(W.ambient_at(0.0, 1.0), Color("CFDCE8")), "zone B noon ambient #CFDCE8 (%s)" % W.ambient_at(0.0, 1.0).to_html(false))
+	check(same_colour(W.ambient_at(1.0, 1.0), Color("638ACC")) or W.ambient_at(1.0, 1.0).is_equal_approx(W.NIGHT_COLOR * W.ZONE_B_NIGHT_MUL), "zone B night: the night ambient x (0.92, 1.04, 1.00)")
+	check(W.ambient_at(0.0, 0.0).is_equal_approx(W.DAY_COLOR) and W.ambient_at(1.0, 0.0).is_equal_approx(W.NIGHT_COLOR), "zone A unchanged")
+	check(same_colour(W.fog_at(0.0, 1.0), Color("3F4C59")) and same_colour(W.fog_at(1.0, 1.0), Color("070D18")), "zone B fog #3F4C59 by day, #070D18 at night")
+	var was: Vector2 = player.global_position
+	tm.time_of_day = 12.0
+	player.global_position = Vector2(1760, 584)
+	await physics_frame
+	await physics_frame
+	check(home.get_node("CanvasModulate").color.is_equal_approx(W.ambient_at(tm.get_darkness(), 1.0)), "walking into zone B regrades the world")
+	check(RenderingServer.get_default_clear_color().is_equal_approx(W.fog_at(tm.get_darkness(), 1.0)), "and its fog")
+	player.global_position = Vector2(1200, 584)
+	await physics_frame
+	await physics_frame
+	var half: Color = home.get_node("CanvasModulate").color
+	check(half.b > W.ambient_at(tm.get_darkness(), 0.0).b and half.b < W.ambient_at(tm.get_darkness(), 1.0).b, "a cross-fade on the connector")
+	player.global_position = was
+	await physics_frame
+	await physics_frame
+	check(home.get_node("CanvasModulate").color.is_equal_approx(W.ambient_at(tm.get_darkness(), 0.0)), "and back in zone A")
 
 func test_zone_b() -> void:
 	section("Zone B")

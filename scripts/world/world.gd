@@ -23,6 +23,18 @@ const NIGHT_COLOR := Color(0.42, 0.52, 0.80, 1)
 ## The far mist (EdgeFog's far colours): warm day mist #4A4642, night #080B14.
 const DAY_FOG_COLOR := Color("4A4642")
 const NIGHT_FOG_COLOR := Color("080B14")
+## Zone B grade (style guide "Zone B: somewhere else"): by position, no zone
+## flag. The ambient and the clear colour cross-fade over the connector as
+## the player's x goes from CROSSING_X.x to CROSSING_X.y, so a spawn in Zone B
+## is graded too (the black end screen hides the jump).
+const ZONE_B_DAY_MUL := Color(0.90, 0.97, 1.06)    # cooler; drops the warm bias
+const ZONE_B_NIGHT_MUL := Color(0.92, 1.04, 1.00)  # greener-teal night
+const ZONE_B_DAY_FOG := Color("3F4C59")
+const ZONE_B_NIGHT_FOG := Color("070D18")
+const CROSSING_X := Vector2(1040.0, 1360.0)        # the connector, logical px
+## Re-grade only when the mix moves by more than this.
+const ZONE_MIX_STEP := 0.004
+var _zone_mix := -1.0
 const KNOCKED_OUT_STAT_PENALTY := 20.0
 const KNOCKED_OUT_HOURS := 8.0
 
@@ -57,7 +69,6 @@ const STARTER_KIT := [
 	"res://resources/items/bottled_water.tres",
 	"res://resources/items/bandage.tres",
 ]
-## A living companion waits this far from the body.
 ## The waiting dog lies this close to the body (End-screen review P0: 44 px,
 ## on the side facing the camera first, so it reads as part of the scene).
 const COMPANION_WAIT_DISTANCE := 44.0
@@ -89,10 +100,32 @@ func resolve_zero_health_after_load() -> void:
 func _on_time_changed(_time_of_day: float, _day: int) -> void:
 	_update_lighting()
 
+func _physics_process(_delta: float) -> void:
+	var m := zone_mix_at(player.global_position.x)
+	if absf(m - _zone_mix) > ZONE_MIX_STEP or (m != _zone_mix and (m == 0.0 or m == 1.0)):
+		_update_lighting()
+
+## 0 in Zone A, 1 in Zone B, smooth across the connector.
+static func zone_mix_at(x: float) -> float:
+	return smoothstep(CROSSING_X.x, CROSSING_X.y, x)
+
+## The ambient for a darkness and zone mix.
+static func ambient_at(darkness: float, zone_mix: float) -> Color:
+	var base := DAY_COLOR.lerp(NIGHT_COLOR, darkness)
+	var zone := ZONE_B_DAY_MUL.lerp(ZONE_B_NIGHT_MUL, darkness)
+	var mul := Color(1, 1, 1).lerp(zone, zone_mix)
+	return Color(base.r * mul.r, base.g * mul.g, base.b * mul.b, 1.0)
+
+static func fog_at(darkness: float, zone_mix: float) -> Color:
+	var fog_a := DAY_FOG_COLOR.lerp(NIGHT_FOG_COLOR, darkness)
+	var fog_b := ZONE_B_DAY_FOG.lerp(ZONE_B_NIGHT_FOG, darkness)
+	return fog_a.lerp(fog_b, zone_mix)
+
 func _update_lighting() -> void:
 	var darkness := TimeManager.get_darkness()
-	canvas_modulate.color = DAY_COLOR.lerp(NIGHT_COLOR, darkness)
-	RenderingServer.set_default_clear_color(DAY_FOG_COLOR.lerp(NIGHT_FOG_COLOR, darkness))
+	_zone_mix = zone_mix_at(player.global_position.x) if player != null else 0.0
+	canvas_modulate.color = ambient_at(darkness, _zone_mix)
+	RenderingServer.set_default_clear_color(fog_at(darkness, _zone_mix))
 	if edge_fog != null:
 		edge_fog.set_colors(darkness, canvas_modulate.color)
 
