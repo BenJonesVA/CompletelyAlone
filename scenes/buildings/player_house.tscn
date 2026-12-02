@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/items/recipe.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/objects/stove.gd" id="21"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/stove_iso.png" id="22"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="night_light"]
 [ext_resource type="Script" path="res://scripts/objects/table.gd" id="23"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/table_iso.png" id="24"]
 [ext_resource type="Script" path="res://scripts/objects/record_player.gd" id="25"]
@@ -186,6 +187,18 @@ shape = SubResource("Rect_28x28")
 texture = ExtResource("22")
 script = ExtResource("8")
 visual_offset = Vector2(0, -8)
+
+[node name="Glow" type="PointLight2D" parent="Stove/Sprite2D"]
+position = Vector2(0, 4)
+scale = Vector2(1, 0.6)
+color = Color(1, 0.72, 0.4, 1)
+energy = 0.0
+shadow_enabled = false
+script = ExtResource("night_light")
+energy_at_night = 0.65
+flicker_amount = 0.05
+flicker_hz = 4.0
+radius = 56.0
 
 [node name="Table" type="Area2D" parent="."]
 input_pickable = false

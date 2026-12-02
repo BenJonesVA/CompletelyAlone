@@ -106,6 +106,7 @@ func _initialize() -> void:
 	test_cheap_frames()
 	test_lighting()
 	test_legibility()
+	test_night_lights()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -966,6 +967,34 @@ func test_lighting() -> void:
 	tm.time_of_day = saved_time
 	home._update_lighting()
 	hud._update_grade()
+
+func test_night_lights() -> void:
+	section("Night lights")
+	var tm = root.get_node("TimeManager")
+	var saved_time = tm.time_of_day
+	var lantern = home.find_child("Lantern", true, false)
+	var glow = home.find_child("Glow", true, false)
+	check(lantern != null and glow != null, "the player carries a lantern and the stove glows")
+	check(lantern.get_parent().get_script() == load("res://scripts/world/iso_sprite_2d.gd"), "the lantern rides the projected sprite, not the logical body")
+	check(not lantern.shadow_enabled and not glow.shadow_enabled, "no shadows (software-rendering cost)")
+	check(lantern.color.r > lantern.color.b and glow.color.r > glow.color.b, "both are warm")
+	check(absf(lantern.texture_scale * lantern.TEXTURE_SIZE * 0.5 - 72.0) < 0.5, "lantern radius 72 canvas px")
+	check(lantern.scale.is_equal_approx(Vector2(1.0, 0.6)), "squashed into an iso ellipse")
+	tm.time_of_day = 12.0
+	lantern._update(0.0)
+	check(not lantern.enabled, "off at noon")
+	tm.time_of_day = 23.0
+	lantern._update(0.0)
+	glow._update(0.0)
+	check(lantern.enabled and absf(lantern.energy - lantern.energy_at_night) <= lantern.flicker_amount + 0.001, "full night: lantern at its energy, give or take flicker (%.2f)" % lantern.energy)
+	check(absf(glow.energy - glow.energy_at_night) <= glow.flicker_amount + 0.001, "and the stove at its own")
+	tm.time_of_day = 19.5
+	lantern._update(0.0)
+	check(lantern.energy < lantern.energy_at_night, "dusk is dimmer than midnight")
+	check(lantern.texture == glow.texture, "one gradient texture is shared")
+	tm.time_of_day = saved_time
+	lantern._update(0.0)
+	glow._update(0.0)
 
 func test_legibility() -> void:
 	section("Legibility")

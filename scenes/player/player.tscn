@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/components/illness_state.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/components/discoveries.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/components/hope_state.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="13"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -26,6 +27,18 @@ shape = SubResource("RectangleShape2D_1")
 texture = ExtResource("4")
 script = ExtResource("5")
 visual_offset = Vector2(0, -16)
+
+[node name="Lantern" type="PointLight2D" parent="Sprite2D"]
+position = Vector2(0, 8)
+scale = Vector2(1, 0.6)
+color = Color(0.91, 0.71, 0.42, 1)
+energy = 0.0
+shadow_enabled = false
+script = ExtResource("13")
+energy_at_night = 0.85
+flicker_amount = 0.04
+flicker_hz = 3.0
+radius = 72.0
 
 [node name="SurvivalStats" type="Node" parent="."]
 script = ExtResource("2")
