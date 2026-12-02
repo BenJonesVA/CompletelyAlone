@@ -57,9 +57,13 @@ var _hope_overlay: ColorRect
 ## Size is the theme's JournalFeed font (14 px today) so an art pass can
 ## change it in one place.
 const MAX_JOURNAL_LINES := 3
-const JOURNAL_MIN_ALPHA := 0.55
-## Longest journal line, in px: about 46 characters at 14 px.
-const JOURNAL_LINE_WIDTH := 234.0
+const JOURNAL_MIN_ALPHA := 0.65
+## Wrap width, in px: wide enough that the longest common line (280.5 px,
+## "You remember what it was like to look forward to things.") stays on one.
+const JOURNAL_LINE_WIDTH := 286.0
+## The panel: 300 wide (286 + padding + border), 56 tall (3 x 16 px lines +
+## padding + border), a hard maximum -- hud.tscn clips JournalMargin to it.
+const JOURNAL_PANEL_SIZE := Vector2(300, 56)
 
 func _ready() -> void:
 	add_to_group("hud")

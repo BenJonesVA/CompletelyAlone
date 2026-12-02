@@ -128,7 +128,7 @@ func _initialize() -> void:
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
-	test_legibility()
+	await test_legibility()
 	test_night_lights()
 	test_short_walls()
 	test_wall_fade_rules()
@@ -2450,10 +2450,22 @@ func test_legibility() -> void:
 			and font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED, "the font renders crisp (no antialiasing or subpixel)")
 	check(FileAccess.file_exists("res://assets/fonts/OFL.txt"), "the font licence ships with it")
 	var journal = hud.get_node("JournalMargin/JournalPanel")
+	# No hope thought may land in the feed while the test waits on layout.
+	player.hope_state.process_mode = Node.PROCESS_MODE_DISABLED
+	await process_frame
+	await process_frame
+	for child in hud.journal_box.get_children():
+		hud.journal_box.remove_child(child)
+		child.queue_free()
 	for i in 6:
 		root.get_node("Notifier").send("Line %d" % i)
 	check(hud.MAX_JOURNAL_LINES == 3 and journal.visible and hud.journal_box.get_child_count() == 3, "the journal sits on a backdrop, three lines")
-	check(hud.JOURNAL_MIN_ALPHA >= 0.5, "and its oldest line stays readable")
+	check(hud.JOURNAL_MIN_ALPHA == 0.65 and hud.JOURNAL_LINE_WIDTH == 286.0, "its oldest line stays readable (0.65), wrap 286 px")
+	await process_frame
+	var jm: Control = hud.get_node("JournalMargin")
+	var vp_h: float = hud.get_viewport().get_visible_rect().size.y
+	check(jm.clip_contents and jm.size == Vector2(300, 56) and jm.position.x == 4.0 and is_equal_approx(jm.position.y + jm.size.y + 60.0, vp_h), "the panel area is 300x56 at x 4, 60 px above the bottom (y %.0f-%.0f of %.0f)" % [jm.position.y, jm.position.y + jm.size.y, vp_h])
+	check(journal.size.x == 300.0 and journal.size.y <= 56.0 and journal.size.y >= 40.0, "three lines fill it: %s" % str(journal.size))
 	var feed_lines = hud.journal_box.get_children()
 	check(feed_lines[0].text == "Line 3" and feed_lines[-1].text == "Line 5", "the newest three, oldest first")
 	# Wrapped messages count by what's rendered: never more than three lines.
@@ -2463,6 +2475,8 @@ func test_legibility() -> void:
 		"Short one.", "Another fairly long line that will have to wrap onto a second row."]
 	for line in long_lines:
 		root.get_node("Notifier").send(line)
+		await process_frame
+		check(journal.size.y <= 56.0 and jm.size == Vector2(300, 56), "the panel never grows past 56 px (%.0f)" % journal.size.y)
 		check(hud.journal_rendered_lines() <= hud.MAX_JOURNAL_LINES, "at most three rendered lines after '%s' (%d)" % [line.left(20), hud.journal_rendered_lines()])
 	check(hud.journal_box.get_child(hud.journal_box.get_child_count() - 1).text == long_lines[-1], "the newest message always stays")
 	var wrapped := Label.new()
@@ -2479,6 +2493,8 @@ func test_legibility() -> void:
 	var theme_size: int = theme.get_font_size("font_size", "JournalFeed")
 	check(theme_size == 14 and feed_lines[0].theme_type_variation == "JournalFeed" and feed_lines[0].get_theme_font_size("font_size") == theme_size, "14 px from the JournalFeed theme constant, not hardcoded")
 	check(not feed_lines[0].has_theme_font_size_override("font_size"), "so an art pass can change it in the theme")
+	check(feed_lines[0].get_theme_constant("line_spacing") == 0 and feed_lines[0].get_theme_font("font").get_height(14) == 16.0, "a 16 px line pitch, so three rows are 48 px")
+	player.hope_state.process_mode = Node.PROCESS_MODE_INHERIT
 	var note = load("res://resources/lore/house_2_journal.tres") if ResourceLoader.exists("res://resources/lore/house_2_journal.tres") else home.get_node("World/House2/Journal").note
 	var panel = hud.get_node("NotePanel")
 	panel.open(note)
