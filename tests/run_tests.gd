@@ -74,6 +74,7 @@ func _initialize() -> void:
 	await test_handoff()
 	await test_end_screen()
 	await test_zone_b()
+	await test_handoff_round_trip()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -377,6 +378,55 @@ func test_zone_b() -> void:
 	for body in holder.get_bodies():
 		zones.append(body["zone_id"])
 	check(zones == ["zone_a", "zone_b"], "each body remembers its zone")
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
+
+## Spec §8: a v2 save round-trips world vs life across a handoff; the
+## starter kit is for later lives only.
+func test_handoff_round_trip() -> void:
+	section("Handoff save round trip")
+	var sm = root.get_node("SaveManager")
+	var tm = root.get_node("TimeManager")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var DC = load("res://scripts/life/death_cause.gd")
+	var fresh = load("res://scenes/player/player.tscn").instantiate()
+	root.add_child(fresh)
+	await process_frame
+	var fresh_items := 0
+	for slot in fresh.inventory.slots:
+		if slot != null:
+			fresh_items += 1
+	fresh.free()
+	check(fresh_items == 0, "a fresh Sam starts with an empty bag (no starter kit)")
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	var pantry = home.get_node("World/ZoneB/House/KitchenCupboard")
+	pantry.searched = true
+	pantry.contents = []
+	hope.set_hope(20.0)
+	player.global_position = Vector2(300, 590)
+	var clock: float = tm.get_total_hours()
+	check(home.handoff(DC.make("hunger")), "handoff commits")
+	var hope_after: float = hope.hope
+	var id_after: int = life.id
+	# Scramble, then load what the handoff wrote.
+	pantry.searched = false
+	hope.set_hope(90.0)
+	life.id = 99
+	player.global_position = Vector2(300, 590)
+	check(sm.load_game() == sm.LoadResult.OK, "the handoff's save loads")
+	check(pantry.searched, "zone B loot stays looted (world)")
+	check(is_equal_approx(hope.hope, hope_after) and hope_after > 20.0, "hope is the new survivor's, not the dead one's (%.0f)" % hope.hope)
+	check(is_equal_approx(tm.get_total_hours(), clock), "the clock is unchanged across the handoff")
+	check(life.id == id_after and life.home_place_id == "zone_b_home" and place_by_id("zone_b_home").is_home, "the new life and its home come back")
+	check(place_by_id("zone_b_home").contains(player.global_position), "standing in the new home")
+	check(holder.get_remains().size() == 1, "with one body in the world")
+	pantry.searched = false
 	holder.apply_bodies([])
 	life.reset_to_first_life()
 	reset_player()
