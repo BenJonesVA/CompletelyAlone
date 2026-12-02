@@ -77,6 +77,7 @@ func _initialize() -> void:
 	await test_zone_grade()
 	test_zone_b_walls()
 	test_zone_b_floors()
+	await test_zone_b_layout()
 	await test_handoff_round_trip()
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
@@ -397,6 +398,78 @@ func test_zone_b_floors() -> void:
 			and zb.get_node("Connector/Road4").tile_modulate.is_equal_approx(Color(1.22, 1.28, 1.42)), "the connector road steps from zone A's colour to zone B's in five 64 px strips")
 	check(zb.get_node_or_null("Connector/Road") == null, "no single connector road left")
 	check(home.get_node("World/Street/Road").tile_modulate == Color(1, 1, 1, 1), "zone A road untouched")
+
+## Can a survivor-sized box get from `from` to `to` in a straight line?
+func box_passes(from: Vector2, to: Vector2, size := Vector2(24, 24)) -> bool:
+	var space = player.get_world_2d().direct_space_state
+	var box = PhysicsShapeQueryParameters2D.new()
+	var shape = RectangleShape2D.new()
+	shape.size = size
+	box.shape = shape
+	var ex: Array[RID] = [player.get_rid()]
+	for d in home.get_tree().get_nodes_in_group("dog"):
+		ex.append(d.get_rid())
+	for blocker in home.find_children("Blocker", "StaticBody2D", true, false):
+		ex.append(blocker.get_rid())
+	box.exclude = ex
+	box.transform = Transform2D(0.0, from)
+	box.motion = to - from
+	var motion = space.cast_motion(box)
+	return motion.size() == 2 and motion[0] == 1.0
+
+## Zone B P0 layout (style guide "Zone B: somewhere else", step 2).
+func test_zone_b_layout() -> void:
+	section("Zone B layout")
+	await physics_frame
+	var zb = home.get_node("World/ZoneB")
+	var street = zb.get_node("Street")
+	for n in ["NorthSidewalk", "Road", "SouthSidewalk"]:
+		check(street.get_node(n).origin.x == 1360.0 and street.get_node(n).area_size.x == 960.0, "%s runs x 1360-2320" % n)
+	check(street.get_node("Walls/North").position == Vector2(1840, 448) and street.get_node("Walls/North").shape.size == Vector2(992, 16)
+			and street.get_node("Walls/East").position.x == 2328.0, "fenced to the new dead end at x 2328")
+	check(street.get_node("Place").position == Vector2(1840, 584) and street.get_node("Place/CollisionShape2D").shape.size == Vector2(960, 256), "the street Place covers it")
+	check(zb.get_node("House").position == Vector2(1880, 728), "the second house moves east: a 160 px gap")
+	check(street.get_node("Walls/South1").position == Vector2(1796, 720) and street.get_node("Walls/South1").shape.size == Vector2(152, 16)
+			and street.get_node("Walls/South2").position == Vector2(2264, 720) and street.get_node("Walls/South2").shape.size == Vector2(128, 16), "the gap is fenced off from the street")
+	check(box_passes(Vector2(1800, 600), Vector2(1800, 690)), "the sidewalk in front of the gap is open")
+	check(not box_passes(Vector2(1800, 680), Vector2(1800, 800)), "you can't walk into the gap")
+	# Open studio home with the door moved.
+	var hb = zb.get_node("Home")
+	check(hb.get_node_or_null("Walls/PartitionFront") == null and hb.get_node_or_null("Walls/PartitionBack") == null, "the home is one open room")
+	check(hb.get_node("Walls/FrontLeft").position == Vector2(100, -8) and hb.get_node("Walls/FrontLeft").shape.size == Vector2(232, 16)
+			and hb.get_node("Walls/FrontRight").position == Vector2(300, -8) and hb.get_node("Walls/FrontRight").shape.size == Vector2(72, 16), "front walls leave a door gap at x 216-264")
+	check(hb.get_node("FrontDoor").position == Vector2(240, -8), "the door is at x 240")
+	check(hb.get_node("Bed").position == Vector2(60, 226) and hb.get_node("Stove").position == Vector2(292, 120) and hb.get_node("PlantPot").position == Vector2(190, -28), "bed, stove and plant pot moved")
+	check(box_passes(Vector2(1640, 690), Vector2(1640, 790)), "through the new door")
+	check(box_passes(Vector2(1440, 900), Vector2(1700, 900)), "and across the whole room, no partition")
+	check(not box_passes(Vector2(1560, 690), Vector2(1560, 790)), "the old door spot is wall now")
+	# The mirrored house.
+	var hs = zb.get_node("House")
+	var mirrored := {"Walls/PartitionFront": Vector2(136, 52), "Walls/PartitionBack": Vector2(136, 204), "KitchenCupboard": Vector2(280, 30),
+		"Fridge": Vector2(210, 26), "BathroomCabinet": Vector2(24, 26), "Wardrobe": Vector2(30, 226), "BrokenGlass": Vector2(296, 200)}
+	var all_mirrored := true
+	for n in mirrored:
+		all_mirrored = all_mirrored and hs.get_node(n).position == mirrored[n]
+	check(all_mirrored and hs.get_node("FrontDoor").position == Vector2(160, -8), "the house plan is mirrored; its door stays")
+	check(box_passes(Vector2(2040, 690), Vector2(2040, 790)), "and you can get in")
+	# Dead end.
+	var car = street.get_node_or_null("TealCar")
+	check(car is StaticBody2D and car.position == Vector2(2250, 572) and car.get_node("CollisionShape2D").shape.size == Vector2(56, 26), "a teal car at the dead end")
+	var car_sprite = car.get_node_or_null("Sprite2D") if car != null else null
+	if car_sprite == null:
+		for s in home.get_node("VisualLayer").get_children():
+			if s.get("_logical_owner") == car:
+				car_sprite = s
+	check(car_sprite != null and car_sprite.texture.resource_path.ends_with("car_iso.png") and car_sprite.modulate.is_equal_approx(Color(0.40, 1.55, 1.85))
+			and car_sprite.visual_offset == Vector2(0, -7) and car_sprite.flip_h, "car_iso tinted Color(0.40, 1.55, 1.85), offset as the zone A car, along the street")
+	check(box_passes(Vector2(2150, 536), Vector2(2300, 536)) and box_passes(Vector2(2150, 616), Vector2(2300, 616)), "both lanes past it stay open")
+	check(not box_passes(Vector2(2150, 572), Vector2(2300, 572)), "but not through it")
+	# The doorstep.
+	var props := {"Doormat": Vector2(240, -26), "PackedBags": Vector2(284, -30), "WiltedBouquet": Vector2(222, -24), "BackSoonSign": Vector2(206, -20)}
+	for n in props:
+		check(hb.get_node_or_null(n) != null and hb.get_node(n).position == props[n], "%s at the home's door" % n)
+	check(hb.get_node("WiltedBouquet").examine_text != "" and hb.get_node("BackSoonSign").examine_text.contains("BACK SOON"), "the bouquet and the sign can be looked at")
+	check(box_passes(Vector2(1640, 650), Vector2(1640, 700)), "and they leave the door clear")
 
 func test_zone_b() -> void:
 	section("Zone B")
@@ -778,11 +851,11 @@ func test_edge_fog() -> void:
 		"the road to zone B": Vector2(1200, 584),
 		"zone B street": Vector2(1760, 584),
 		"zone B home's bed": home.get_node("World/ZoneB/Home/Bed").global_position,
-		"zone B house": Vector2(1792 + 160, 728 + 128),
+		"zone B house": Vector2(1880 + 160, 728 + 128),
 		"House 2's front door": Vector2(200, 720),
 		"the yard gate": Vector2(160, 448),
 		"Sam's front wall": Vector2(160, 232),
-		"zone B home's door": Vector2(1560, 720),
+		"zone B home's door": Vector2(1640, 720),
 	}
 	for spot in clear_spots:
 		check(fog.alpha_at(clear_spots[spot]) == 0.0, "no mist at %s" % spot)

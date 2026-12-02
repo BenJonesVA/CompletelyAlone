@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/world/place.gd" id="place"]
 [ext_resource type="PackedScene" path="res://scenes/buildings/zone_b_home.tscn" id="home"]
 [ext_resource type="PackedScene" path="res://scenes/buildings/zone_b_house.tscn" id="house"]
+[ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="iso_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/car_iso.png" id="car"]
 
 [sub_resource type="RectangleShape2D" id="Rect_320x16"]
 size = Vector2(320, 16)
@@ -15,20 +17,26 @@ size = Vector2(320, 16)
 [sub_resource type="RectangleShape2D" id="Rect_16x64"]
 size = Vector2(16, 64)
 
-[sub_resource type="RectangleShape2D" id="Rect_832x16"]
-size = Vector2(832, 16)
+[sub_resource type="RectangleShape2D" id="Rect_992x16"]
+size = Vector2(992, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_152x16"]
+size = Vector2(152, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_128x16"]
+size = Vector2(128, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_960x256"]
+size = Vector2(960, 256)
+
+[sub_resource type="RectangleShape2D" id="Rect_56x26"]
+size = Vector2(56, 26)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x288"]
 size = Vector2(16, 288)
 
 [sub_resource type="RectangleShape2D" id="Rect_40x16"]
 size = Vector2(40, 16)
-
-[sub_resource type="RectangleShape2D" id="Rect_48x16"]
-size = Vector2(48, 16)
-
-[sub_resource type="RectangleShape2D" id="Rect_800x256"]
-size = Vector2(800, 256)
 
 [sub_resource type="RectangleShape2D" id="Rect_320x128"]
 size = Vector2(320, 128)
@@ -110,7 +118,7 @@ shape = SubResource("Rect_320x128")
 script = ExtResource("floor")
 tile_texture = ExtResource("sidewalk")
 origin = Vector2(1360, 456)
-area_size = Vector2(800, 64)
+area_size = Vector2(960, 64)
 tile_step = 64.0
 tile_modulate = Color(1.06, 1, 0.88, 1)
 
@@ -118,7 +126,7 @@ tile_modulate = Color(1.06, 1, 0.88, 1)
 script = ExtResource("floor")
 tile_texture = ExtResource("road")
 origin = Vector2(1360, 520)
-area_size = Vector2(800, 128)
+area_size = Vector2(960, 128)
 tile_step = 64.0
 tile_modulate = Color(1.22, 1.28, 1.42, 1)
 
@@ -126,15 +134,15 @@ tile_modulate = Color(1.22, 1.28, 1.42, 1)
 script = ExtResource("floor")
 tile_texture = ExtResource("sidewalk")
 origin = Vector2(1360, 648)
-area_size = Vector2(800, 64)
+area_size = Vector2(960, 64)
 tile_step = 64.0
 tile_modulate = Color(1.06, 1, 0.88, 1)
 
 [node name="Walls" type="StaticBody2D" parent="Street"]
 
 [node name="North" type="CollisionShape2D" parent="Street/Walls"]
-position = Vector2(1760, 448)
-shape = SubResource("Rect_832x16")
+position = Vector2(1840, 448)
+shape = SubResource("Rect_992x16")
 
 [node name="WestNorth" type="CollisionShape2D" parent="Street/Walls"]
 position = Vector2(1352, 488)
@@ -145,7 +153,7 @@ position = Vector2(1352, 680)
 shape = SubResource("Rect_16x64")
 
 [node name="East" type="CollisionShape2D" parent="Street/Walls"]
-position = Vector2(2168, 584)
+position = Vector2(2328, 584)
 shape = SubResource("Rect_16x288")
 
 [node name="South0" type="CollisionShape2D" parent="Street/Walls"]
@@ -153,12 +161,12 @@ position = Vector2(1364, 720)
 shape = SubResource("Rect_40x16")
 
 [node name="South1" type="CollisionShape2D" parent="Street/Walls"]
-position = Vector2(1756, 720)
-shape = SubResource("Rect_40x16")
+position = Vector2(1796, 720)
+shape = SubResource("Rect_152x16")
 
 [node name="South2" type="CollisionShape2D" parent="Street/Walls"]
-position = Vector2(2152, 720)
-shape = SubResource("Rect_48x16")
+position = Vector2(2264, 720)
+shape = SubResource("Rect_128x16")
 
 [node name="FenceArt" type="Node2D" parent="Street"]
 script = ExtResource("walls")
@@ -166,19 +174,32 @@ wall_texture = ExtResource("fence")
 wall_tint = Color(0.8, 1.1, 1.75, 1)
 fades = false
 
+[node name="TealCar" type="StaticBody2D" parent="Street"]
+position = Vector2(2250, 572)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Street/TealCar"]
+shape = SubResource("Rect_56x26")
+
+[node name="Sprite2D" type="Sprite2D" parent="Street/TealCar"]
+modulate = Color(0.4, 1.55, 1.85, 1)
+texture = ExtResource("car")
+flip_h = true
+script = ExtResource("iso_sprite")
+visual_offset = Vector2(0, -7)
+
 [node name="Place" type="Area2D" parent="Street"]
 input_pickable = false
-position = Vector2(1760, 584)
+position = Vector2(1840, 584)
 script = ExtResource("place")
 place_id = "zone_b_street"
 indoors = false
 zone_id = "zone_b"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Street/Place"]
-shape = SubResource("Rect_800x256")
+shape = SubResource("Rect_960x256")
 
 [node name="Home" parent="." instance=ExtResource("home")]
 position = Vector2(1400, 728)
 
 [node name="House" parent="." instance=ExtResource("house")]
-position = Vector2(1792, 728)
+position = Vector2(1880, 728)

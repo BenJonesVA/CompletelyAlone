@@ -38,6 +38,16 @@
 
 [ext_resource type="Script" path="res://scripts/world/place.gd" id="27"]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/doormat_iso.png" id="zb_doormat"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/packed_bags_iso.png" id="zb_bags"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wilted_bouquet_iso.png" id="zb_bouquet"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/back_soon_sign_iso.png" id="zb_sign"]
+
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="zb_examinable"]
+
 [ext_resource type="Script" path="res://scripts/objects/bed.gd" id="zb_bed"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/bed_iso.png" id="zb_bed_tex"]
@@ -56,17 +66,26 @@
 
 [ext_resource type="Resource" path="res://resources/recipes/toasted_sandwich.tres" id="zb_r3"]
 
-[sub_resource type="RectangleShape2D" id="Rect_152x16"]
-size = Vector2(152, 16)
-
 [sub_resource type="RectangleShape2D" id="Rect_352x16"]
 size = Vector2(352, 16)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x288"]
 size = Vector2(16, 288)
 
-[sub_resource type="RectangleShape2D" id="Rect_16x104"]
-size = Vector2(16, 104)
+[sub_resource type="RectangleShape2D" id="Rect_232x16"]
+size = Vector2(232, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_72x16"]
+size = Vector2(72, 16)
+
+[sub_resource type="RectangleShape2D" id="zb_Rect_28x20"]
+size = Vector2(28, 20)
+
+[sub_resource type="RectangleShape2D" id="zb_Rect_16x10"]
+size = Vector2(16, 10)
+
+[sub_resource type="RectangleShape2D" id="zb_Rect_12x8"]
+size = Vector2(12, 8)
 
 [sub_resource type="RectangleShape2D" id="Rect_48x16"]
 size = Vector2(48, 16)
@@ -102,12 +121,12 @@ tile_modulate = Color(0.86, 0.92, 1.04, 1)
 [node name="Walls" type="StaticBody2D" parent="."]
 
 [node name="FrontLeft" type="CollisionShape2D" parent="Walls"]
-position = Vector2(60, -8)
-shape = SubResource("Rect_152x16")
+position = Vector2(100, -8)
+shape = SubResource("Rect_232x16")
 
 [node name="FrontRight" type="CollisionShape2D" parent="Walls"]
-position = Vector2(260, -8)
-shape = SubResource("Rect_152x16")
+position = Vector2(300, -8)
+shape = SubResource("Rect_72x16")
 
 [node name="Back" type="CollisionShape2D" parent="Walls"]
 position = Vector2(160, 264)
@@ -121,14 +140,6 @@ shape = SubResource("Rect_16x288")
 position = Vector2(328, 128)
 shape = SubResource("Rect_16x288")
 
-[node name="PartitionFront" type="CollisionShape2D" parent="Walls"]
-position = Vector2(184, 52)
-shape = SubResource("Rect_16x104")
-
-[node name="PartitionBack" type="CollisionShape2D" parent="Walls"]
-position = Vector2(184, 204)
-shape = SubResource("Rect_16x104")
-
 [node name="WallArt" type="Node2D" parent="."]
 script = ExtResource("3")
 wall_texture = ExtResource("4")
@@ -137,7 +148,7 @@ fades = true
 
 [node name="FrontDoor" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(160, -8)
+position = Vector2(240, -8)
 script = ExtResource("5")
 door_name = "front door"
 closed_texture = ExtResource("6")
@@ -223,7 +234,7 @@ visual_offset = Vector2(0, -19)
 
 [node name="PlantPot" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(110, -28)
+position = Vector2(190, -28)
 script = ExtResource("10")
 container_name = "plant pot"
 loot_table = ExtResource("17")
@@ -253,7 +264,7 @@ shape = SubResource("Rect_320x256")
 
 [node name="Bed" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(232, 232)
+position = Vector2(60, 226)
 script = ExtResource("zb_bed")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Bed"]
@@ -266,7 +277,7 @@ visual_offset = Vector2(0, -10)
 
 [node name="Stove" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(30, 110)
+position = Vector2(292, 120)
 script = ExtResource("zb_stove")
 recipes = Array[ExtResource("zb_recipe")]([ExtResource("zb_r1"), ExtResource("zb_r2"), ExtResource("zb_r3")])
 
@@ -289,3 +300,53 @@ energy_at_night = 0.65
 flicker_amount = 0.05
 flicker_hz = 4.0
 radius = 56.0
+
+[node name="Doormat" type="Node2D" parent="."]
+position = Vector2(240, -26)
+
+[node name="Sprite2D" type="Sprite2D" parent="Doormat"]
+texture = ExtResource("zb_doormat")
+script = ExtResource("9")
+flat = true
+
+[node name="PackedBags" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(284, -30)
+script = ExtResource("zb_examinable")
+examine_text = "Two bags packed and set by the door, ready to carry.\nWhoever packed them meant to come back for them."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PackedBags"]
+shape = SubResource("zb_Rect_28x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="PackedBags"]
+texture = ExtResource("zb_bags")
+script = ExtResource("9")
+visual_offset = Vector2(0, -6)
+
+[node name="WiltedBouquet" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(222, -24)
+script = ExtResource("zb_examinable")
+examine_text = "Flowers in cellophane, left on the step. They went brown a long time ago."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WiltedBouquet"]
+shape = SubResource("zb_Rect_16x10")
+
+[node name="Sprite2D" type="Sprite2D" parent="WiltedBouquet"]
+texture = ExtResource("zb_bouquet")
+script = ExtResource("9")
+visual_offset = Vector2(0, -3)
+
+[node name="BackSoonSign" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(206, -20)
+script = ExtResource("zb_examinable")
+examine_text = "A square of cardboard propped by the door. BACK SOON, in marker."
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BackSoonSign"]
+shape = SubResource("zb_Rect_12x8")
+
+[node name="Sprite2D" type="Sprite2D" parent="BackSoonSign"]
+texture = ExtResource("zb_sign")
+script = ExtResource("9")
+visual_offset = Vector2(0, -6)

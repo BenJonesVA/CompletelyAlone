@@ -81,7 +81,7 @@ func _initialize() -> void:
 
 	# 4. Walk back with real movement input.
 	var door = game.get_node("World/ZoneB/Home/FrontDoor")
-	var route = [Vector2(1560, 760), Vector2(1560, 690), Vector2(1300, 626), Vector2(1000, 626), Vector2(700, 610), body.global_position + Vector2(30, 0)]
+	var route = [Vector2(1640, 760), Vector2(1640, 690), Vector2(1300, 626), Vector2(1000, 626), Vector2(700, 610), body.global_position + Vector2(30, 0)]
 	var walked := true
 	for i in route.size():
 		if i == 1 and door.state != door.State.OPEN:
