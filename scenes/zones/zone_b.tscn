@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/car_iso.png" id="car"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="grass"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="bush"]
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="night_light"]
 
 [sub_resource type="RectangleShape2D" id="Rect_320x16"]
 size = Vector2(320, 16)
@@ -102,6 +103,24 @@ script = ExtResource("walls")
 wall_texture = ExtResource("fence")
 wall_tint = Color(0.9, 1.05, 1.375, 1)
 fades = false
+
+[node name="Beacon" type="Node2D" parent="Connector"]
+position = Vector2(1200, 512)
+
+[node name="Sprite2D" type="Sprite2D" parent="Connector/Beacon"]
+script = ExtResource("iso_sprite")
+visual_offset = Vector2(0, -18)
+
+[node name="Glow" type="PointLight2D" parent="Connector/Beacon/Sprite2D"]
+position = Vector2(0, -18)
+scale = Vector2(1, 0.6)
+color = Color(0.95, 0.64, 0.29, 1)
+energy = 0.0
+shadow_enabled = false
+script = ExtResource("night_light")
+energy_at_night = 0.5
+flicker_amount = 0.04
+radius = 48.0
 
 [node name="Place" type="Area2D" parent="Connector"]
 input_pickable = false

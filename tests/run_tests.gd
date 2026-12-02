@@ -2592,6 +2592,26 @@ func test_night_lights() -> void:
 	check(peak_night > 0.03 and peak_night <= 0.04 + 0.0001, "it flickers by +/-0.04 at full night (%.3f)" % peak_night)
 	check(peak_dusk <= 0.04 * 0.3 + 0.0001 and peak_dusk > 0.0, "scaled by clamp(darkness x 3, 0, 1): +/-%.4f at darkness 0.1" % peak_dusk)
 	check(peak_noon == 0.0 and NL.wobble_at(1.0, 0.34, 0.04) == NL.wobble_at(1.0, 1.0, 0.04), "none by day, full from darkness 1/3")
+	# The connector beacon: a small warm marker across the dark gap to Zone B.
+	var beacon_owner = home.get_node_or_null("World/ZoneB/Connector/Beacon")
+	check(beacon_owner != null and beacon_owner.position == Vector2(1200, 512), "Connector/Beacon stands at (1200, 512)")
+	var beacon = null
+	for node in home.get_node("VisualLayer").get_children():
+		if node is IsoSprite2D and node._logical_owner == beacon_owner:
+			beacon = node.get_node_or_null("Glow")
+	check(beacon != null and beacon.get_script() == load("res://scripts/world/night_light.gd"), "the beacon is a NightLight riding a projected sprite")
+	if beacon != null:
+		check(beacon.color.is_equal_approx(Color(0.95, 0.64, 0.29)) and beacon.energy_at_night == 0.5 and beacon.radius == 48.0 and beacon.flicker_amount == 0.04, "beacon: #F2A24A, energy 0.5 x darkness, radius 48, flicker 0.04")
+		check(not beacon.shadow_enabled and beacon.texture == lantern.texture, "no shadows, the shared gradient")
+		tm.time_of_day = 12.0
+		beacon._update(0.0)
+		check(not beacon.enabled, "the beacon is off by day")
+		tm.time_of_day = 23.0
+		beacon._update(0.0)
+		check(beacon.enabled and absf(beacon.energy - 0.5) <= 0.041, "and at 0.5 +/- 0.04 at night (%.2f)" % beacon.energy)
+		tm.time_of_day = 19.5
+		beacon._update(0.0)
+		check(beacon.energy < 0.5, "dimmer at dusk (%.2f)" % beacon.energy)
 	tm.time_of_day = saved_time
 	lantern._update(0.0)
 	glow._update(0.0)
