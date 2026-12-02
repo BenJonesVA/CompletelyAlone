@@ -12,6 +12,12 @@ extends LootContainer
 ## The covered body (art director, End-screen review P0): 42x23, no blood.
 const FLOOR_TEXTURE := preload("res://assets/sprites/iso/previous_self_floor_iso.png")
 const FLOOR_OFFSET := Vector2(0, -6)
+## What they left with them (End-screen review P1): their bag and the paper
+## their journal was on, set beside the body (logical px from it).
+const BAGS_TEXTURE := preload("res://assets/sprites/iso/packed_bags_iso.png")
+const NOTE_TEXTURE := preload("res://assets/sprites/iso/note_paper_iso.png")
+const BAGS_OFFSET := Vector2(14, 10)
+const NOTE_OFFSET := Vector2(-8, 14)
 const BED_TEXTURE := preload("res://assets/sprites/iso/remains_bed_iso.png")
 const ISO_SPRITE := preload("res://scripts/world/iso_sprite_2d.gd")
 const NIGHT_LIGHT := preload("res://scripts/world/night_light.gd")
@@ -35,6 +41,8 @@ var body_id := 0
 ## Set by RemainsHolder: how many previous selves share this one's Place.
 var place_crowd := 1
 var _sprite: Sprite2D
+## Sprites that IsoSprite2D moves into VisualLayer; freed with the body.
+var _stray_sprites: Array[Node] = []
 
 func _ready() -> void:
 	# Deliberately not LootContainer._ready(): not a saveable (no stable path).
@@ -75,6 +83,40 @@ func setup(clean: Dictionary) -> void:
 	light.set("radius", LIGHT_RADIUS)
 	_sprite.add_child(light)
 	add_child(_sprite)
+	_stray_sprites.append(_sprite)
+	if not clean["on_bed"]:
+		_add_belongings()
+
+## The bag and the journal page beside a body on the floor.
+func _add_belongings() -> void:
+	var bags := Node2D.new()
+	bags.name = "Belongings"
+	bags.position = BAGS_OFFSET
+	var bags_sprite := Sprite2D.new()
+	bags_sprite.name = "Sprite2D"
+	bags_sprite.texture = BAGS_TEXTURE
+	bags_sprite.set_script(ISO_SPRITE)
+	bags_sprite.set("visual_offset", Vector2(0, -6))
+	bags.add_child(bags_sprite)
+	add_child(bags)
+	var page := Node2D.new()
+	page.name = "JournalPage"
+	page.position = NOTE_OFFSET
+	var page_sprite := Sprite2D.new()
+	page_sprite.name = "Sprite2D"
+	page_sprite.texture = NOTE_TEXTURE
+	page_sprite.set_script(ISO_SPRITE)
+	page_sprite.set("flat", true)
+	page.add_child(page_sprite)
+	add_child(page)
+	_stray_sprites.append(bags_sprite)
+
+func _exit_tree() -> void:
+	# IsoSprite2D reparents itself into VisualLayer, so it would outlive us.
+	for sprite in _stray_sprites:
+		if is_instance_valid(sprite) and sprite.get_parent() != null and not is_ancestor_of(sprite):
+			sprite.queue_free()
+	_stray_sprites.clear()
 
 ## The floor body's colour for a survivor tint.
 static func body_modulate(tint: Color) -> Color:

@@ -76,6 +76,7 @@ func _initialize() -> void:
 	await test_zone_b()
 	await test_zone_grade()
 	test_zone_b_walls()
+	await test_belongings()
 	test_zone_b_floors()
 	await test_zone_b_layout()
 	await test_handoff_round_trip()
@@ -369,6 +370,55 @@ func test_zone_b_walls() -> void:
 	s0.modulate.a = 0.2
 	check(is_equal_approx(s0.modulate.g, 0.94), "a faded wall keeps its tint")
 	s0.modulate.a = 1.0
+
+## End-screen P1: the previous self's bag and journal page lie beside them.
+func test_belongings() -> void:
+	section("Belongings at the body")
+	var holder = home.get_node("World/Remains")
+	var visual = home.get_node("VisualLayer")
+	var in_zone_a := Vector2(300, 590)
+	var rec := {"id": 1, "name": "Sam", "zone_id": "zone_a", "place_id": "", "position": [in_zone_a.x, in_zone_a.y], "on_bed": false,
+		"started_at_hours": 31.0, "died_at_hours": 40.0, "cause_id": "thirst", "cause_text": "The thirst won.", "heard_voice": false,
+		"journal": [], "inventory": [], "looted": false}
+	var count_of_tex := func(path: String) -> int:
+		var n := 0
+		for child in visual.get_children():
+			if child is Sprite2D and child.texture != null and child.texture.resource_path.ends_with(path):
+				n += 1
+		return n
+	var before_bags: int = count_of_tex.call("packed_bags_iso.png")
+	var before_body: int = count_of_tex.call("previous_self_floor_iso.png")
+	holder.apply_bodies([rec])
+	await process_frame
+	await process_frame
+	var body = holder.get_remains()[0]
+	var bags = body.get_node_or_null("Belongings")
+	var page = body.get_node_or_null("JournalPage")
+	check(bags != null and bags.position == Vector2(14, 10) and page != null and page.position == Vector2(-8, 14), "a bag at (14, 10) and a journal page at (-8, 14) from the body")
+	var bag_sprite = null
+	for child in visual.get_children():
+		if child is Sprite2D and child.get("_logical_owner") == bags:
+			bag_sprite = child
+	check(bag_sprite != null and bag_sprite.texture.get_size() == Vector2(40, 32) and bag_sprite.global_position.is_equal_approx(IsoProjection.project(in_zone_a + Vector2(14, 10))), "the 40x32 bag stands there, in the world's draw order")
+	var page_sprite = page.get_node("Sprite2D")
+	check(page_sprite.texture.get_size() == Vector2(16, 10) and page_sprite.flat and page_sprite.global_position.is_equal_approx(IsoProjection.project(in_zone_a + Vector2(-8, 14))), "the 16x10 page lies flat there")
+	check(body.find_children("*", "CollisionShape2D", true, false).size() == 1 and not (bags is CollisionObject2D) and not (page is CollisionObject2D), "neither adds a collider: they don't block the way")
+	# A body on a bed has no floor spread.
+	var on_bed := rec.duplicate(true)
+	on_bed["id"] = 2
+	on_bed["on_bed"] = true
+	holder.apply_bodies([on_bed])
+	await process_frame
+	await process_frame
+	check(holder.get_remains()[0].get_node_or_null("Belongings") == null, "a body in a bed keeps just the bed")
+	# Nothing is left in VisualLayer when the bodies go.
+	holder.apply_bodies([rec])
+	await process_frame
+	await process_frame
+	holder.apply_bodies([])
+	await process_frame
+	await process_frame
+	check(count_of_tex.call("packed_bags_iso.png") == before_bags and count_of_tex.call("previous_self_floor_iso.png") == before_body, "removing the body removes its sprites from the world (no leftovers)")
 
 ## Zone B P0: floor recolours and the five-step connector road.
 func test_zone_b_floors() -> void:
