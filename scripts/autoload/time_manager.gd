@@ -51,6 +51,9 @@ func _process(delta: float) -> void:
 		time_changed.emit(time_of_day, day)
 	_emit_mornings_between(before, get_total_hours())
 
+## True while slept is being handled (a death then happened in your sleep).
+var is_asleep := false
+
 ## Unconscious time: sleeping in bed or a collapse.
 func sleep(hours: float) -> void:
 	if hours <= 0.0:
@@ -58,7 +61,9 @@ func sleep(hours: float) -> void:
 	var before := get_total_hours()
 	_advance(hours)
 	_last_emitted_minute = int(time_of_day * 60.0)
+	is_asleep = true
 	slept.emit(hours)
+	is_asleep = false
 	time_changed.emit(time_of_day, day)
 	_emit_mornings_between(before, get_total_hours())
 

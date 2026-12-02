@@ -349,6 +349,30 @@ func _die() -> void:
 	if player != null:
 		player.hope_state.feel("dog_died", tuning.died_hope, 2.0, 96.0)
 
+## A life ended (permadeath spec v1 §2.3): the dog is still the world's,
+## but it never knew the new person. A dead dog stays as it is. A living one
+## heals, forgets (trust, feedings, returned, bedding) and goes idle; if it
+## was the companion it is left waiting at `wait_at` (near the body).
+func reset_for_new_survivor(wait_at: Variant = null) -> void:
+	if dead:
+		return
+	var was_companion := companion
+	health = tuning.health
+	companion = false
+	calm_feedings = 0
+	hanging_back = false
+	returned = false
+	last_fed_day = 0
+	last_bedded_hours = -INF
+	scare_timer = 0.0
+	bite_timer = 0.0
+	_offering = false
+	velocity = Vector2.ZERO
+	if was_companion and wait_at is Vector2:
+		global_position = wait_at
+	state = State.FOLLOW # force _set_state to re-pick a wander target
+	_set_state(_idle_state())
+
 ## Dead for good: no collision, no thinking, the body stays where it fell.
 func _set_dead() -> void:
 	dead = true

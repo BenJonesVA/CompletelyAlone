@@ -48,6 +48,9 @@ const AUTOSAVE_INTERVAL_SECONDS := 60.0
 var save_path := "user://save.json"
 ## Set after a load that must not be overwritten. save_game() refuses while set.
 var autosave_blocked := false
+## Set while a life is ending (end screen, handoff): autosave and the quit
+## save are no-ops so a half-finished death is never written.
+var handoff_in_progress := false
 var last_load_result: LoadResult = LoadResult.NO_SAVE
 ## Life metadata and bodies as last loaded, for when no node owns them.
 var _life_meta: Dictionary = Survivors.first_life()
@@ -99,9 +102,12 @@ func new_game() -> void:
 	get_tree().reload_current_scene()
 
 ## Returns true when the save reached disk.
-func save_game() -> bool:
+## force: the handoff's own commit, written while handoff_in_progress.
+func save_game(force := false) -> bool:
 	if autosave_blocked:
 		push_warning("SaveManager: autosave is blocked after a failed load; not overwriting %s." % save_path)
+		return false
+	if handoff_in_progress and not force:
 		return false
 	var text := JSON.stringify(build_save())
 	if not _write_text(temp_path(), text):

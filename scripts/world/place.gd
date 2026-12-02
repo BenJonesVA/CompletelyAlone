@@ -15,6 +15,10 @@ class_name Place
 ## Where a survivor whose home this is wakes up, from the Place's centre.
 ## Keep it clear of furniture.
 @export var spawn_offset := Vector2.ZERO
+## Which region of the map this is in (permadeath spec v1 §4.2).
+@export var zone_id := "zone_a"
+## A room a new survivor can wake up in (a home for a later life).
+@export var survivor_home := false
 
 func _ready() -> void:
 	monitorable = false

@@ -40,6 +40,20 @@ signal life_ended(cause: Dictionary)
 
 ## Why health reached 0, taken at that moment (before any cleanup).
 var _pending_cause: Dictionary = {}
+## Whether health reached 0 in the middle of TimeManager.sleep (in bed).
+var _pending_asleep := false
+
+## Handoff (permadeath spec v1 §6.4): every later life starts with this.
+const STARTER_KIT := [
+	"res://resources/items/canned_food.tres",
+	"res://resources/items/bottled_water.tres",
+	"res://resources/items/bandage.tres",
+]
+## A living companion waits this far from the body.
+const COMPANION_WAIT_DISTANCE := 80.0
+## Within this of a bed counts as dying in it.
+const ON_BED_DISTANCE := 40.0
+const RADIO_VOICE_ID := "radio_voice"
 
 func _ready() -> void:
 	hud.bind_player(player)
@@ -47,6 +61,14 @@ func _ready() -> void:
 	player.survival_stats.knocked_out.connect(_on_player_knocked_out)
 	_update_lighting()
 	SaveManager.load_game()
+	resolve_zero_health_after_load()
+
+## Never leave a playable survivor at 0 health (spec §7.1): a save from the
+## middle of a death finishes it -- collapse if this life hasn't collapsed
+## yet, otherwise death and the handoff, exactly once.
+func resolve_zero_health_after_load() -> void:
+	if player.survival_stats.health <= 0.0:
+		_on_player_knocked_out()
 
 func _on_time_changed(_time_of_day: float, _day: int) -> void:
 	_update_lighting()
@@ -60,6 +82,7 @@ func _update_lighting() -> void:
 ## (an infection killing you in your sleep), and recovering itself sleeps.
 func _on_player_knocked_out() -> void:
 	_pending_cause = DeathCause.compute(player)
+	_pending_asleep = TimeManager.is_asleep
 	_on_health_zero.call_deferred()
 
 func _on_health_zero() -> void:
@@ -74,14 +97,170 @@ func home_spawn_point() -> Vector2:
 	var home: Node = life_state.get_home_place()
 	return home.spawn_point() if home != null else respawn_position
 
-## Death. The handoff to a new survivor (spec task 6) hangs off life_ended;
-## until it exists the life recovers as from a collapse so the player is
-## never left at 0 health.
+## Death: the body stays, the life ends and someone else wakes up elsewhere.
 func _end_life(cause: Dictionary) -> void:
 	life_ended.emit(cause)
-	if player.survival_stats.health <= 0.0:
-		push_warning("World: death handoff not built yet; recovering instead.")
-		_recover_from_collapse()
+	handoff(cause, _pending_asleep)
+
+## The whole handoff, without presentation (spec §6.1 steps 1-6). Returns
+## true once the new life is committed to disk. If that write fails, autosave
+## stays blocked so a half-finished death is never saved over.
+func handoff(cause: Dictionary, asleep := false) -> bool:
+	SaveManager.handoff_in_progress = true
+	_stop_everything()
+	var remains := record_body(cause, asleep)
+	var body_at: Vector2 = remains.global_position if remains != null else player.global_position
+	var death_place: Node = _place_at(body_at)
+	var death_zone: String = death_place.zone_id if death_place != null else life_state.zone_id
+	_reset_dogs(body_at)
+	var home := pick_new_home(death_zone, death_place)
+	var used: Array = [life_state.survivor_name]
+	for body in SaveManager.get_bodies():
+		used.append(body.get("name", ""))
+	var next := Survivors.next_survivor(used)
+	var holder := get_node_or_null("World/Remains")
+	var next_id: int = maxi(life_state.id, holder.max_id() if holder != null else 0) + 1
+	_reset_life_systems()
+	player.global_position = home.spawn_point() if home != null else respawn_position
+	life_state.apply_life_meta({
+		"id": next_id, "name": next["name"], "tint": Survivors.color_to_save(next["tint"]),
+		"zone_id": home.zone_id if home != null else life_state.zone_id,
+		"home_place_id": home.place_id if home != null else life_state.home_place_id,
+		"started_at_hours": TimeManager.get_total_hours(), "collapses": 0,
+	})
+	if not SaveManager.save_game(true):
+		# Keep the death: no autosave may write over it with a half state.
+		SaveManager.autosave_blocked = true
+		Notifier.send("(The world could not be saved.)")
+		SaveManager.handoff_in_progress = false
+		return false
+	SaveManager.handoff_in_progress = false
+	return true
+
+## Cancels whatever the hands were doing and closes the world's windows.
+func _stop_everything() -> void:
+	if player.procedure_runner.is_active:
+		player.procedure_runner.cancel()
+	if player.action_runner.is_active:
+		player.action_runner.cancel()
+	for group in ["loot_window", "note_panel"]:
+		var window := get_tree().get_first_node_in_group(group)
+		if window != null and window.has_method("close"):
+			window.close()
+	var keepsakes := get_node_or_null("World/Keepsakes")
+	if keepsakes != null:
+		keepsakes.cancel()
+
+## Writes this life's body into the world (spec §5.2) and returns it.
+func record_body(cause: Dictionary, asleep := false) -> Node:
+	var holder := get_node_or_null("World/Remains")
+	if holder == null:
+		return null
+	var at := player.global_position
+	var bed := _nearest_bed(at)
+	var on_bed := bed != null and (asleep or bed.global_position.distance_to(at) <= ON_BED_DISTANCE)
+	if on_bed:
+		at = bed.global_position
+	var place := _place_at(at)
+	var heard_voice: bool = player.discoveries.has_found(RADIO_VOICE_ID)
+	var slots: Array = player.inventory.get_save_data().get("slots", []).filter(func(s): return s is Dictionary)
+	var record := {
+		"id": life_state.id,
+		"name": life_state.survivor_name,
+		"tint": Survivors.color_to_save(life_state.tint),
+		"zone_id": place.zone_id if place != null else life_state.zone_id,
+		"place_id": place.place_id if place != null else "",
+		"position": SaveUtil.vector2_to_save(at),
+		"on_bed": on_bed,
+		"started_at_hours": life_state.started_at_hours,
+		"died_at_hours": TimeManager.get_total_hours(),
+		"cause_id": cause.get("id", "body"),
+		"cause_text": cause.get("text", DeathCause.make("body")["text"]),
+		"heard_voice": heard_voice,
+		"journal": player.journal.snapshot(heard_voice),
+		"inventory": slots,
+		"looted": false,
+	}
+	# Idempotent: a body for this life id is only ever added once.
+	if holder.has_body(record["id"]):
+		for r in holder.get_remains():
+			if r.body_id == record["id"]:
+				return r
+	return holder.add_body(record)
+
+func _nearest_bed(at: Vector2) -> Node2D:
+	var best: Node2D = null
+	for bed in get_tree().get_nodes_in_group("bed"):
+		if best == null or bed.global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = bed
+	if best != null and best.global_position.distance_to(at) > ON_BED_DISTANCE * 2.0:
+		return null
+	return best
+
+func _place_at(at: Vector2) -> Node:
+	for place in get_tree().get_nodes_in_group("place"):
+		if place.contains(at):
+			return place
+	return null
+
+## Dogs (spec §2.3): dead ones stay; living ones forget; the companion waits
+## near the body, on a free spot.
+func _reset_dogs(body_at: Vector2) -> void:
+	for dog in get_tree().get_nodes_in_group("dog"):
+		dog.reset_for_new_survivor(_free_point_near(body_at, COMPANION_WAIT_DISTANCE) if dog.companion else null)
+
+## A point about `distance` from `at` that isn't inside a wall; tries eight
+## directions, then gives up and uses the body's own spot.
+func _free_point_near(at: Vector2, distance: float) -> Vector2:
+	var space := get_world_2d().direct_space_state
+	for i in 8:
+		var candidate := at + Vector2.RIGHT.rotated(TAU * i / 8.0) * distance
+		var query := PhysicsPointQueryParameters2D.new()
+		query.position = candidate
+		query.collide_with_areas = false
+		query.collide_with_bodies = true
+		if space.intersect_point(query, 1).is_empty():
+			return candidate
+	return at
+
+## Where the next survivor wakes (spec §4.3): a survivor home in another
+## zone; failing that, any survivor home other than where the body lies;
+## failing that, any other indoor Place.
+func pick_new_home(death_zone: String, death_place: Node) -> Node:
+	var places := get_tree().get_nodes_in_group("place")
+	places.sort_custom(func(a, b): return a.place_id < b.place_id)
+	for place in places:
+		if place.survivor_home and place.zone_id != death_zone:
+			return place
+	push_warning("World: no survivor home outside %s; waking nearer than the spec wants." % death_zone)
+	for place in places:
+		if place.survivor_home and place != death_place:
+			return place
+	for place in places:
+		if place.indoors and place != death_place:
+			return place
+	return null
+
+## A new person: default body, hope, no skills, no memories, the starter kit.
+func _reset_life_systems() -> void:
+	var stats: SurvivalStats = player.survival_stats
+	stats.hunger = stats.MAX_VALUE
+	stats.thirst = stats.MAX_VALUE
+	stats.fatigue = stats.MAX_VALUE
+	stats.health = stats.MAX_VALUE
+	for stat in ["hunger", "thirst", "fatigue", "health"]:
+		stats._emit_stat(stat, stats.MAX_VALUE, true)
+	player.injury_state.clear_all()
+	player.illness_state.clear_all()
+	player.hope_state.clear_all()
+	player.skills.levels.clear()
+	player.discoveries.found.clear()
+	player.discoveries.notes.clear()
+	player.journal.clear_all()
+	var kit: Array = []
+	for path in STARTER_KIT:
+		kit.append({"path": path, "count": 1})
+	player.inventory.apply_save_data({"slots": kit})
 
 func _recover_from_collapse() -> void:
 	var stats: SurvivalStats = player.survival_stats

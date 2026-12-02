@@ -253,6 +253,7 @@ script = ExtResource("27")
 place_id = "home"
 purpose = 0.0
 is_home = true
+survivor_home = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Home"]
 shape = SubResource("Rect_320x224")

@@ -69,6 +69,7 @@ func _initialize() -> void:
 
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
+	await test_handoff()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -244,7 +245,10 @@ func test_collapse_vs_death() -> void:
 	stats.drain_health(500.0)
 	await process_frame
 	check(ended.size() == 1 and ended[0]["id"] == "bleeding" and ended[0]["text"] == "The bleeding didn't stop.", "the second is death, cause recorded (%s)" % str(ended))
-	check(stats.health > 0.0, "(until the handoff exists, nobody is left at 0 health)")
+	check(stats.health == 100.0 and life.id == 2 and life.survivor_name != "Sam", "and someone else carries on")
+	home.get_node("World/Remains").apply_bodies([])
+	life.reset_to_first_life()
+	clear_test_saves()
 	# The count is per life and saved with it.
 	var sm = root.get_node("SaveManager")
 	clear_test_saves()
@@ -285,6 +289,132 @@ func test_collapse_vs_death() -> void:
 	check(DC.compute(player)["id"] == "dog" and DC.compute(player)["text"] == "The dog was faster.", "just bitten (not bleeding): the dog")
 	player.remove_meta(DC.BITTEN_AT_META)
 	check(DC.compute(player)["id"] == "body", "otherwise the body had nothing left")
+	reset_player()
+
+func test_handoff() -> void:
+	section("Death and handoff")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var tm = root.get_node("TimeManager")
+	var voice: String = load("res://scripts/objects/radio.gd").VOICE_MESSAGE
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	# Sam, mid-life, out on the street with things in the bag.
+	var street := Vector2(300, 590)
+	player.global_position = street
+	inv.add_item(item("bandage"), 2)
+	inv.add_item(item("apple"), 1)
+	discoveries.record("radio_voice")
+	discoveries.record("house1_note")
+	player.journal.clear_all()
+	root.get_node("Notifier").send(voice)
+	player.skills.levels["first_aid"] = 3.0
+	hope.set_hope(30.0)
+	dog.calm_feedings = dog.feedings_needed()
+	dog.companion = true
+	dog.returned = true
+	dog.last_fed_day = 4
+	dog.state = dog.State.FOLLOW
+	dog.health = 5.0
+	dog.global_position = street + Vector2(20, 0)
+	var stray_b = home.get_node("World/StrayDogB")
+	stray_b._set_dead()
+	var stray_b_at = stray_b.global_position
+	var clock = tm.get_total_hours()
+	life.collapses = 1
+	var bag_before = inv.get_save_data()["slots"].filter(func(x): return x is Dictionary)
+	check(home.handoff(load("res://scripts/life/death_cause.gd").make("thirst")), "the handoff commits")
+	# The body.
+	var bodies = holder.get_remains()
+	check(bodies.size() == 1 and bodies[0].survivor_name == "Sam" and bodies[0].global_position.distance_to(street) < 0.01, "Sam's body stays where they fell")
+	var rec = bodies[0].current_record()
+	check(rec["cause_id"] == "thirst" and rec["cause_text"] == "The thirst won." and rec["heard_voice"] and not rec["on_bed"], "with the cause, and that they heard the voice")
+	check(rec["inventory"].size() == bag_before.size() and rec["inventory"][0]["path"] == bag_before[0]["path"], "the bag is on the body")
+	check(bodies[0].build_note().body.contains(voice), "the remains note mentions the voice")
+	check(rec["zone_id"] == "zone_a" and rec["id"] == 1, "zone and id recorded")
+	# The new life.
+	check(life.id == 2 and life.survivor_name == Survivors.LATER_NAMES[0] and life.collapses == 0, "a new survivor, life 2, no collapses")
+	check(is_equal_approx(life.started_at_hours, clock) and is_equal_approx(tm.get_total_hours(), clock), "the clock didn't move")
+	check(player.global_position == life.get_home_place().spawn_point(), "waking at the new home")
+	check(player.sprite.modulate.is_equal_approx(Survivors.LATER_TINTS[0]), "tinted")
+	check(stats.health == 100.0 and stats.hunger == 100.0 and stats.thirst == 100.0 and stats.fatigue == 100.0, "a fresh body")
+	check(is_equal_approx(hope.hope, hope.START_HOPE) and hope.effects.is_empty(), "default hope")
+	check(player.skills.levels.is_empty() and discoveries.found.is_empty() and player.journal.entries.is_empty(), "no skills, discoveries or journal carried over")
+	var kit = inv.slots.filter(func(x): return x != null).map(func(x): return x["item"].resource_path)
+	check(kit.size() == 3 and kit.has("res://resources/items/canned_food.tres") and kit.has("res://resources/items/bottled_water.tres")
+			and kit.has("res://resources/items/bandage.tres"), "the starter kit, nothing else")
+	# Dogs.
+	check(not dog.companion and dog.calm_feedings == 0 and not dog.returned and dog.last_fed_day == 0 and not dog.dead, "the companion forgets you, still alive")
+	check(dog.health == dog.tuning.health and dog.state != dog.State.FOLLOW, "healed and idle")
+	check(absf(dog.global_position.distance_to(street) - home.COMPANION_WAIT_DISTANCE) < 1.0, "and waits near the body")
+	check(stray_b.dead and stray_b.global_position == stray_b_at, "a dead dog stays where it fell")
+	# Saved.
+	check(not sm.handoff_in_progress and FileAccess.file_exists(TEST_SAVE), "the save is written and autosave is back")
+	var data = read_test_save()
+	check(data["world"]["bodies"].size() == 1 and data["life"]["id"] == 2 and data["life"]["collapses"] == 0, "body and new life are on disk")
+	check(not data["world"]["nodes"][sm._key_for(dog)]["companion"], "the dog's reset is on disk")
+	# A second death: second body; names continue.
+	life.collapses = 1
+	player.global_position = street + Vector2(4, 0)
+	home.handoff(load("res://scripts/life/death_cause.gd").make("hunger"))
+	check(holder.get_remains().size() == 2 and life.survivor_name == Survivors.LATER_NAMES[1] and life.id == 3, "a second death: two bodies, the next name")
+	check(holder.get_remains()[1].global_position.distance_to(holder.get_remains()[0].global_position) >= holder.OVERLAP_DISTANCE, "bodies don't overlap")
+	# Collapse recovery for the new life goes to the new home.
+	reset_player()
+	var expected = life.get_home_place().spawn_point()
+	player.global_position = street
+	stats.drain_health(500.0)
+	await process_frame
+	check(life.collapses == 1 and player.global_position == expected, "the new life's first collapse wakes at its own home")
+	# Saving during the handoff is a no-op; a failed handoff write keeps autosave blocked.
+	sm.handoff_in_progress = true
+	check(not sm.save_game(), "autosave does nothing during a handoff")
+	sm.handoff_in_progress = false
+	var real_path = sm.save_path
+	sm.save_path = "user://no_such_dir/save.json"
+	life.collapses = 1
+	check(not home.handoff(load("res://scripts/life/death_cause.gd").make("body")) and sm.autosave_blocked, "a failed handoff write blocks autosave")
+	sm.save_path = real_path
+	sm.autosave_blocked = false
+	# Death in bed during sleep: on the bed, no 8-hour recovery jump.
+	reset_player()
+	var bed = home.get_node("World/PlayerHouse/Bed")
+	player.global_position = bed.global_position + Vector2(20, 0)
+	var before_sleep = tm.get_total_hours()
+	life.collapses = 1
+	home.handoff(load("res://scripts/life/death_cause.gd").make("infection"), true)
+	var last = holder.get_remains()[-1]
+	check(last.current_record()["on_bed"] and last.global_position.distance_to(bed.global_position) < holder.OVERLAP_DISTANCE * 4, "dying asleep leaves the body on the bed")
+	check(is_equal_approx(tm.get_total_hours(), before_sleep), "and no recovery hours pass")
+	# A save loaded at 0 health finishes the death exactly once.
+	reset_player()
+	var count_before = holder.get_remains().size()
+	var id_before = life.id
+	life.collapses = 1
+	stats.health = 0.0
+	home.resolve_zero_health_after_load()
+	await process_frame
+	check(holder.get_remains().size() == count_before + 1 and life.id == id_before + 1 and stats.health == 100.0, "loading at 0 health after a collapse completes one death")
+	reset_player()
+	stats.health = 0.0
+	home.resolve_zero_health_after_load()
+	await process_frame
+	check(holder.get_remains().size() == count_before + 1 and life.collapses == 1 and stats.health == 100.0, "and before any collapse, it's the collapse")
+	# Cleanup.
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	stray_b.dead = false
+	stray_b.health = stray_b.tuning.health
+	var shape = stray_b.get_node_or_null("CollisionShape2D")
+	if shape != null:
+		shape.set_deferred("disabled", false)
+	if is_instance_valid(stray_b._sprite):
+		stray_b._sprite.flip_v = false
+		stray_b._sprite.modulate = Color(1, 1, 1)
+	clear_test_saves()
 	reset_player()
 
 func test_food_still_instant() -> void:
