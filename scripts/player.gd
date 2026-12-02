@@ -22,6 +22,8 @@ const INPUT_ROTATION := -PI / 4.0
 @onready var hope_state: HopeState = $HopeState
 @onready var skills: Skills = $Skills
 @onready var discoveries: Discoveries = $Discoveries
+## The art (an IsoSprite2D: it leaves for the VisualLayer, so keep a ref).
+@onready var sprite: Sprite2D = $Sprite2D
 
 func _ready() -> void:
 	add_to_group("player")

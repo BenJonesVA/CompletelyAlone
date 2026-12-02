@@ -103,6 +103,7 @@ func _initialize() -> void:
 	test_save_robustness()
 	test_dog_save()
 	test_save_v2()
+	test_life_meta()
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
@@ -951,12 +952,53 @@ func test_save_v2() -> void:
 	sm.autosave_blocked = false
 	sm._life_meta = Survivors.first_life()
 	sm._bodies = []
+	home.get_node("LifeState").reset_to_first_life()
 	tm.day = saved_time[0]
 	tm.time_of_day = saved_time[1]
 	reset_player()
 	stray_b.dead = false
 	stray_b.health = stray_b.tuning.health
 	stats._last_emitted = saved_emitted
+
+func test_life_meta() -> void:
+	section("Life metadata")
+	reset_player()
+	var life = home.get_node("LifeState")
+	var tm = root.get_node("TimeManager")
+	check(life.is_in_group("life_state") and life.survivor_name == "Sam" and life.id == 1 and life.collapses == 0, "a new world starts with Sam, life 1")
+	check(player.sprite.modulate == Color(1, 1, 1), "Sam's coat is as drawn")
+	var home_place = life.get_home_place()
+	check(home_place != null and home_place.place_id == "home" and home_place.is_home and home_place.is_in_group("home_place"), "Sam's home is the first house")
+	# Names: first unused placeholder, never Sam, cycling with a new tint.
+	var first = Survivors.next_survivor(["Sam"])
+	check(first["name"] == Survivors.LATER_NAMES[0] and first["tint"] == Survivors.LATER_TINTS[0], "the next survivor takes the first later name")
+	check(Survivors.next_survivor(["Sam", Survivors.LATER_NAMES[0]])["name"] == Survivors.LATER_NAMES[1], "used names are skipped")
+	var all_used: Array = ["Sam"] + Survivors.LATER_NAMES
+	var again = Survivors.next_survivor(all_used)
+	check(again["name"] == Survivors.LATER_NAMES[0] and again["tint"] != Survivors.LATER_TINTS[0], "after the list, names repeat with a different tint")
+	var never_sam := true
+	for n in 20:
+		var used: Array = ["Sam"]
+		for k in n:
+			used.append(Survivors.LATER_NAMES[k % Survivors.LATER_NAMES.size()])
+		if Survivors.next_survivor(used)["name"] == "Sam":
+			never_sam = false
+	check(never_sam, "no later survivor is ever called Sam")
+	for t in Survivors.LATER_TINTS:
+		if minf(t.r, minf(t.g, t.b)) < 0.8399 or maxf(t.r, maxf(t.g, t.b)) > 1.1201:
+			check(false, "tint %s within the guide's 0.84-1.12" % str(t))
+	# Applying another life: tint and home move with it.
+	life.apply_life_meta({"id": 2, "name": "Ines", "tint": [1.05, 0.92, 0.88], "zone_id": "zone_a", "home_place_id": "house_1",
+			"started_at_hours": tm.get_total_hours() - 5.0, "collapses": 1})
+	check(player.sprite.modulate.is_equal_approx(Color(1.05, 0.92, 0.88)), "the new survivor's coat is tinted")
+	check(not home_place.is_home and not home_place.is_in_group("home_place"), "the first house is no longer home")
+	var h1 = life.get_home_place()
+	check(h1 != null and h1.place_id == "house_1" and h1.is_home and h1.is_in_group("home_place"), "the new survivor's house is")
+	check(absf(life.get_survived_hours() - 5.0) < 0.01, "survived hours count from the life's start")
+	var sm = root.get_node("SaveManager")
+	check(sm.get_life_meta()["name"] == "Ines" and sm.get_life_meta()["collapses"] == 1, "SaveManager saves the LifeState's metadata")
+	life.reset_to_first_life()
+	check(home_place.is_home and not h1.is_home and player.sprite.modulate == Color(1, 1, 1), "back to Sam")
 
 func test_dog_save() -> void:
 	section("Dogs: save")

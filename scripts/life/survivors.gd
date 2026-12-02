@@ -13,9 +13,13 @@ const FIRST_TINT := Color(1, 1, 1)
 
 ## PLACEHOLDER names (permadeath spec v1 §6.3), in order.
 const LATER_NAMES := ["Ines", "Rowan", "Mei", "Tomas", "Leigh", "Omar", "Claire", "Jules"]
-## Slight living coat modulates, one per later name (same order).
+## Slight living coat modulates, one per later name (same order). Every
+## channel stays in TINT_MIN..TINT_MAX (style guide: outside it the figure
+## stops reading as the same person); the spec's Tomas blue 0.82 is 0.84.
+const TINT_MIN := 0.84
+const TINT_MAX := 1.12
 const LATER_TINTS := [
-	Color(1.05, 0.92, 0.88), Color(0.90, 0.98, 0.92), Color(0.95, 0.93, 1.05), Color(1.05, 0.96, 0.82),
+	Color(1.05, 0.92, 0.88), Color(0.90, 0.98, 0.92), Color(0.95, 0.93, 1.05), Color(1.05, 0.96, 0.84),
 	Color(0.92, 0.94, 1.02), Color(1.02, 0.94, 0.86), Color(0.96, 0.98, 1.04), Color(0.98, 0.90, 0.94),
 ]
 
@@ -46,7 +50,8 @@ static func next_survivor(used_names: Array) -> Dictionary:
 	var i := count % LATER_NAMES.size()
 	var cycle := count / LATER_NAMES.size()
 	var tint: Color = LATER_TINTS[i]
-	tint = Color(tint.r * (1.0 - 0.03 * cycle), tint.g, tint.b * (1.0 + 0.03 * cycle))
+	tint = Color(clampf(tint.r * (1.0 - 0.03 * cycle), TINT_MIN, TINT_MAX), tint.g,
+			clampf(tint.b * (1.0 + 0.03 * cycle), TINT_MIN, TINT_MAX))
 	return {"name": LATER_NAMES[i], "tint": tint}
 
 static func color_to_save(c: Color) -> Array:

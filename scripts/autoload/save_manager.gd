@@ -91,6 +91,9 @@ func new_game() -> void:
 	autosave_blocked = false
 	_life_meta = Survivors.first_life()
 	_bodies = []
+	var life := get_tree().get_first_node_in_group("life_state")
+	if life != null:
+		life.reset_to_first_life()
 	TimeManager.reset()
 	print("[DEBUG] New game: save cleared, reloading scene.")
 	get_tree().reload_current_scene()

@@ -15,10 +15,20 @@ class_name Place
 
 func _ready() -> void:
 	monitorable = false
+	add_to_group("place")
 	if is_home:
 		add_to_group("home_place")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+
+## Home belongs to the current life (LifeState), not to the house: a later
+## survivor's house becomes home and the first one stops being it.
+func set_home(value: bool) -> void:
+	is_home = value
+	if value:
+		add_to_group("home_place")
+	elif is_in_group("home_place"):
+		remove_from_group("home_place")
 
 ## True if a logical (global) point lies inside this place's shape.
 func contains(point: Vector2) -> bool:

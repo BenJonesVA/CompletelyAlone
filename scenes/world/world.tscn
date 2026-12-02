@@ -1,6 +1,7 @@
 [gd_scene load_steps=49 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/life/life_state.gd" id="life_state"]
 [ext_resource type="Script" path="res://scripts/world/iso_follow_camera.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/sidewalk_tile_iso.png" id="4"]
@@ -85,6 +86,9 @@ size = Vector2(16, 16)
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
+
+[node name="LifeState" type="Node" parent="."]
+script = ExtResource("life_state")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(1, 1, 1, 1)
