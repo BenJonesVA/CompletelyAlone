@@ -111,7 +111,7 @@ wall_tint = Color(0.9, 1.05, 1.375, 1)
 fades = false
 
 [node name="Beacon" type="Node2D" parent="Connector"]
-position = Vector2(1200, 512)
+position = Vector2(1200, 536)
 
 [node name="Sprite2D" type="Sprite2D" parent="Connector/Beacon"]
 script = ExtResource("iso_sprite")

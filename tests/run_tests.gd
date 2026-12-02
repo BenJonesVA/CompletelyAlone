@@ -2643,7 +2643,7 @@ func test_night_lights() -> void:
 	check(peak_noon == 0.0 and NL.wobble_at(1.0, 0.34, 0.04) == NL.wobble_at(1.0, 1.0, 0.04), "none by day, full from darkness 1/3")
 	# The connector beacon: a small warm marker across the dark gap to Zone B.
 	var beacon_owner = home.get_node_or_null("World/ZoneB/Connector/Beacon")
-	check(beacon_owner != null and beacon_owner.position == Vector2(1200, 512), "Connector/Beacon stands at (1200, 512)")
+	check(beacon_owner != null and beacon_owner.position == Vector2(1200, 536), "Connector/Beacon stands 24 px inside the north fence (1200, 536)")
 	var beacon = null
 	for node in home.get_node("VisualLayer").get_children():
 		if node is IsoSprite2D and node._logical_owner == beacon_owner:
