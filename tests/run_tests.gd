@@ -78,6 +78,7 @@ func _initialize() -> void:
 	test_zone_b_walls()
 	await test_belongings()
 	test_zone_b_floors()
+	test_zone_b_fridge()
 	await test_zone_b_layout()
 	await test_handoff_round_trip()
 	await test_dog_waits()
@@ -448,6 +449,33 @@ func test_zone_b_floors() -> void:
 			and zb.get_node("Connector/Road4").tile_modulate.is_equal_approx(Color(1.22, 1.28, 1.42)), "the connector road steps from zone A's colour to zone B's in five 64 px strips")
 	check(zb.get_node_or_null("Connector/Road") == null, "no single connector road left")
 	check(home.get_node("World/Street/Road").tile_modulate == Color(1, 1, 1, 1), "zone A road untouched")
+
+## Zone B P1: an evacuation fridge on the south sidewalk.
+func test_zone_b_fridge() -> void:
+	section("Zone B sidewalk fridge")
+	var fridge = home.get_node_or_null("World/ZoneB/Street/SidewalkFridge")
+	check(fridge != null and fridge.get_script() == load("res://scripts/objects/loot_container.gd"), "a LootContainer on the street")
+	if fridge == null:
+		return
+	check(fridge.container_name == "fridge" and fridge.loot_table != null and fridge.loot_table.resource_path.ends_with("loot/fridge.tres"), "it's a fridge with the fridge loot table")
+	var sidewalk = Rect2(1360, 648, 960, 64)
+	check(sidewalk.has_point(fridge.position), "it stands on the south sidewalk %s" % str(fridge.position))
+	check(fridge.position.distance_to(Vector2(1640, 720)) > 64.0 and fridge.position.distance_to(Vector2(1360, 680)) > 64.0, "clear of the home's door and the road in")
+	var sprite = null
+	for node in home.get_node("VisualLayer").get_children():
+		if node is IsoSprite2D and node._logical_owner == fridge:
+			sprite = node
+	check(sprite != null and sprite.texture.resource_path.ends_with("fridge_iso.png") and sprite.visual_offset == Vector2(0, -17), "drawn with fridge_iso, offset like the house fridges")
+	check(fridge.is_in_group("saveable") and not fridge.searched, "saved with the rest, unsearched")
+	var keys := {}
+	for node in home.get_tree().get_nodes_in_group("saveable"):
+		keys[root.get_node("SaveManager")._key_for(node)] = true
+	check(keys.has("World/ZoneB/Street/SidewalkFridge") and keys.has("World/PlayerHouse/Fridge"), "its save key is its own")
+	check(box_passes(Vector2(1640, 690), Vector2(1700, 690)), "the sidewalk is still passable past the door")
+	fridge._on_search_done(player)
+	check(fridge.searched, "searching rolls it once")
+	fridge.searched = false
+	fridge.contents = []
 
 ## Can a survivor-sized box get from `from` to `to` in a straight line?
 func box_passes(from: Vector2, to: Vector2, size := Vector2(24, 24)) -> bool:

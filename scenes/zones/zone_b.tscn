@@ -13,6 +13,12 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="grass"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="bush"]
 [ext_resource type="Script" path="res://scripts/world/night_light.gd" id="night_light"]
+[ext_resource type="Script" path="res://scripts/objects/loot_container.gd" id="loot"]
+[ext_resource type="Resource" path="res://resources/loot/fridge.tres" id="fridge_loot"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="fridge_tex"]
+
+[sub_resource type="RectangleShape2D" id="Rect_32x32"]
+size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="Rect_320x16"]
 size = Vector2(320, 16)
@@ -207,6 +213,22 @@ texture = ExtResource("car")
 flip_h = true
 script = ExtResource("iso_sprite")
 visual_offset = Vector2(0, -7)
+
+[node name="SidewalkFridge" type="Area2D" parent="Street"]
+input_pickable = false
+position = Vector2(1560, 686)
+script = ExtResource("loot")
+container_name = "fridge"
+loot_table = ExtResource("fridge_loot")
+search_seconds = 3.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Street/SidewalkFridge"]
+shape = SubResource("Rect_32x32")
+
+[node name="Sprite2D" type="Sprite2D" parent="Street/SidewalkFridge"]
+texture = ExtResource("fridge_tex")
+script = ExtResource("iso_sprite")
+visual_offset = Vector2(0, -17)
 
 [node name="Place" type="Area2D" parent="Street"]
 input_pickable = false
