@@ -2360,7 +2360,7 @@ func test_previous_selves() -> void:
 	check(added != null and holder.get_remains().size() == 2, "a second body is added, the first kept")
 	check(added.global_position.distance_to(holder.get_remains()[0].global_position) >= holder.OVERLAP_DISTANCE, "offset so they don't overlap")
 	check(home.get_node("World/House1/Place").contains(added.global_position), "still in the same house")
-	check(added._sprite.texture == added.BED_TEXTURE, "a death in bed lies on the bed")
+	check(added._sprite.texture == added.FLOOR_TEXTURE and added._sprite.visual_offset == added.BED_OFFSET and added._sprite.modulate.is_equal_approx(added.body_modulate(Survivors.color_from_save(second.get("tint"), Survivors.FIRST_TINT))), "a death in bed: the same covered body, coat-tinted, lifted onto the bed")
 	check(holder.add_body(second) == null and holder.get_remains().size() == 2, "an id already in the world is never added twice")
 	check(holder.max_id() == 2, "ids are tracked")
 	# A crowded room gets the shared line.

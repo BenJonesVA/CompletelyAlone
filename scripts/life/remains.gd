@@ -18,14 +18,15 @@ const BAGS_TEXTURE := preload("res://assets/sprites/iso/packed_bags_iso.png")
 const NOTE_TEXTURE := preload("res://assets/sprites/iso/note_paper_iso.png")
 const BAGS_OFFSET := Vector2(14, 10)
 const NOTE_OFFSET := Vector2(-8, 14)
-const BED_TEXTURE := preload("res://assets/sprites/iso/remains_bed_iso.png")
+## A death in bed (PM, after the End-screen review): the same covered body,
+## lifted onto the mattress. It's added after the bed, so at the bed's own y
+## it draws on top of it.
+const BED_OFFSET := Vector2(0, -16)
 const ISO_SPRITE := preload("res://scripts/world/iso_sprite_2d.gd")
 const NIGHT_LIGHT := preload("res://scripts/world/night_light.gd")
 ## The covered body keeps the survivor's own coat tint, a little cooler:
 ## modulate = tint * BODY_SHADE (style guide End-screen review).
 const BODY_SHADE := Color(0.85, 0.85, 0.90)
-## The bed variant has no coat to tint; it stays cold and shared.
-const BED_TINT := Color("C7D0E0")
 const LORE_PREFIX := "previous_self_"
 ## This many previous selves in one Place earns the shared line.
 const CROWDED_PLACE := 8
@@ -65,14 +66,9 @@ func setup(clean: Dictionary) -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite2D"
 	_sprite.set_script(ISO_SPRITE)
-	if clean["on_bed"]:
-		_sprite.texture = BED_TEXTURE
-		_sprite.set("visual_offset", Vector2(0, -8))
-		_sprite.modulate = BED_TINT
-	else:
-		_sprite.texture = FLOOR_TEXTURE
-		_sprite.set("visual_offset", FLOOR_OFFSET)
-		_sprite.modulate = body_modulate(Survivors.color_from_save(clean.get("tint"), Survivors.FIRST_TINT))
+	_sprite.texture = FLOOR_TEXTURE
+	_sprite.set("visual_offset", BED_OFFSET if clean["on_bed"] else FLOOR_OFFSET)
+	_sprite.modulate = body_modulate(Survivors.color_from_save(clean.get("tint"), Survivors.FIRST_TINT))
 	var light := PointLight2D.new()
 	light.name = "ColdLight"
 	light.set_script(NIGHT_LIGHT)
