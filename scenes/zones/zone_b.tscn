@@ -116,6 +116,7 @@ position = Vector2(1200, 536)
 
 [node name="Sprite2D" type="Sprite2D" parent="Connector/Beacon"]
 texture = ExtResource("lamp_post")
+z_index = 51
 script = ExtResource("iso_sprite")
 visual_offset = Vector2(0, -18)
 
