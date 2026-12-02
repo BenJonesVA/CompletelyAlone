@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/sidewalk_tile_iso.png" id="2"]
 
 [ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="3"]
 
@@ -77,6 +77,7 @@ tile_texture = ExtResource("2")
 origin = Vector2(0, 0)
 area_size = Vector2(320, 256)
 tile_step = 64.0
+tile_modulate = Color(0.98, 1, 1.04, 1)
 
 [node name="Walls" type="StaticBody2D" parent="."]
 

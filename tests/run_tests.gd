@@ -430,6 +430,7 @@ func test_zone_b_floors() -> void:
 		"Street/NorthSidewalk": Color(1.06, 1.00, 0.88),
 		"Street/SouthSidewalk": Color(1.06, 1.00, 0.88),
 		"Home/Floor": Color(0.86, 0.92, 1.04),
+		"House/Floor": Color(0.98, 1.00, 1.04),
 	}
 	for path in cases:
 		var floor = zb.get_node(path)
@@ -447,6 +448,7 @@ func test_zone_b_floors() -> void:
 			last = road.tile_modulate.b
 	check(ok_steps and zb.get_node("Connector/Road0").tile_modulate == Color(1, 1, 1, 1)
 			and zb.get_node("Connector/Road4").tile_modulate.is_equal_approx(Color(1.22, 1.28, 1.42)), "the connector road steps from zone A's colour to zone B's in five 64 px strips")
+	check(zb.get_node("House/Floor").tile_texture.resource_path.ends_with("sidewalk_tile_iso.png") and zb.get_node("Home/Floor").tile_texture.resource_path.ends_with("floor_tile_iso.png"), "the second house's floor is sidewalk_tile_iso; the home keeps its wood")
 	check(zb.get_node_or_null("Connector/Road") == null, "no single connector road left")
 	check(home.get_node("World/Street/Road").tile_modulate == Color(1, 1, 1, 1), "zone A road untouched")
 
