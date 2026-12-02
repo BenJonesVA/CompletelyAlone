@@ -107,6 +107,7 @@ func _initialize() -> void:
 	test_life_meta()
 	test_life_journal()
 	test_sams_note()
+	test_previous_selves()
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
@@ -997,7 +998,7 @@ func test_save_v2() -> void:
 		check(sm.load_game() == R.FAILED and sm.autosave_blocked, "unusable v2 shape is refused: %s" % bad)
 	clear_test_saves()
 	sm.autosave_blocked = false
-	var odd := {"version": 2, "world": {"time": "noon", "nodes": {sm._key_for(fridge): "x"}, "bodies": [5, {"id": 3}]},
+	var odd := {"version": 2, "world": {"time": "noon", "nodes": {sm._key_for(fridge): "x"}, "bodies": [5, {"id": 3, "position": [100.0, 600.0]}]},
 			"life": {"id": "two", "name": 7, "tint": "blue", "collapses": -4, "started_at_hours": "x",
 				"nodes": {sm._key_for(stats): {"hunger": 12.0}}}}
 	write_test_save(JSON.stringify(odd))
@@ -1022,6 +1023,7 @@ func test_save_v2() -> void:
 	sm._life_meta = Survivors.first_life()
 	sm._bodies = []
 	home.get_node("LifeState").reset_to_first_life()
+	home.get_node("World/Remains").apply_bodies([])
 	tm.day = saved_time[0]
 	tm.time_of_day = saved_time[1]
 	reset_player()
@@ -1116,6 +1118,77 @@ func test_sams_note() -> void:
 	var h1_note = home.get_node("World/House1/FridgeNote")
 	check(not h1_note.note.body.contains("Sam"), "House 1's note is someone else's")
 	check(hope.GRIEF.has("home_fridge_note"), "reading it weighs on you")
+
+func test_previous_selves() -> void:
+	section("Previous selves")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	var holder = home.get_node("World/Remains")
+	var voice: String = load("res://scripts/objects/radio.gd").VOICE_MESSAGE
+	var bandage_path = item("bandage").resource_path
+	var in_house1: Vector2 = home.get_node("World/House1/Place").global_position + Vector2(-40, 20)
+	var sam := {"id": 1, "name": "Sam", "zone_id": "zone_a", "place_id": "house_1", "position": [in_house1.x, in_house1.y],
+		"on_bed": false, "started_at_hours": 31.0, "died_at_hours": 31.0 + 3 * 24 + 7.5, "cause_id": "infection",
+		"cause_text": "Fever. The wound was never clean.", "heard_voice": true,
+		"journal": [{"hours": 100.0, "text": voice}, {"hours": 110.0, "text": "Your legs give way."}],
+		"inventory": [{"path": bandage_path, "count": 2}], "looted": false}
+	holder.apply_bodies([sam, 5, {"id": 2}, {"id": 1, "position": [0, 0]}])
+	var remains = holder.get_remains()
+	check(remains.size() == 1 and remains[0].survivor_name == "Sam", "one body per good record; bad and duplicate ids skipped")
+	var sam_body = remains[0]
+	check(sam_body.global_position.distance_to(in_house1) < 0.01 and sam_body._sprite.texture == sam_body.FLOOR_TEXTURE
+			and sam_body._sprite.modulate == Color("C7D0E0"), "where they fell, on the floor, cold-tinted")
+	check(sam_body.contents.size() == 1 and sam_body.contents[0]["count"] == 2 and not sam_body.searched, "carrying what they had")
+	var note = sam_body.build_note()
+	check(note.title == "Sam's coat" and note.body.contains("stitched inside the collar: Sam") and note.body.contains("3 days, 7 hours")
+			and note.body.contains("Fever. The wound was never clean."), "the coat says who, how long and why")
+	check(note.body.contains(voice) and note.body.contains("Your legs give way."), "with their last journal lines, the voice among them")
+	check(note.body.contains("Their things are still with them."), "and that their things are still there")
+	check(home.get_node("World/House1/Place").reminder_lore_ids.has("previous_self_1"), "the house remembers them")
+	# Look: a discovery for this life, grief once.
+	hope.clear_all()
+	discoveries.found.erase("previous_self_1")
+	sam_body.look(player)
+	sam_body.look(player)
+	check(discoveries.has_found("previous_self_1"), "looking records them for this life")
+	check(hope.effects.filter(func(e): return e["id"] == "grief_previous_self_1").size() == 1, "grief lands once, not twice")
+	hud.get_node("NotePanel").close()
+	# Loot: taking persists on the record, across a save.
+	sam_body.searched = true
+	check(sam_body.take(0, inv) == 2, "their bag can be emptied")
+	check(not sam_body.build_note().body.contains("Their things are still with them."), "then the coat stops saying so")
+	clear_test_saves()
+	sm.save_game()
+	var saved = read_test_save()["world"]["bodies"]
+	check(saved.size() == 1 and saved[0]["looted"] and saved[0]["inventory"].is_empty(), "looting is written back onto the body record")
+	holder.apply_bodies([])
+	check(holder.get_remains().is_empty(), "(cleared)")
+	sm.load_game()
+	check(holder.get_remains().size() == 1 and holder.get_remains()[0].searched and holder.get_remains()[0].contents.is_empty(), "and comes back looted")
+	# Two deaths at one spot: both stay, apart.
+	var second := sam.duplicate(true)
+	second["id"] = 2
+	second["name"] = "Ines"
+	second["on_bed"] = true
+	var added = holder.add_body(second)
+	check(added != null and holder.get_remains().size() == 2, "a second body is added, the first kept")
+	check(added.global_position.distance_to(holder.get_remains()[0].global_position) >= holder.OVERLAP_DISTANCE, "offset so they don't overlap")
+	check(home.get_node("World/House1/Place").contains(added.global_position), "still in the same house")
+	check(added._sprite.texture == added.BED_TEXTURE, "a death in bed lies on the bed")
+	check(holder.add_body(second) == null and holder.get_remains().size() == 2, "an id already in the world is never added twice")
+	check(holder.max_id() == 2, "ids are tracked")
+	# A crowded room gets the shared line.
+	var many: Array = []
+	for i in 8:
+		var r := sam.duplicate(true)
+		r["id"] = 10 + i
+		many.append(r)
+	holder.apply_bodies(many)
+	check(holder.get_remains().size() == 8 and holder.get_remains()[0].build_note().body.contains("Several people have died here."), "eight in one place: several people have died here")
+	holder.apply_bodies([])
+	clear_test_saves()
+	hope.clear_all()
+	reset_player()
 
 func test_dog_save() -> void:
 	section("Dogs: save")

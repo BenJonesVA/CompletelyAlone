@@ -87,6 +87,9 @@ const GRIEF := {
 	"house3_drawing": -6.0,
 	"street_driver": -12.0,
 }
+## Finding a previous self (lore id previous_self_<id>): like the other dead.
+const PREVIOUS_SELF_PREFIX := "previous_self_"
+const PREVIOUS_SELF_GRIEF := -15.0
 const GRIEF_ONSET_HOURS := 2.0
 const GRIEF_FADE_HOURS := 72.0
 ## Walking back into a place where you found the dead.
@@ -299,12 +302,12 @@ func _reminder(place: Node) -> void:
 		return
 	var now := TimeManager.get_total_hours()
 	for lore_id in place.reminder_lore_ids:
-		if not discoveries.has_found(lore_id) or not GRIEF.has(lore_id):
+		if not discoveries.has_found(lore_id) or not has_grief(lore_id):
 			continue
 		if now - float(_reminder_hours.get(lore_id, -INF)) < REMINDER_COOLDOWN_HOURS:
 			continue
 		_reminder_hours[lore_id] = now
-		feel("reminder_" + lore_id, GRIEF[lore_id] * REMINDER_SHARE, 0.5, 12.0)
+		feel("reminder_" + lore_id, grief_weight(lore_id) * REMINDER_SHARE, 0.5, 12.0)
 		Notifier.send("You can't stop thinking about what's in here.")
 
 func _on_discovered(lore_id: String) -> void:
@@ -312,13 +315,21 @@ func _on_discovered(lore_id: String) -> void:
 		return
 	note_activity("find_" + lore_id)
 	feel("find", FIND_PURPOSE, 0.5, 6.0)
-	if GRIEF.has(lore_id):
-		var weight: float = GRIEF[lore_id]
+	if has_grief(lore_id):
+		var weight: float = grief_weight(lore_id)
 		if weight < 0.0:
 			_reminder_hours[lore_id] = TimeManager.get_total_hours()
 			feel("grief_" + lore_id, weight, GRIEF_ONSET_HOURS, GRIEF_FADE_HOURS)
 		else:
 			feel("grief_" + lore_id, weight, 1.0, 24.0)
+
+func has_grief(lore_id: String) -> bool:
+	return GRIEF.has(lore_id) or lore_id.begins_with(PREVIOUS_SELF_PREFIX)
+
+func grief_weight(lore_id: String) -> float:
+	if lore_id.begins_with(PREVIOUS_SELF_PREFIX):
+		return PREVIOUS_SELF_GRIEF
+	return GRIEF.get(lore_id, 0.0)
 
 func collapsed() -> void:
 	feel("collapse", COLLAPSE_HOPE, 1.0, 48.0)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/life/life_state.gd" id="life_state"]
+[ext_resource type="Script" path="res://scripts/life/remains_holder.gd" id="remains_holder"]
 [ext_resource type="Script" path="res://scripts/world/iso_follow_camera.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/sidewalk_tile_iso.png" id="4"]
@@ -356,6 +357,9 @@ position = Vector2(40, 728)
 
 [node name="House3" parent="World" instance=ExtResource("25")]
 position = Vector2(640, 728)
+
+[node name="Remains" type="Node2D" parent="World"]
+script = ExtResource("remains_holder")
 
 [node name="Keepsakes" type="Node2D" parent="World"]
 script = ExtResource("26")
