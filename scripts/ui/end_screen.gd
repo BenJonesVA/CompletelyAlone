@@ -156,6 +156,8 @@ func _begin(new_mode: Mode, work: Callable) -> void:
 		_player.process_mode = Node.PROCESS_MODE_DISABLED
 	if _hud != null and _hud.has_method("set_overlay_override"):
 		_hud.set_overlay_override(mode == Mode.DEATH)
+	if _hud != null and _hud.has_method("set_end_screen_active"):
+		_hud.set_end_screen_active(true)
 	_apply()
 
 ## Input and autosave come back as the fade-in starts.
@@ -171,6 +173,8 @@ func _release() -> void:
 
 func _end() -> void:
 	TimeManager.clock_paused = false
+	if _hud != null and _hud.has_method("set_end_screen_active"):
+		_hud.set_end_screen_active(false)
 	mode = Mode.NONE
 	visible = false
 	_events = []

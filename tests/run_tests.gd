@@ -77,6 +77,7 @@ func _initialize() -> void:
 	await test_handoff_round_trip()
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
+	await test_critical_overlay()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -583,6 +584,62 @@ func test_clock_paused_on_end_screen() -> void:
 	check(stats.hunger == stats.MAX_VALUE and stats.fatigue == stats.MAX_VALUE, "and drains nothing")
 	check(not tm.clock_paused, "the clock runs again once it's over")
 	Engine.time_scale = 1.0
+	home.skip_presentation = true
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
+
+## Fix (a)3: the red warning stays, quieter, and never on the end screen.
+func test_critical_overlay() -> void:
+	section("Critical overlay")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var es = home.end_screen
+	var overlay = hud.get_node("CriticalOverlay")
+	var H = load("res://scripts/ui/hud.gd")
+	reset_player()
+	await process_frame
+	check(not overlay.visible, "hidden with healthy stats")
+	stats.thirst = 5.0
+	stats._emit_stat("thirst", 5.0, true)
+	await process_frame
+	check(overlay.visible and overlay.color.a > 0.0, "shown as a warning when a stat is critical (alpha %.3f)" % overlay.color.a)
+	check(overlay.color.r > overlay.color.g and overlay.color.r > overlay.color.b, "still red")
+	check(overlay.material != null and overlay.material.shader.resource_path.ends_with("critical_edges.gdshader"), "at the edges, not a full-screen wash")
+	var lo := 1.0
+	var hi := 0.0
+	for i in 100:
+		var a: float = H.critical_alpha_at(1.0, i / 100.0 / H.CRITICAL_PULSE_HZ)
+		lo = minf(lo, a)
+		hi = maxf(hi, a)
+	check(hi <= H.CRITICAL_PEAK_ALPHA + 0.0001 and H.CRITICAL_PEAK_ALPHA <= 0.25 and H.CRITICAL_PEAK_ALPHA < 0.35, "peak alpha %.2f (was 0.35; the guide's limit is 0.25)" % hi)
+	check(lo >= hi * (1.0 - H.CRITICAL_PULSE_DEPTH) - 0.0001 and hi - lo > 0.01, "a gentle pulse: %.3f to %.3f" % [lo, hi])
+	check(H.critical_alpha_at(0.0, 0.3) == 0.0, "nothing at zero level")
+	# Never on the end screen, collapse or death.
+	home.skip_presentation = false
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	check(es.is_playing() and not overlay.visible, "hidden during the collapse screen")
+	es.advance(es.C_FADE_IN - es.t + 0.01)
+	await process_frame
+	check(not overlay.visible, "still hidden in the fade-in")
+	es.finish_now()
+	stats.thirst = 5.0
+	stats._emit_stat("thirst", 5.0, true)
+	await process_frame
+	check(overlay.visible, "back as a warning after it")
+	life.collapses = 1
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	check(es.is_playing() and es.mode == es.Mode.DEATH and not overlay.visible, "hidden during the death screen")
+	es.advance(5.0)
+	check(not overlay.visible, "hidden over the epitaph")
+	es.finish_now()
 	home.skip_presentation = true
 	holder.apply_bodies([])
 	life.reset_to_first_life()

@@ -1,7 +1,13 @@
 extends CanvasLayer
 
 const CRITICAL_THRESHOLD := 15.0
-const MAX_OVERLAY_ALPHA := 0.35
+## The red warning before a collapse, kept but quiet: red at the screen's
+## edges only, peaking at this alpha (was a 0.35 full-screen wash; the style
+## guide allows 0.25 at most), with a slow, shallow breath.
+const CRITICAL_PEAK_ALPHA := 0.18
+const CRITICAL_PULSE_HZ := 0.4
+## How far the pulse dips: 0.25 means it breathes between 75% and 100%.
+const CRITICAL_PULSE_DEPTH := 0.25
 
 @onready var hunger_bar: ProgressBar = $StatsPanel/VBox/Bars/HungerBar
 @onready var thirst_bar: ProgressBar = $StatsPanel/VBox/Bars/ThirstBar
@@ -54,6 +60,9 @@ const JOURNAL_LINE_WIDTH := 234.0
 
 func _ready() -> void:
 	add_to_group("hud")
+	var edges := ShaderMaterial.new()
+	edges.shader = load("res://assets/shaders/critical_edges.gdshader")
+	critical_overlay.material = edges
 	_hope_overlay = ColorRect.new()
 	_hope_overlay.name = "HopeOverlay"
 	_hope_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -212,15 +221,35 @@ func _on_time_changed(time_of_day: float, day: int) -> void:
 
 func _update_critical_overlay() -> void:
 	var worst: float = min(min(hunger_bar.value, thirst_bar.value), min(fatigue_bar.value, health_bar.value))
-	var t := 0.0
+	_critical_level = 0.0
 	if worst < CRITICAL_THRESHOLD:
-		t = clamp(1.0 - (worst / CRITICAL_THRESHOLD), 0.0, 1.0)
+		_critical_level = clamp(1.0 - (worst / CRITICAL_THRESHOLD), 0.0, 1.0)
+	_apply_critical_alpha()
+
+## 0..1: how far below CRITICAL_THRESHOLD the worst stat is.
+var _critical_level := 0.0
+## Hidden while the collapse / death screen plays (it's not a warning then).
+var _end_screen_active := false
+
+## Alpha of the warning at this level, this many seconds into the pulse.
+static func critical_alpha_at(level: float, seconds: float) -> float:
+	var breath := 0.5 * (1.0 + sin(TAU * CRITICAL_PULSE_HZ * seconds))
+	return clampf(level, 0.0, 1.0) * CRITICAL_PEAK_ALPHA * (1.0 - CRITICAL_PULSE_DEPTH * breath)
+
+func _apply_critical_alpha() -> void:
+	critical_overlay.visible = _critical_level > 0.0 and not _end_screen_active
 	var color := critical_overlay.color
-	color.a = t * MAX_OVERLAY_ALPHA
+	color.a = critical_alpha_at(_critical_level, Time.get_ticks_msec() / 1000.0)
 	critical_overlay.color = color
+
+func set_end_screen_active(on: bool) -> void:
+	_end_screen_active = on
+	_apply_critical_alpha()
 
 func _process(delta: float) -> void:
 	_update_hope_overlay(minf(delta * OVERLAY_EASE, 1.0))
+	if _critical_level > 0.0:
+		_apply_critical_alpha()
 
 ## Blends the base grade between day and night values.
 func _update_grade() -> void:
