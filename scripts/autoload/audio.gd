@@ -197,6 +197,41 @@ func _count(sound: String, p: AudioStreamPlayer) -> void:
 	plays[sound] = int(plays.get(sound, 0)) + 1
 	last_player[sound] = p
 
+## The day and night loops (MUST 4), on while a world is loaded. They
+## cross-fade with the clock's own darkness (dusk 18-21, dawn 3-6), so the
+## change is as slow as the light.
+func set_ambient(on: bool) -> void:
+	_ambient_on = on
+	if not on:
+		_ambient_day.stop()
+		_ambient_night.stop()
+		ambient_layer = ""
+		return
+	for pair in [[_ambient_day, AMBIENT_DAY], [_ambient_night, AMBIENT_NIGHT]]:
+		var p: AudioStreamPlayer = pair[0]
+		if p.stream == null:
+			p.stream = stream(pair[1])
+		if not p.playing:
+			p.play()
+	update_ambient()
+
+func is_ambient_on() -> bool:
+	return _ambient_on
+
+func update_ambient() -> void:
+	var night := clampf(TimeManager.get_darkness(), 0.0, 1.0)
+	_ambient_day.volume_db = AMBIENT_DAY_DB + linear_to_db(maxf(1.0 - night, 0.001))
+	_ambient_night.volume_db = AMBIENT_NIGHT_DB + linear_to_db(maxf(night, 0.001))
+	var layer := "night" if night >= 0.5 else "day"
+	if layer != ambient_layer:
+		if ambient_layer != "":
+			ambient_switches += 1
+		ambient_layer = layer
+
+func _process(_delta: float) -> void:
+	if _ambient_on:
+		update_ambient()
+
 ## Tests: forget the pile-up guard so back-to-back calls each sound.
 func clear_gaps() -> void:
 	_last_msec.clear()

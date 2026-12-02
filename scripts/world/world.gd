@@ -94,8 +94,12 @@ func _ready() -> void:
 	TimeManager.time_changed.connect(_on_time_changed)
 	player.survival_stats.knocked_out.connect(_on_player_knocked_out)
 	_update_lighting()
+	Audio.set_ambient(true)
 	SaveManager.load_game()
 	resolve_zero_health_after_load()
+
+func _exit_tree() -> void:
+	Audio.set_ambient(false)
 
 ## Never leave a playable survivor at 0 health (spec §7.1): a save from the
 ## middle of a death finishes it -- collapse if this life hasn't collapsed

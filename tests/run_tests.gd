@@ -80,6 +80,7 @@ func _initialize() -> void:
 	test_audio_pickup_and_meals()
 	test_audio_dogs()
 	await test_audio_radio()
+	test_audio_ambient()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -400,6 +401,29 @@ func test_audio_radio() -> void:
 	audio._radio_tween.custom_step(10.0)
 	check(audio.radio_kind == "", "and it fades back to nothing on its own")
 	reset_player()
+
+func test_audio_ambient() -> void:
+	section("Audio: ambient")
+	var audio = root.get_node("Audio")
+	var tm = root.get_node("TimeManager")
+	var saved_time = tm.time_of_day
+	check(audio.is_ambient_on() and audio._ambient_day.stream != null and audio._ambient_night.stream != null and audio._ambient_day.bus == &"Ambient" and audio._ambient_night.bus == &"Ambient", "a loaded world runs a day and a night loop on the Ambient bus")
+	check(audio._ambient_day.stream != audio._ambient_night.stream, "and they're different loops")
+	tm.time_of_day = 12.0
+	audio.update_ambient()
+	check(audio.ambient_layer == "day" and audio._ambient_day.volume_db > audio._ambient_night.volume_db + 30.0, "at noon it's the day loop")
+	var switches: int = audio.ambient_switches
+	tm.time_of_day = 19.5
+	audio.update_ambient()
+	check(absf(audio._ambient_day.volume_db - audio._ambient_night.volume_db) < 8.0, "at dusk they cross-fade")
+	tm.time_of_day = 23.0
+	audio.update_ambient()
+	check(audio.ambient_layer == "night" and audio._ambient_night.volume_db > audio._ambient_day.volume_db + 30.0 and audio.ambient_switches == switches + 1, "by night it's the night loop (one switch)")
+	tm.time_of_day = 7.0
+	audio.update_ambient()
+	check(audio.ambient_layer == "day" and audio.ambient_switches == switches + 2, "and back to day in the morning")
+	tm.time_of_day = saved_time
+	audio.update_ambient()
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()
