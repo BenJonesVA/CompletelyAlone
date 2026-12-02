@@ -138,7 +138,6 @@ input_pickable = false
 position = Vector2(160, -8)
 script = ExtResource("5")
 door_name = "front door"
-starts_locked = true
 closed_texture = ExtResource("6")
 open_texture = ExtResource("7")
 broken_texture = ExtResource("8")
