@@ -70,6 +70,8 @@ var _ambient_night: AudioStreamPlayer
 var _radio: Array[AudioStreamPlayer] = []
 var _radio_tween: Tween
 var _last_msec := {}
+## What the radio is doing: "", "tuning", "static", "music" or "voice".
+var radio_kind := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -130,6 +132,70 @@ func play_at(sound: String, at: Vector2) -> AudioStreamPlayer:
 	if distance > HEAR_RANGE:
 		return null
 	return play(sound, -18.0 * distance / HEAR_RANGE)
+
+## The radio (MUST 4). "tuning" hisses for as long as the dial is being
+## turned; then the result: more static, the thin looping station with the
+## hiss under it, or the faint voice. Each fades back to nothing on its own.
+func play_radio(kind: String) -> void:
+	_kill_radio_tween()
+	var hiss := _radio[0]
+	var main := _radio[1]
+	var static_stream := stream(SOUNDS["radio_static"][0])
+	if static_stream is AudioStreamOggVorbis:
+		(static_stream as AudioStreamOggVorbis).loop = true
+	if hiss.stream != static_stream or not hiss.playing:
+		hiss.stream = static_stream
+		hiss.play()
+	hiss.volume_db = VOLUME_DB["radio_static"]
+	main.stop()
+	radio_kind = kind
+	match kind:
+		"tuning", "static":
+			_count("radio_static", hiss)
+			if kind == "static":
+				_fade_radio_after(5.0)
+		"music":
+			var music := stream(SOUNDS["radio_music"][0])
+			if music is AudioStreamOggVorbis:
+				(music as AudioStreamOggVorbis).loop = true
+			main.stream = music
+			main.volume_db = VOLUME_DB["radio_music"]
+			hiss.volume_db = VOLUME_DB["radio_static"] - 8.0
+			main.play()
+			_count("radio_music", main)
+			_fade_radio_after(RADIO_MUSIC_SECONDS)
+		"voice":
+			main.stream = stream(SOUNDS["radio_voice"][0])
+			main.volume_db = VOLUME_DB["radio_voice"]
+			hiss.volume_db = VOLUME_DB["radio_static"] - 4.0
+			main.play()
+			_count("radio_voice", main)
+			_fade_radio_after(main.stream.get_length() + 1.0)
+		_:
+			push_warning("Audio: no radio sound %s" % kind)
+			stop_radio()
+
+func stop_radio() -> void:
+	_kill_radio_tween()
+	for p in _radio:
+		p.stop()
+	radio_kind = ""
+
+func _fade_radio_after(seconds: float) -> void:
+	_radio_tween = create_tween()
+	_radio_tween.tween_interval(seconds)
+	for p in _radio:
+		_radio_tween.parallel().tween_property(p, "volume_db", SILENT_DB, RADIO_FADE_SECONDS).set_delay(seconds)
+	_radio_tween.tween_callback(stop_radio)
+
+func _kill_radio_tween() -> void:
+	if _radio_tween != null and _radio_tween.is_valid():
+		_radio_tween.kill()
+	_radio_tween = null
+
+func _count(sound: String, p: AudioStreamPlayer) -> void:
+	plays[sound] = int(plays.get(sound, 0)) + 1
+	last_player[sound] = p
 
 ## Tests: forget the pile-up guard so back-to-back calls each sound.
 func clear_gaps() -> void:

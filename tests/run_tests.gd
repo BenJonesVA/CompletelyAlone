@@ -79,6 +79,7 @@ func _initialize() -> void:
 	await test_audio_footsteps()
 	test_audio_pickup_and_meals()
 	test_audio_dogs()
+	await test_audio_radio()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -373,6 +374,31 @@ func test_audio_dogs() -> void:
 	stray._set_state(stray.State.REST)
 	stray.global_position = stray_at
 	tm.time_of_day = saved_time
+	reset_player()
+
+func test_audio_radio() -> void:
+	section("Audio: radio")
+	var audio = root.get_node("Audio")
+	reset_player()
+	var radio = home.get_node("World/PlayerHouse/Radio")
+	player.global_position = radio.global_position + Vector2(0, 30)
+	var statics: int = audio.count("radio_static")
+	radio.tune(player)
+	check(audio.radio_kind == "tuning" and audio.count("radio_static") == statics + 1 and audio.last_player["radio_static"].bus == &"Radio", "turning the dial hisses, on the Radio bus")
+	actions.cancel()
+	check(audio.radio_kind == "", "walking off the dial stops it")
+	for case in [[0.5, "static", "radio_static"], [0.95, "music", "radio_music"], [0.0, "voice", "radio_voice"]]:
+		rng.force("radio", case[0])
+		var before: int = audio.count(case[2])
+		radio.tune(player)
+		actions._process(radio.TUNE_HOURS * 25.0 + 0.1)
+		var p: AudioStreamPlayer = audio.last_player.get(case[2])
+		check(audio.radio_kind == case[1] and audio.count(case[2]) > before and p != null and p.stream != null, "a %s result plays %s" % [case[1], case[2]])
+	rng.clear_forced("radio")
+	discoveries.found.erase(radio.VOICE_LORE_ID)
+	audio.play_radio("static")
+	audio._radio_tween.custom_step(10.0)
+	check(audio.radio_kind == "", "and it fades back to nothing on its own")
 	reset_player()
 
 func esc_key() -> InputEventKey:

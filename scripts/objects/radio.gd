@@ -28,9 +28,21 @@ func get_actions(_player: Player) -> Array:
 func interact(player: Player) -> void:
 	tune(player)
 
+const TUNE_LABEL := "Tuning the radio"
+
 func tune(player: Player) -> bool:
-	return player.action_runner.start("Tuning the radio", TUNE_HOURS * TimeManager.SECONDS_PER_HOUR,
-			_on_tuned.bind(player), true)
+	var runner := player.action_runner
+	if not runner.start(TUNE_LABEL, TUNE_HOURS * TimeManager.SECONDS_PER_HOUR,
+			_on_tuned.bind(player), true):
+		return false
+	Audio.play_radio("tuning")
+	if not runner.action_cancelled.is_connected(_on_tune_cancelled):
+		runner.action_cancelled.connect(_on_tune_cancelled)
+	return true
+
+func _on_tune_cancelled(label: String) -> void:
+	if label == TUNE_LABEL and Audio.radio_kind == "tuning":
+		Audio.stop_radio()
 
 func _on_tuned(player: Player) -> void:
 	var hope := player.hope_state
@@ -38,11 +50,14 @@ func _on_tuned(player: Player) -> void:
 	var roll := Rng.roll("radio")
 	if roll < VOICE_CHANCE:
 		Notifier.send(VOICE_MESSAGE)
+		Audio.play_radio("voice")
 		hope.feel("radio_voice", VOICE_COMFORT, 0.5, 6.0)
 		player.discoveries.record(VOICE_LORE_ID)
 	elif roll < VOICE_CHANCE + (1.0 - VOICE_CHANCE) * 0.5:
 		Notifier.send(STATIC_MESSAGE)
+		Audio.play_radio("static")
 		hope.feel("radio_noise", NOISE_COMFORT, 0.5, 3.0)
 	else:
 		Notifier.send(LOOP_MESSAGE)
+		Audio.play_radio("music")
 		hope.feel("radio_noise", NOISE_COMFORT, 0.5, 3.0)
