@@ -27,6 +27,7 @@ func setup(keepsake: KeepsakeItem) -> void:
 		add_child(_sprite)
 
 func _enter_tree() -> void:
+	super()
 	generation += 1
 
 func _ready() -> void:

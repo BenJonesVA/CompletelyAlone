@@ -109,6 +109,7 @@ func _initialize() -> void:
 	test_night_lights()
 	test_short_walls()
 	test_wall_fade_rules()
+	test_occlusion_outline_and_focus()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -1022,6 +1023,51 @@ func test_wall_fade_rules() -> void:
 	player.global_position = saved_pos
 	for i in 60:
 		art._process(0.05)
+
+func test_occlusion_outline_and_focus() -> void:
+	section("Occluded outline and focus fade")
+	var outline = home.find_child("Outline", true, false)
+	check(outline != null and outline.z_index == 1 and outline.texture.get_size() == Vector2(28, 40), "the outline rides above walls on a 1 px padded copy of the art (%s)" % str(outline.texture.get_size() if outline.texture else null))
+	check(outline.offset == Vector2(0, -16), "and sits exactly over the figure")
+	var player = home.get_node("World/Player")
+	var house = home.get_node("World/PlayerHouse")
+	var saved_pos = player.global_position
+	var art = house.get_node("WallArt")
+	art._player = player
+	# Stand against the front wall inside: it is drawn over the figure.
+	var lowest = art._sprites[0]
+	for sprite in art._sprites:
+		if sprite.global_position.y > lowest.global_position.y:
+			lowest = sprite
+	player.global_position = IsoProjection.unproject(lowest.global_position + Vector2(0, -14))
+	outline.get_parent().refresh()
+	for i in 40:
+		art._process(0.05)
+		outline._process(0.05)
+	check(art.occlusion_of(Rect2(IsoProjection.project(player.global_position) + Vector2(-13, -35), Vector2(26, 38)), IsoProjection.project(player.global_position)) >= 0.0,
+			"a wall in front of the figure is found")
+	check(outline.visible and outline._strength > 0.9, "the outline is on when a wall covers the player (%.2f)" % outline._strength)
+	# Out in the open: nothing in front, outline off.
+	player.global_position = Vector2(100, 560)
+	outline.get_parent().refresh()
+	for i in 40:
+		art._process(0.05)
+		outline._process(0.05)
+	check(not outline.visible, "and off in the open")
+	# Focus: the thing you are working at, kept while your hands are busy.
+	var fridge = house.get_node("Fridge")
+	check(fridge.is_in_group("interactable"), "interactables register for the focus fade")
+	player.global_position = house.global_position + Vector2(100, 90)
+	player.set_meta("last_interactable", fridge)
+	player.action_runner.start("Testing", 5.0, func(): pass, true)
+	art._focus_frame = -1
+	var focus: Vector2 = art._focus_screen_position()
+	check(focus.is_equal_approx(IsoProjection.project(fridge.global_position)), "busy at the fridge: it is the focus")
+	player.action_runner.cancel() if player.action_runner.has_method("cancel") else null
+	player.global_position = saved_pos
+	for i in 40:
+		art._process(0.05)
+		outline._process(0.05)
 
 func test_night_lights() -> void:
 	section("Night lights")

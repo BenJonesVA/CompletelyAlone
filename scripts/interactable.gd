@@ -4,6 +4,15 @@ class_name Interactable
 @export var interact_range := 64.0
 @export var click_radius := 28.0
 
+## Walls fade for whatever you are working at (iso_walls.gd): every
+## Interactable is in this group, and the last one clicked is remembered on
+## the player while its hands are busy.
+const GROUP := "interactable"
+const LAST_CLICKED_META := "last_interactable"
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_left_click(event):
 		return
@@ -26,6 +35,7 @@ static func is_left_click(event: InputEvent) -> bool:
 ## clickables that can't extend Interactable (a dog is a CharacterBody2D);
 ## target needs is_in_range(), get_actions() and interact().
 static func dispatch_click(target: Node, player: Player) -> void:
+	player.set_meta(LAST_CLICKED_META, target)
 	if player.is_busy():
 		Notifier.send("Your hands are busy.")
 		return

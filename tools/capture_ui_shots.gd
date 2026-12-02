@@ -108,8 +108,29 @@ func _initialize() -> void:
 	game.get_node("World/StrayDogB").global_position = Vector2(-150, 640)
 	await shot("17_strays_night_23h", 23.0, Vector2(-200, 560))
 	await shot("18_street_dusk_20h", 20.0, Vector2(200, 600))
+	# Against the front wall of the player's house: walls fade and the
+	# figure is outlined where a wall is drawn over them.
+	var behind_wall := _behind_front_wall(game.get_node("World/PlayerHouse/WallArt"))
+	await shot("19_occluded_outline_day", 12.0, behind_wall)
+	await shot("20_occluded_outline_night", 23.0, behind_wall)
+	await shot("21_house1_lantern_night_23h", 23.0, h1.get_node("UnfinishedMeal").global_position + Vector2(60, 20))
 	print("Saved to ", out_dir)
 	quit()
+
+## A logical spot just behind (screen-wise) one of the building's lowest walls,
+## so that wall is drawn over the player.
+func _behind_front_wall(art: Node) -> Vector2:
+	var lowest: Sprite2D = art._sprites[0]
+	for sprite in art._sprites:
+		if sprite.global_position.y > lowest.global_position.y:
+			lowest = sprite
+	var best: Sprite2D = lowest
+	for sprite in art._sprites:
+		# Halfway along a front wall: the corner itself is a poor example.
+		if sprite.global_position.y > lowest.global_position.y - 40.0 and absf(sprite.global_position.x - lowest.global_position.x) > 70.0:
+			best = sprite
+			break
+	return IsoProjection.unproject(best.global_position + Vector2(0, -14))
 
 func frames(n: int) -> void:
 	for i in n: await process_frame

@@ -15,6 +15,9 @@ extends Node2D
 ##    partitions -- so the whole room shows, not a patch of it.
 ##  - Outdoors: walls inside an ellipse in front of the player fade, so you
 ##    can see yourself against a house you're walking past.
+## The same rules also run around the interactable you are working at (under
+## the cursor, or the one you just clicked while your hands are busy), so a
+## cupboard on the near wall isn't hidden behind it.
 
 @export var wall_texture: Texture2D
 ## The StaticBody2D whose RectangleShape2D children are the walls.
@@ -44,6 +47,12 @@ const FADE_SPEED_IN := 7.0
 ## the ground. Textures of any other size (the fence) are left as drawn.
 const WALL_ART_SIZE := Vector2(40, 44)
 const WALL_ART_OFFSET := Vector2(0, 8)
+## An interactable counts as the focus while the cursor is on it and the
+## player is within this many times its interact range.
+const FOCUS_RANGE_FACTOR := 1.5
+## A wall's art counts as overlapping the player only where it is solid: the
+## cube's top and bottom corners are transparent, so shrink its rect by this.
+const OCCLUSION_SHRINK := Vector2(8, 4)
 ## Beyond the fade box plus this much, a building's walls are left alone.
 const FADE_SKIP_MARGIN := 48.0
 
@@ -125,6 +134,57 @@ static func fade_target(wall_pos: Vector2, reference: Vector2, indoors: bool) ->
 		return FADED_ALPHA_OUTDOORS
 	return 1.0
 
+## The screen rectangle a wall sprite's art covers.
+static func art_rect(sprite: Sprite2D) -> Rect2:
+	var size := sprite.texture.get_size()
+	return Rect2(sprite.global_position + sprite.offset - size * 0.5, size)
+
+## Highest alpha among this building's walls that are drawn in front of
+## something standing at `ground` (a larger y sorts on top) and overlap `rect`
+## (screen space); -1.0 when nothing is in the way. The player's outline uses it.
+func occlusion_of(rect: Rect2, ground: Vector2) -> float:
+	if _sprites.is_empty() or not _fade_bounds.has_point(ground):
+		return -1.0
+	var best := -1.0
+	for sprite in _sprites:
+		if sprite.global_position.y <= ground.y:
+			continue
+		if art_rect(sprite).grow_individual(-OCCLUSION_SHRINK.x, -OCCLUSION_SHRINK.y, -OCCLUSION_SHRINK.x, -OCCLUSION_SHRINK.y).intersects(rect):
+			best = maxf(best, sprite.modulate.a)
+	return best
+
+## Projected ground position of the interactable being worked at, or
+## Vector2.INF. Looked up once per frame for every building.
+static var _focus_frame := -1
+static var _focus_cache := Vector2.INF
+
+func _focus_screen_position() -> Vector2:
+	var frame := Engine.get_process_frames()
+	if frame == _focus_frame:
+		return _focus_cache
+	_focus_frame = frame
+	_focus_cache = Vector2.INF
+	var player_logical := _player.global_position
+	var mouse_logical := IsoProjection.unproject(get_global_mouse_position())
+	var best: Node2D = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("interactable"):
+		var item := node as Node2D
+		if item == null or not item.is_visible_in_tree():
+			continue
+		var distance := mouse_logical.distance_to(item.global_position)
+		if distance <= item.click_radius and distance < best_distance \
+				and item.global_position.distance_to(player_logical) <= item.interact_range * FOCUS_RANGE_FACTOR:
+			best = item
+			best_distance = distance
+	if best == null and _player.has_method("is_busy") and _player.is_busy():
+		best = _player.get_meta("last_interactable", null) as Node2D
+		if not is_instance_valid(best):
+			best = null
+	if best != null:
+		_focus_cache = IsoProjection.project(best.global_position)
+	return _focus_cache
+
 func _process(delta: float) -> void:
 	if not fades:
 		return
@@ -143,9 +203,12 @@ func _process(delta: float) -> void:
 		return
 	_all_opaque = false
 	var indoors := player_is_inside()
+	var focus := _focus_screen_position()
 	_min_alpha = 1.0
 	for sprite in _sprites:
 		var target := fade_target(sprite.global_position, player_screen, indoors)
+		if focus != Vector2.INF:
+			target = minf(target, fade_target(sprite.global_position, focus, indoors))
 		var speed := FADE_SPEED_OUT if target < sprite.modulate.a else FADE_SPEED_IN
 		sprite.modulate.a = lerpf(sprite.modulate.a, target, clampf(speed * delta, 0.0, 1.0))
 		_min_alpha = minf(_min_alpha, sprite.modulate.a)
