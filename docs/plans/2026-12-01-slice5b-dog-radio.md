@@ -17,7 +17,7 @@ Owner cut on 2026-12-01, after the creative pass and the project-manager pass. 5
 
 ## Out
 
-Trust bars, names, a pet bed, a schedule, a buff that makes the dark street safe, a stomach meter, an attack order, carrying the dog, a shown health bar, a new injury system, a frequency scanner, batteries, a portable radio, a signal meter, a second message, visitors, dialogue, a second companion, new map regions, edits to `HopeState.get_drift`, edits to `save_manager.gd`.
+Trust bars, names, a pet bed, a schedule, a buff that makes the dark street safe, a stomach meter, an attack order, carrying the dog, a shown health bar, a new injury system, a frequency scanner, batteries, a portable radio, a signal meter, a second message, visitors, dialogue, a second companion, new map regions, edits to `HopeState.get_drift`.
 
 Refused: any command that sends the dog into a fight. The growl exists so the risk stays yours.
 
@@ -29,7 +29,7 @@ Refused: any command that sends the dog into a fight. The growl exists so the ri
 
 ## Tasks
 
-Dogs join the existing `saveable` group. `save_manager.gd` does not change.
+Dogs join the existing `saveable` group. 5b itself needs no `save_manager.gd` change; the pre-5b robustness work (H1, 2026-12-02) already reworked it, so new save data (last fed day, dead dog, radio) reads back through `SaveUtil` like everything else.
 
 - [x] **Task 1: Trust and follow.** Extend `scripts/objects/wild_dog.gd`. `context_menu.gd` types its target as `Interactable`, and the dog is a `CharacterBody2D`, so untype that parameter. "Offer food" uses a non-rotten `ConsumableItem` with hunger, through `ActionRunner`, and the food leaves only when the action finishes. Scare and chase still work until it trusts you. Three calm feedings for a stray, two for the yard dog, then it follows and never bites you. A second dog cannot be offered to while one follows. Save trust and which dog.
 - [ ] **Task 2: Daily food.** On `TimeManager.morning_arrived`. One missed morning: it hangs back and will not follow until fed. The next missed morning: it clears companion, returns to `home_position`, and later feedings take more. A feed of a companion is immediate, and rotten food is refused. Save the last fed day.
