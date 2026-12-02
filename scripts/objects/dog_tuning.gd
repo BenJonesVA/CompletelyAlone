@@ -60,6 +60,12 @@ class_name DogTuning
 ## Mood when your dog is killed.
 @export var died_hope := -20.0
 
+@export_group("Home at night")
+## Where a companion lies, relative to the bed in your home.
+@export var bed_offset := Vector2(0, 26)
+## Small mood lift when it beds down beside you (at most once a night).
+@export var bed_hope := 3.0
+
 @export_group("Following")
 @export var follow_stop := 36.0
 @export var follow_speed := 200.0

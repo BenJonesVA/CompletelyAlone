@@ -31,5 +31,7 @@ health = 40.0
 growl_range = 100.0
 growl_cooldown = 20.0
 died_hope = -20.0
+bed_offset = Vector2(0, 26)
+bed_hope = 3.0
 follow_stop = 36.0
 follow_speed = 200.0

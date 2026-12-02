@@ -19,6 +19,9 @@ const GOOD_SLEEP_HOURS := 6.0
 const GOOD_SLEEP_HOPE := 2.0
 const BAD_SLEEP_HOPE := -3.0
 
+func _ready() -> void:
+	add_to_group("bed")
+
 func interact(player: Player) -> void:
 	var injuries: InjuryState = player.injury_state
 	if injuries.is_bleeding:

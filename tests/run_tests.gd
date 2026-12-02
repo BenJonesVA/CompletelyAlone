@@ -97,6 +97,7 @@ func _initialize() -> void:
 	test_companion()
 	test_dog_daily_food()
 	await test_dog_risk()
+	test_dog_home()
 	test_save_round_trip()
 	test_save_robustness()
 	test_dog_save()
@@ -143,6 +144,7 @@ func reset_player() -> void:
 			stray_dog._sprite.flip_v = false
 			stray_dog._sprite.modulate = Color.WHITE
 		stray_dog.health = stray_dog.tuning.health
+		stray_dog.last_bedded_hours = -INF
 		stray_dog._offering = false
 		stray_dog.velocity = Vector2.ZERO
 		stray_dog.global_position = stray_dog.home_position
@@ -569,6 +571,44 @@ func test_dog_risk() -> void:
 	check(dog.get_node("CollisionShape2D").disabled, "and has no collision")
 	clear_test_saves()
 	reset_player()
+
+func test_dog_home() -> void:
+	section("Companion: home at night")
+	reset_player()
+	var tm = root.get_node("TimeManager")
+	var saved_time = tm.time_of_day
+	tame_yard_dog()
+	var bed = home.get_node("World/PlayerHouse/Bed")
+	tm.time_of_day = 23.0
+	player.global_position = Vector2(160, 330)
+	hope._places.clear()
+	dog.global_position = player.global_position + Vector2(60, 0)
+	dog._process_follow(player)
+	check(dog.state == dog.State.FOLLOW and dog.global_position.distance_to(bed.global_position) > 100.0,
+			"in the yard at night it doesn't go to bed")
+	player.global_position = bed.global_position + Vector2(-60, 0)
+	hope.entered_place(home_place())
+	dog._process_follow(player)
+	check(dog.state == dog.State.SLEEP and dog.global_position.distance_to(bed.global_position + dog.tuning.bed_offset) < 0.01,
+			"at night at home it's beside the bed")
+	check(hope.effects.filter(func(e): return e["id"] == "dog_bedded").size() == 1, "bedding down is a small lift")
+	dog.state = dog.State.FOLLOW
+	dog._process_follow(player)
+	check(hope.effects.filter(func(e): return e["id"] == "dog_bedded").size() == 1, "once a night")
+	dog._process_sleep(player)
+	check(dog.state == dog.State.SLEEP, "it sleeps while you're home")
+	hope.exited_place(home_place())
+	player.global_position = Vector2(160, 330)
+	dog._process_sleep(player)
+	check(dog.state == dog.State.FOLLOW and dog.global_position.distance_to(player.global_position) < 40.0,
+			"go out and it's back at your side")
+	hope.entered_place(home_place())
+	dog._process_follow(player)
+	tm.time_of_day = 9.0
+	dog._process_sleep(player)
+	check(dog.state == dog.State.FOLLOW, "morning: it's up")
+	reset_player()
+	tm.time_of_day = saved_time
 
 func test_save_round_trip() -> void:
 	section("Save round trip")

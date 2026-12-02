@@ -11,6 +11,9 @@ class_name WildDog
 ##          is harder to win back. It growls near other dogs; a feral dog
 ##          bites whichever of you is nearer.
 ## DEAD  - killed by a feral dog. The body stays (collision off); never freed.
+## SLEEP - a companion at night while you're home: snapped beside your bed
+##         (no pathfinder, doors block it, so it can't walk in itself). Wakes
+##         when day comes or you leave, snapping back to your side.
 ## A nocturnal stray rests by day and roams the street at night, when it also
 ## spots you from much further away. The yard dog isn't nocturnal: it roams
 ## its patch around the clock.
@@ -20,7 +23,7 @@ class_name WildDog
 ## every other saveable, so the node name is its stable id.
 
 ## Append only: states are saved as ints.
-enum State { REST, ROAM, CHASE, FLEE, FOLLOW, DEAD }
+enum State { REST, ROAM, CHASE, FLEE, FOLLOW, DEAD, SLEEP }
 
 const DEFAULT_TUNING: DogTuning = preload("res://resources/tuning/dog_tuning.tres")
 
@@ -46,6 +49,8 @@ var returned := false
 var health := 0.0
 var dead := false
 var _growl_timer := 0.0
+## When it last bedded down (in-game hours), so the lift comes once a night.
+var last_bedded_hours := -INF
 ## The art, kept before IsoSprite2D reparents it, for the dead look.
 var _sprite: Sprite2D
 var bite_timer := 0.0
@@ -91,6 +96,7 @@ func get_save_data() -> Dictionary:
 		"returned": returned,
 		"health": health,
 		"dead": dead,
+		"last_bedded_hours": last_bedded_hours if is_finite(last_bedded_hours) else -1.0,
 		"position": SaveUtil.vector2_to_save(global_position),
 	}
 
@@ -103,6 +109,9 @@ func apply_save_data(data: Dictionary) -> void:
 	hanging_back = companion and SaveUtil.get_bool(data, "hanging_back", false)
 	returned = SaveUtil.get_bool(data, "returned", false)
 	health = clampf(SaveUtil.get_float(data, "health", tuning.health), 0.0, tuning.health)
+	last_bedded_hours = SaveUtil.get_float(data, "last_bedded_hours", -1.0)
+	if last_bedded_hours < 0.0:
+		last_bedded_hours = -INF
 	if SaveUtil.get_bool(data, "dead", false):
 		_set_dead()
 		return
@@ -400,6 +409,8 @@ func _physics_process(delta: float) -> void:
 			_process_chase(player)
 		State.FOLLOW:
 			_process_follow(player)
+		State.SLEEP:
+			_process_sleep(player)
 		_:
 			_process_idle(player)
 	var wanted := velocity
@@ -428,11 +439,53 @@ func _process_follow(player: Player) -> void:
 	if player == null or hanging_back:
 		velocity = Vector2.ZERO
 		return
+	if TimeManager.is_night() and player.hope_state.is_home() and _bed_down():
+		return
 	var to_player := player.global_position - global_position
 	if to_player.length() <= tuning.follow_stop:
 		velocity = Vector2.ZERO
 		return
 	velocity = to_player.normalized() * tuning.follow_speed
+
+## The bed inside your home, if there is one.
+func _home_bed() -> Node2D:
+	for bed in get_tree().get_nodes_in_group("bed"):
+		for home in get_tree().get_nodes_in_group("home_place"):
+			if home.contains((bed as Node2D).global_position):
+				return bed
+	return null
+
+func _bed_down() -> bool:
+	var bed := _home_bed()
+	if bed == null:
+		return false
+	global_position = bed.global_position + tuning.bed_offset
+	velocity = Vector2.ZERO
+	state = State.SLEEP
+	var now := TimeManager.get_total_hours()
+	if now - last_bedded_hours >= 12.0:
+		last_bedded_hours = now
+		Notifier.send("Your dog turns three times and curls up beside the bed.")
+		var player := _get_player()
+		if player != null:
+			player.hope_state.feel("dog_bedded", tuning.bed_hope, 0.5, 8.0)
+	return true
+
+func _process_sleep(player: Player) -> void:
+	velocity = Vector2.ZERO
+	if not companion:
+		_set_state(_idle_state())
+		return
+	if player == null or (TimeManager.is_night() and player.hope_state.is_home()):
+		return
+	state = State.FOLLOW
+	if not player.hope_state.is_home():
+		# You went out; it can't find its own way through the door.
+		var bed := _home_bed()
+		var away := Vector2.DOWN
+		if bed != null and player.global_position != bed.global_position:
+			away = (player.global_position - bed.global_position).normalized()
+		global_position = player.global_position + away * tuning.follow_stop
 
 func _process_chase(player: Player) -> void:
 	if companion:
