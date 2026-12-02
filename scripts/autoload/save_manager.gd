@@ -17,6 +17,18 @@ extends Node
 ##   build, autosave is blocked for the session so nothing gets overwritten.
 ##   The .bak fallback is automatic and only ever one autosave old, so it
 ##   isn't a save-scumming loophole.
+##
+## Layout (version 2, permadeath spec v1 §3): one file, two partitions.
+##   world: {time, nodes, bodies} -- outlives any one survivor: the clock,
+##          containers, doors, dogs, keepsakes, the previous selves.
+##   life:  {id, name, tint, zone_id, home_place_id, started_at_hours,
+##          collapses, nodes} -- the current survivor only.
+## A node picks its partition with save_partition() -> "world" / "life";
+## without one, the Player and everything under it is life, the rest world.
+## TimeManager is saved as world.time, applied first. Load order: time, world
+## nodes, bodies, life metadata, life nodes. The life metadata lives on the
+## node in group "life_state" and the bodies on the one in "remains_holder";
+## until those exist the loaded values are kept here and written back.
 
 enum LoadResult {
 	NO_SAVE,        ## Nothing on disk: a new game.
@@ -27,7 +39,9 @@ enum LoadResult {
 	FUTURE_VERSION, ## Written by a newer build. Left untouched; autosave is blocked.
 }
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+const WORLD := "world"
+const LIFE := "life"
 const AUTOSAVE_INTERVAL_SECONDS := 60.0
 
 ## A var so the test suite can point it at a throwaway file.
@@ -35,6 +49,9 @@ var save_path := "user://save.json"
 ## Set after a load that must not be overwritten. save_game() refuses while set.
 var autosave_blocked := false
 var last_load_result: LoadResult = LoadResult.NO_SAVE
+## Life metadata and bodies as last loaded, for when no node owns them.
+var _life_meta: Dictionary = Survivors.first_life()
+var _bodies: Array = []
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
@@ -72,6 +89,8 @@ func new_game() -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 	autosave_blocked = false
+	_life_meta = Survivors.first_life()
+	_bodies = []
 	TimeManager.reset()
 	print("[DEBUG] New game: save cleared, reloading scene.")
 	get_tree().reload_current_scene()
@@ -81,11 +100,7 @@ func save_game() -> bool:
 	if autosave_blocked:
 		push_warning("SaveManager: autosave is blocked after a failed load; not overwriting %s." % save_path)
 		return false
-	var nodes_data: Dictionary = {}
-	for node in get_tree().get_nodes_in_group("saveable"):
-		if node.has_method("get_save_data"):
-			nodes_data[_key_for(node)] = node.get_save_data()
-	var text := JSON.stringify({"version": SAVE_VERSION, "nodes": nodes_data})
+	var text := JSON.stringify(build_save())
 	if not _write_text(temp_path(), text):
 		return false
 	# Never rotate a good save out for a temp file that didn't land intact.
@@ -105,6 +120,40 @@ func save_game() -> bool:
 		return false
 	return true
 
+## The whole save as a dictionary (version 2 layout).
+func build_save() -> Dictionary:
+	var world_nodes: Dictionary = {}
+	var life_nodes: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("saveable"):
+		if node == TimeManager or not node.has_method("get_save_data"):
+			continue
+		var target := life_nodes if partition_of(node) == LIFE else world_nodes
+		target[_key_for(node)] = node.get_save_data()
+	var life: Dictionary = get_life_meta().duplicate(true)
+	life["nodes"] = life_nodes
+	return {
+		"version": SAVE_VERSION,
+		WORLD: {"time": TimeManager.get_save_data(), "nodes": world_nodes, "bodies": get_bodies().duplicate(true)},
+		LIFE: life,
+	}
+
+## "world" or "life" for a saveable node.
+func partition_of(node: Node) -> String:
+	if node.has_method("save_partition"):
+		return LIFE if node.save_partition() == LIFE else WORLD
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null and (node == player or player.is_ancestor_of(node)):
+		return LIFE
+	return WORLD
+
+func get_life_meta() -> Dictionary:
+	var owner := get_tree().get_first_node_in_group("life_state")
+	return owner.get_life_meta() if owner != null else _life_meta
+
+func get_bodies() -> Array:
+	var owner := get_tree().get_first_node_in_group("remains_holder")
+	return owner.get_bodies() if owner != null else _bodies
+
 func load_game() -> LoadResult:
 	last_load_result = _load()
 	match last_load_result:
@@ -122,7 +171,7 @@ func _load() -> LoadResult:
 	if main_exists:
 		var main := _parse_save(save_path)
 		if main["ok"]:
-			if _apply(main["nodes"]):
+			if _apply_save(main["save"]):
 				return LoadResult.OK
 			# Mostly good: keep using it, but keep an untouched copy too.
 			_preserve(save_path, false)
@@ -141,15 +190,16 @@ func _load() -> LoadResult:
 	var backup := _parse_save(backup_path())
 	if backup["ok"]:
 		push_warning("SaveManager: loaded the backup save %s." % backup_path())
-		_apply(backup["nodes"])
+		_apply_save(backup["save"])
 		return LoadResult.FROM_BACKUP
 	if backup["future"]:
 		return LoadResult.FUTURE_VERSION
 	return LoadResult.FAILED
 
-## Reads and checks a save file. Returns {"ok", "future", "nodes"}.
+## Reads and checks a save file. Returns {"ok", "future", "save"}, where
+## "save" is the (migrated) version 2 dictionary.
 func _parse_save(path: String) -> Dictionary:
-	var result := {"ok": false, "future": false, "nodes": {}}
+	var result := {"ok": false, "future": false, "save": {}}
 	var text := _read_text(path)
 	var json := JSON.new()
 	if json.parse(text) != OK:
@@ -174,27 +224,126 @@ func _parse_save(path: String) -> Dictionary:
 		return result
 	if version < SAVE_VERSION:
 		data = _migrate(data, version)
-	if not (data.get("nodes") is Dictionary):
-		push_warning("SaveManager: %s has no usable 'nodes' object." % path)
+	var problem := _structure_problem(data)
+	if problem != "":
+		push_warning("SaveManager: %s %s." % [path, problem])
 		return result
 	result["ok"] = true
-	result["nodes"] = data["nodes"]
+	result["save"] = data
 	return result
+
+## Why a version 2 save can't be used at all, or "" when its shape is fine.
+## (Bad values inside entries are the entries' problem: they fall back.)
+func _structure_problem(data: Dictionary) -> String:
+	if not (data.get(WORLD) is Dictionary):
+		return "has no usable 'world' object"
+	if not (data.get(LIFE) is Dictionary):
+		return "has no usable 'life' object"
+	if not (data[WORLD].get("nodes") is Dictionary):
+		return "has no usable 'world.nodes' object"
+	if not (data[LIFE].get("nodes") is Dictionary):
+		return "has no usable 'life.nodes' object"
+	return ""
 
 ## Upgrades a save written by an older version, one step at a time. Add a
 ## branch here whenever SAVE_VERSION goes up, e.g.
 ##   if from_version < 2: <rename/convert fields>; from_version = 2
 func _migrate(data: Dictionary, from_version: int) -> Dictionary:
-	var _version := from_version
-	data["version"] = SAVE_VERSION
+	var version := from_version
+	if version < 2:
+		data = _migrate_v1_to_v2(data)
+		version = 2
+	data["version"] = version
 	return data
+
+## v1 kept every saveable in one "nodes" map. Split it by key: TimeManager
+## becomes world.time, the Player and its components become the life (Sam,
+## mid-life, never dead -- v1 collapses always recovered), the rest is world.
+## Dogs keep their relationship fields: this is a load, not a death. A v1
+## file without a usable "nodes" map stays unusable.
+func _migrate_v1_to_v2(data: Dictionary) -> Dictionary:
+	var nodes: Variant = data.get("nodes")
+	if not (nodes is Dictionary):
+		return data
+	var world_nodes: Dictionary = {}
+	var life_nodes: Dictionary = {}
+	var time: Dictionary = {"day": 1, "time_of_day": TimeManager.MORNING_HOUR}
+	for key in nodes:
+		if key == "TimeManager":
+			if nodes[key] is Dictionary:
+				time = nodes[key]
+		elif key == "World/Player" or String(key).begins_with("World/Player/"):
+			life_nodes[key] = nodes[key]
+		else:
+			world_nodes[key] = nodes[key]
+	var life: Dictionary = Survivors.first_life()
+	life["nodes"] = life_nodes
+	return {
+		"version": 2,
+		WORLD: {"time": time, "nodes": world_nodes, "bodies": []},
+		LIFE: life,
+	}
+
+## Applies a version 2 save in order: time, world nodes, bodies, life
+## metadata, life nodes. Returns false if anything was malformed and skipped.
+func _apply_save(data: Dictionary) -> bool:
+	var world: Dictionary = data[WORLD]
+	var life: Dictionary = data[LIFE]
+	var complete := true
+	var time: Variant = world.get("time", {})
+	if time is Dictionary:
+		TimeManager.apply_save_data(time)
+	else:
+		push_warning("SaveManager: skipping malformed world.time.")
+		complete = false
+	var bodies: Array = []
+	var bodies_value: Variant = world.get("bodies", [])
+	if bodies_value is Array:
+		for body in bodies_value:
+			if body is Dictionary:
+				bodies.append(body)
+			else:
+				push_warning("SaveManager: skipping a malformed body record.")
+				complete = false
+	else:
+		push_warning("SaveManager: world.bodies is not a list; no bodies loaded.")
+		complete = false
+	var meta: Dictionary = _clean_life_meta(life)
+	if not _apply(world["nodes"], WORLD):
+		complete = false
+	_bodies = bodies
+	var holder := get_tree().get_first_node_in_group("remains_holder")
+	if holder != null:
+		holder.apply_bodies(bodies)
+	_life_meta = meta
+	var owner := get_tree().get_first_node_in_group("life_state")
+	if owner != null:
+		owner.apply_life_meta(meta)
+	if not _apply(life["nodes"], LIFE):
+		complete = false
+	return complete
+
+## Life metadata with every field present and the right type.
+func _clean_life_meta(life: Dictionary) -> Dictionary:
+	var defaults: Dictionary = Survivors.first_life()
+	return {
+		"id": maxi(SaveUtil.get_int(life, "id", defaults["id"]), 1) if life.has("id") else defaults["id"],
+		"name": SaveUtil.get_string(life, "name", defaults["name"]) if life.has("name") else defaults["name"],
+		"tint": Survivors.color_to_save(Survivors.color_from_save(life.get("tint"), Survivors.FIRST_TINT)),
+		"zone_id": SaveUtil.get_string(life, "zone_id", defaults["zone_id"]) if life.has("zone_id") else defaults["zone_id"],
+		"home_place_id": SaveUtil.get_string(life, "home_place_id", defaults["home_place_id"]) if life.has("home_place_id") else defaults["home_place_id"],
+		"started_at_hours": SaveUtil.get_float(life, "started_at_hours", defaults["started_at_hours"]) if life.has("started_at_hours") else defaults["started_at_hours"],
+		"collapses": maxi(SaveUtil.get_int(life, "collapses", 0), 0) if life.has("collapses") else 0,
+	}
 
 ## Hands each node its entry. Returns false if any entry was malformed and
 ## skipped. Nodes with no entry (added to the game since) keep their defaults.
-func _apply(nodes_data: Dictionary) -> bool:
+func _apply(nodes_data: Dictionary, partition: String) -> bool:
 	var complete := true
 	for node in get_tree().get_nodes_in_group("saveable"):
-		if not node.has_method("apply_save_data"):
+		if node == TimeManager or not node.has_method("apply_save_data"):
+			continue
+		if partition_of(node) != partition:
 			continue
 		var key := _key_for(node)
 		if not nodes_data.has(key):

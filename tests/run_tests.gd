@@ -102,6 +102,7 @@ func _initialize() -> void:
 	test_save_round_trip()
 	test_save_robustness()
 	test_dog_save()
+	test_save_v2()
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
@@ -739,7 +740,7 @@ func test_save_robustness() -> void:
 	var main = read_test_save()
 	var bak = read_test_save(TEST_SAVE + ".bak")
 	var stats_key = sm._key_for(stats)
-	check(main["nodes"][stats_key]["hunger"] == 66.0 and bak["nodes"][stats_key]["hunger"] == 55.0,
+	check(main["life"]["nodes"][stats_key]["hunger"] == 66.0 and bak["life"]["nodes"][stats_key]["hunger"] == 55.0,
 			"the previous save is kept as .bak")
 	check(not FileAccess.file_exists(TEST_SAVE + ".tmp"), "no temp file is left behind")
 	check(main["version"] == sm.SAVE_VERSION, "saves carry the version")
@@ -750,7 +751,7 @@ func test_save_robustness() -> void:
 	check(sm.load_game() == R.FROM_BACKUP and stats.hunger == 55.0, "a corrupt save falls back to the .bak")
 	check(not sm.autosave_blocked and not FileAccess.file_exists(TEST_SAVE), "the corrupt file is moved out of the way")
 	sm.save_game()
-	check(read_test_save(TEST_SAVE + ".bak")["nodes"][stats_key]["hunger"] == 55.0,
+	check(read_test_save(TEST_SAVE + ".bak")["life"]["nodes"][stats_key]["hunger"] == 55.0,
 			"the next autosave doesn't rotate the corrupt file over the good .bak")
 	check(clear_test_saves() == 1, "the corrupt file is preserved as .corrupt-<time>")
 
@@ -788,7 +789,7 @@ func test_save_robustness() -> void:
 	stats.thirst = 33.0
 	sm.save_game()
 	var data = read_test_save()
-	data["nodes"][sm._key_for(player)] = "not a dict"
+	data["life"]["nodes"][sm._key_for(player)] = "not a dict"
 	write_test_save(JSON.stringify(data))
 	stats.thirst = 100.0
 	player.global_position = Vector2(150, 100)
@@ -842,6 +843,121 @@ func test_save_robustness() -> void:
 	clear_test_saves()
 	reset_player()
 
+func test_save_v2() -> void:
+	section("Save v2: world / life / bodies")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	var R = sm.LoadResult
+	var tm = root.get_node("TimeManager")
+	var saved_time = [tm.day, tm.time_of_day]
+	var saved_emitted = stats._last_emitted.duplicate()
+	clear_test_saves()
+	var fridge = home.get_node("World/PlayerHouse/Fridge")
+	var stray_b = home.get_node("World/StrayDogB")
+	var bandage_path = item("bandage").resource_path
+
+	# A representative v1 save: everything in one "nodes" map.
+	var dead_dog = stray_b.get_save_data()
+	dead_dog["dead"] = true
+	dead_dog["health"] = 0.0
+	var companion = dog.get_save_data()
+	companion["companion"] = true
+	companion["calm_feedings"] = dog.feedings_needed()
+	companion["state"] = float(dog.State.FOLLOW)
+	companion["position"] = [170.0, 130.0]
+	var v1 := {"version": 1, "nodes": {
+		"TimeManager": {"day": 3, "time_of_day": 15.5},
+		sm._key_for(player): {"position": [150.0, 100.0]},
+		sm._key_for(inv): {"slots": [{"path": bandage_path, "count": 2}]},
+		sm._key_for(stats): {"hunger": 41.0, "thirst": 52.0, "fatigue": 63.0, "health": 74.0},
+		sm._key_for(hope): {"hope": 35.0},
+		sm._key_for(discoveries): {"found": ["radio_voice", "house2_remains"], "notes": []},
+		sm._key_for(fridge): {"searched": true, "contents": []},
+		sm._key_for(stray_b): dead_dog,
+		sm._key_for(dog): companion,
+	}}
+	write_test_save(JSON.stringify(v1))
+	check(sm.load_game() == R.OK, "a v1 save loads through migration")
+	check(tm.day == 3 and is_equal_approx(tm.time_of_day, 15.5), "the clock comes back (world.time)")
+	check(player.global_position == Vector2(150, 100) and stats.hunger == 41.0 and stats.health == 74.0, "the survivor's body and place come back")
+	check(inv.slots[0] != null and inv.slots[0]["count"] == 2 and is_equal_approx(hope.hope, 35.0), "the bag and hope come back")
+	check(discoveries.has_found("radio_voice") and discoveries.has_found("house2_remains"), "discoveries (radio voice too) come back")
+	check(fridge.searched and fridge.contents.is_empty(), "a looted fridge stays looted")
+	check(stray_b.dead, "a dead dog stays dead")
+	check(dog.companion and dog.calm_feedings == dog.feedings_needed(), "the companion still trusts you (a load, not a death)")
+	var meta = sm.get_life_meta()
+	check(meta["name"] == "Sam" and meta["id"] == 1 and meta["collapses"] == 0 and meta["zone_id"] == "zone_a" and meta["home_place_id"] == "home",
+			"the v1 survivor becomes Sam, life 1, no collapses yet")
+	check(is_equal_approx(meta["started_at_hours"], 31.0), "started on Day 1 at 07:00")
+	check(sm.get_bodies().is_empty(), "and nobody has died")
+	# The next save is v2 with the fields in their partitions.
+	check(sm.save_game(), "saves after migration")
+	var data = read_test_save()
+	check(data["version"] == 2 and not data.has("nodes"), "the file is now v2, no top-level nodes")
+	check(data["world"]["time"]["day"] == 3 and not data["world"]["nodes"].has("TimeManager"), "time is world.time, not a node")
+	check(data["world"]["nodes"].has(sm._key_for(fridge)) and data["world"]["nodes"].has(sm._key_for(dog)), "containers and dogs are world")
+	for component in [player, inv, stats, hope, discoveries, injuries, illness]:
+		if not data["life"]["nodes"].has(sm._key_for(component)) or data["world"]["nodes"].has(sm._key_for(component)):
+			check(false, "%s is life" % sm._key_for(component))
+	check(data["life"]["nodes"].has(sm._key_for(stats)), "the survivor's components are life")
+	check(data["life"]["name"] == "Sam" and data["world"]["bodies"] == [], "life metadata and bodies are written")
+
+	# v2 round trip: world and life come back; metadata and bodies are kept.
+	data["life"]["collapses"] = 1
+	data["life"]["name"] = "Ines"
+	data["life"]["id"] = 2
+	data["world"]["bodies"] = [{"id": 1, "name": "Sam", "position": [200.0, 584.0]}]
+	write_test_save(JSON.stringify(data))
+	reset_player()
+	fridge.searched = false
+	check(sm.load_game() == R.OK, "a v2 save loads")
+	check(fridge.searched and stats.hunger == 41.0 and player.global_position == Vector2(150, 100), "world and life both come back")
+	meta = sm.get_life_meta()
+	check(meta["name"] == "Ines" and meta["id"] == 2 and meta["collapses"] == 1, "life metadata round-trips")
+	check(sm.get_bodies().size() == 1 and sm.get_bodies()[0]["name"] == "Sam", "bodies round-trip")
+	sm.save_game()
+	check(read_test_save()["world"]["bodies"].size() == 1 and read_test_save()["life"]["collapses"] == 1, "and are written back")
+
+	# Bad v2 data.
+	for bad in ["{\"version\": 2}", "{\"version\": 2, \"world\": [], \"life\": {\"nodes\": {}}}",
+			"{\"version\": 2, \"world\": {\"nodes\": {}}, \"life\": {}}",
+			"{\"version\": 2, \"world\": {\"nodes\": 5}, \"life\": {\"nodes\": {}}}"]:
+		clear_test_saves()
+		write_test_save(bad)
+		check(sm.load_game() == R.FAILED and sm.autosave_blocked, "unusable v2 shape is refused: %s" % bad)
+	clear_test_saves()
+	sm.autosave_blocked = false
+	var odd := {"version": 2, "world": {"time": "noon", "nodes": {sm._key_for(fridge): "x"}, "bodies": [5, {"id": 3}]},
+			"life": {"id": "two", "name": 7, "tint": "blue", "collapses": -4, "started_at_hours": "x",
+				"nodes": {sm._key_for(stats): {"hunger": 12.0}}}}
+	write_test_save(JSON.stringify(odd))
+	tm.day = 2
+	check(sm.load_game() == R.PARTIAL, "bad values inside a v2 save load partially")
+	meta = sm.get_life_meta()
+	check(tm.day == 2 and stats.hunger == 12.0, "a bad clock is skipped; good life values still apply")
+	check(sm.get_bodies().size() == 1 and sm.get_bodies()[0]["id"] == 3, "a malformed body record is dropped, the good one kept")
+	check(meta["id"] == 1 and meta["name"] == "Sam" and meta["collapses"] == 0 and meta["tint"] == [1.0, 1.0, 1.0] and is_equal_approx(meta["started_at_hours"], 31.0),
+			"bad life metadata falls back field by field")
+	# Main save corrupt, v2 .bak good.
+	clear_test_saves()
+	reset_player()
+	stats.hunger = 58.0
+	sm.save_game()
+	sm.save_game()
+	write_test_save("{\"version\": 2, \"world\": {")
+	stats.hunger = 10.0
+	check(sm.load_game() == R.FROM_BACKUP and stats.hunger == 58.0, "a corrupt v2 save falls back to its .bak")
+	clear_test_saves()
+	sm.autosave_blocked = false
+	sm._life_meta = Survivors.first_life()
+	sm._bodies = []
+	tm.day = saved_time[0]
+	tm.time_of_day = saved_time[1]
+	reset_player()
+	stray_b.dead = false
+	stray_b.health = stray_b.tuning.health
+	stats._last_emitted = saved_emitted
+
 func test_dog_save() -> void:
 	section("Dogs: save")
 	reset_player()
@@ -858,7 +974,7 @@ func test_dog_save() -> void:
 	dog.state = dog.State.FOLLOW
 	dog.global_position = Vector2(170, 130)
 	check(sm.save_game(), "saved with a wary stray and a companion")
-	var saved = read_test_save()["nodes"][sm._key_for(stray)]
+	var saved = read_test_save()["world"]["nodes"][sm._key_for(stray)]
 	check(saved.has_all(["companion", "calm_feedings", "state", "scare_timer", "position"]), "a dog saves trust, state and place")
 	reset_player()
 	check(stray.calm_feedings == 0 and not dog.companion, "(reset)")
