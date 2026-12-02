@@ -3,7 +3,7 @@
 Decisions: `docs/decisions/2026-11-29-slice5-loneliness-hope.md`.
 Owner cut on 2026-12-01, after the creative pass and the project-manager pass. 5a is already built (232 headless checks).
 
-**Status: tasks 1-6 built (2026-12-02).** Headless suite: 353 checks, 0 failures (includes the pre-5b refactor checks).
+**Status: tasks 1-7 built (2026-12-02); awaiting the human play pass.** Headless suite: 353 checks, 0 failures (includes the pre-5b refactor checks).
 
 ## In
 
@@ -37,7 +37,7 @@ Dogs join the existing `saveable` group. 5b itself needs no `save_manager.gd` ch
 - [x] **Task 4: Home.** At night, if you are home, snap it beside the bed. It does not sleep in the yard. Bedding down calls a small `HopeState.feel`. Do not change `get_drift`.
 - [x] **Task 5: Radio.** `scripts/objects/radio.gd` in the player house, same timed-action style as `scripts/objects/record_player.gd`. About an hour. Most results are static or a thin loop (`feel` about 2, repeat decay). One result is the voice: first time about 12, then the same decay, and `Discoveries` records it. No reply action.
 - [x] **Task 6: Tests.** `test_companion` and `test_radio` in `tests/run_tests.gd`, before the save round trip. Old stray checks stay green.
-- [ ] **Task 7: Art and screenshots.** One radio sprite. No new dog art. Three frames in `tools/capture_screenshots.gd`: beside you, asleep by the bed, the radio. Then park the dogs again.
+- [x] **Task 7: Art and screenshots.** One radio sprite. No new dog art. Three frames in `tools/capture_screenshots.gd`: beside you, asleep by the bed, the radio. Then park the dogs again.
 
 ## Placeholder numbers (tune after playtest)
 

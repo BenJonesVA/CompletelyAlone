@@ -158,8 +158,51 @@ func _initialize() -> void:
 	await _save(out_dir, "hope_mood_line")
 	hud.get_node("CharacterScreen").toggle()
 
-	if FileAccess.file_exists("user://screenshot_save.json"):
-		DirAccess.remove_absolute(OS.get_user_data_dir().path_join("screenshot_save.json"))
+	# 5b: the companion beside you, asleep by the bed, and the radio.
+	# Healthy and steady, so the frames show the dog, not the earlier misery.
+	var body = player.get_node("SurvivalStats")
+	body.restore_hunger(100.0)
+	body.restore_thirst(100.0)
+	body.restore_fatigue(100.0)
+	body.restore_health(100.0)
+	player.get_node("IllnessState").clear_all()
+	player.get_node("InjuryState").clear_all()
+	hope.set_hope(70.0)
+	hud._update_hope_overlay(1.0)
+	tm.time_of_day = 12.0
+	tm.time_changed.emit(12.0, tm.day)
+	var yard_dog = game.get_node("World/WildDog")
+	yard_dog.companion = true
+	yard_dog.last_fed_day = tm.day
+	yard_dog.state = yard_dog.State.FOLLOW
+	player.global_position = Vector2(160, 330)
+	yard_dog.global_position = player.global_position + Vector2(-34, 6)
+	for i in 10: await process_frame
+	await _save(out_dir, "dog_beside_you")
+	tm.time_of_day = 23.0
+	tm.time_changed.emit(23.0, tm.day)
+	var bed = game.get_node("World/PlayerHouse/Bed")
+	player.global_position = bed.global_position + Vector2(-50, -10)
+	hope.entered_place(game.get_node("World/PlayerHouse/Home"))
+	yard_dog._bed_down()
+	for i in 10: await process_frame
+	await _save(out_dir, "dog_asleep_by_bed")
+	tm.time_of_day = 12.0
+	tm.time_changed.emit(12.0, tm.day)
+	var radio = game.get_node("World/PlayerHouse/Radio")
+	player.global_position = radio.global_position + Vector2(-10, 30)
+	radio.tune(player)
+	for i in 10: await process_frame
+	await _save(out_dir, "radio")
+	player.get_node("ActionRunner").cancel()
+	# Park the dogs again.
+	yard_dog.companion = false
+	yard_dog.global_position = yard_dog.home_position
+	yard_dog.state = yard_dog._idle_state()
+
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists("user://screenshot_save.json" + suffix):
+			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("screenshot_save.json" + suffix))
 	print("Screenshots saved to ", out_dir)
 	quit()
 
