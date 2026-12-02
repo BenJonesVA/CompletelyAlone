@@ -157,18 +157,19 @@ func get_save_data() -> Dictionary:
 	return {"slots": saved_slots}
 
 func apply_save_data(data: Dictionary) -> void:
-	var saved_slots: Array = data.get("slots", [])
+	var saved_slots := SaveUtil.get_array(data, "slots")
 	slots.resize(SLOT_COUNT)
 	for i in SLOT_COUNT:
-		if i < saved_slots.size() and saved_slots[i] != null:
-			var entry: Dictionary = saved_slots[i]
-			var item: ItemData = load(entry["path"]) if ResourceLoader.exists(entry["path"]) else null
-			if item == null:
-				# An item removed from the game since this save was written.
-				push_warning("Inventory: dropping missing item %s from save." % entry["path"])
-				slots[i] = null
-			else:
-				slots[i] = Freshness.load_fields(entry, {"item": item, "count": int(entry["count"])})
-		else:
-			slots[i] = null
+		slots[i] = null
+		if i >= saved_slots.size() or saved_slots[i] == null:
+			continue
+		var entry := SaveUtil.as_dict(saved_slots[i], "Inventory")
+		if entry.is_empty():
+			continue
+		# Null for an item removed from the game since this save was written.
+		var item := SaveUtil.load_resource(entry.get("path"), func(r): return r is ItemData, "Inventory") as ItemData
+		var count := SaveUtil.get_int(entry, "count", 0)
+		if item == null or count <= 0:
+			continue
+		slots[i] = Freshness.load_fields(entry, {"item": item, "count": count})
 	inventory_changed.emit(slots)

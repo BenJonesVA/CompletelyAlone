@@ -27,8 +27,8 @@ func get_save_data() -> Dictionary:
 	return {"day": day, "time_of_day": time_of_day}
 
 func apply_save_data(data: Dictionary) -> void:
-	day = data.get("day", day)
-	time_of_day = data.get("time_of_day", time_of_day)
+	day = maxi(SaveUtil.get_int(data, "day", day), 1)
+	time_of_day = fposmod(SaveUtil.get_float(data, "time_of_day", time_of_day), 24.0)
 	_last_emitted_minute = int(time_of_day * 60.0)
 	time_changed.emit(time_of_day, day)
 

@@ -515,21 +515,47 @@ func get_save_data() -> Dictionary:
 	}
 
 func apply_save_data(data: Dictionary) -> void:
-	hope = float(data.get("hope", START_HOPE))
-	effects = (data.get("effects", []) as Array).duplicate(true)
-	feel_counts = (data.get("feel_counts", {}) as Dictionary).duplicate(true)
+	hope = clampf(SaveUtil.get_float(data, "hope", START_HOPE), 0.0, MAX_HOPE)
+	effects = []
+	for value in SaveUtil.get_array(data, "effects"):
+		var e := SaveUtil.as_dict(value, "HopeState effects")
+		if e.is_empty():
+			continue
+		effects.append({"id": SaveUtil.get_string(e, "id", ""), "total": SaveUtil.get_float(e, "total", 0.0),
+				"onset": maxf(SaveUtil.get_float(e, "onset", 0.01), 0.01),
+				"fade": maxf(SaveUtil.get_float(e, "fade", 0.01), 0.01),
+				"start": SaveUtil.get_float(e, "start", 0.0)})
+	feel_counts = {}
+	var saved_counts := SaveUtil.get_dict(data, "feel_counts")
+	for id in saved_counts:
+		var c := SaveUtil.as_dict(saved_counts[id], "HopeState feel_counts")
+		if not c.is_empty():
+			feel_counts[String(id)] = {"count": SaveUtil.get_float(c, "count", 0.0),
+					"last": SaveUtil.get_float(c, "last", 0.0)}
 	days.clear()
-	for d in data.get("days", []):
-		days.append({"day": int(d["day"]), "slept_in_bed": bool(d["slept_in_bed"]),
-				"meals": int(d["meals"]), "variety": (d["variety"] as Array).duplicate()})
+	for value in SaveUtil.get_array(data, "days"):
+		var d := SaveUtil.as_dict(value, "HopeState days")
+		if d.is_empty() or not (d.get("day") is float or d.get("day") is int):
+			continue
+		var variety: Array = []
+		for v in SaveUtil.get_array(d, "variety"):
+			if v is String:
+				variety.append(v)
+		days.append({"day": SaveUtil.get_int(d, "day", 0), "slept_in_bed": SaveUtil.get_bool(d, "slept_in_bed", false),
+				"meals": SaveUtil.get_int(d, "meals", 0), "variety": variety})
 	visited.clear()
-	for id in data.get("visited", []):
-		visited.append(String(id))
-	day_swing = float(data.get("day_swing", 0.0))
-	_reminder_hours = (data.get("reminders", {}) as Dictionary).duplicate()
+	for id in SaveUtil.get_array(data, "visited"):
+		if id is String:
+			visited.append(id)
+	day_swing = SaveUtil.get_float(data, "day_swing", 0.0)
+	_reminder_hours = {}
+	var saved_reminders := SaveUtil.get_dict(data, "reminders")
+	for lore_id in saved_reminders:
+		if saved_reminders[lore_id] is float or saved_reminders[lore_id] is int:
+			_reminder_hours[String(lore_id)] = float(saved_reminders[lore_id])
 	# The clock has already jumped to the saved time; don't count the jump.
 	_last_total_hours = TimeManager.get_total_hours()
-	last_daylight_hour = float(data.get("last_daylight_hour", _last_total_hours))
+	last_daylight_hour = SaveUtil.get_float(data, "last_daylight_hour", _last_total_hours)
 	_stage = stage()
 	_schedule_thought()
 	_today()

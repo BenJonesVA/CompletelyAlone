@@ -33,12 +33,12 @@ func get_save_data() -> Dictionary:
 
 func apply_save_data(data: Dictionary) -> void:
 	found.clear()
-	for id in data.get("found", []):
-		found.append(String(id))
+	for id in SaveUtil.get_array(data, "found"):
+		if id is String:
+			found.append(id)
 	notes.clear()
-	for path in data.get("notes", []):
-		if ResourceLoader.exists(path):
-			notes.append(load(path))
-		else:
-			push_warning("Discoveries: dropping missing note %s from save." % path)
+	for path in SaveUtil.get_array(data, "notes"):
+		var note := SaveUtil.load_resource(path, func(r): return r is LoreNote, "Discoveries")
+		if note != null:
+			notes.append(note)
 	discovered.emit("")

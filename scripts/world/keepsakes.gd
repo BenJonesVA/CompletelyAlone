@@ -99,8 +99,15 @@ func apply_save_data(data: Dictionary) -> void:
 		# when it's going away for good.
 		placed.queue_free()
 		remove_child(placed)
-	for entry in data.get("placed", []):
-		if ResourceLoader.exists(entry["path"]):
-			spawn(load(entry["path"]), Vector2(entry["x"], entry["y"]))
-		else:
-			push_warning("Keepsakes: dropping missing keepsake %s from save." % entry["path"])
+	for value in SaveUtil.get_array(data, "placed"):
+		var entry := SaveUtil.as_dict(value, "Keepsakes")
+		if entry.is_empty():
+			continue
+		var item := SaveUtil.load_resource(entry.get("path"), func(r): return r is KeepsakeItem, "Keepsakes") as KeepsakeItem
+		if item == null:
+			continue
+		var at := Vector2(SaveUtil.get_float(entry, "x", 0.0), SaveUtil.get_float(entry, "y", 0.0))
+		if not (entry.has("x") and entry.has("y")):
+			push_warning("Keepsakes: keepsake %s has no saved position, dropping it." % item.resource_path)
+			continue
+		spawn(item, at)

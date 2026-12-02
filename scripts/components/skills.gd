@@ -16,7 +16,11 @@ func get_save_data() -> Dictionary:
 	return {"levels": levels.duplicate()}
 
 func apply_save_data(data: Dictionary) -> void:
-	levels = (data.get("levels", {}) as Dictionary).duplicate()
+	levels = {}
+	var saved := SaveUtil.get_dict(data, "levels")
+	for skill_name in saved:
+		if saved[skill_name] is float or saved[skill_name] is int:
+			levels[skill_name] = saved[skill_name]
 	for skill_name in levels.keys():
 		skill_changed.emit(skill_name, levels[skill_name])
 

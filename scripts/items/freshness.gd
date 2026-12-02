@@ -69,6 +69,6 @@ static func save_fields(entry: Dictionary, saved: Dictionary) -> Dictionary:
 ## Saves from before spoilage (or non-perishables) load as fresh.
 static func load_fields(saved: Dictionary, entry: Dictionary) -> Dictionary:
 	if is_perishable(entry["item"]):
-		entry["age"] = float(saved.get("age", 0.0))
-		entry["since"] = float(saved.get("since", now()))
+		entry["age"] = maxf(SaveUtil.get_float(saved, "age", 0.0), 0.0)
+		entry["since"] = SaveUtil.get_float(saved, "since", now())
 	return entry

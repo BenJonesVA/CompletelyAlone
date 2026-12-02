@@ -62,11 +62,11 @@ func get_save_data() -> Dictionary:
 	}
 
 func apply_save_data(data: Dictionary) -> void:
-	severity = int(data.get("severity", Severity.NONE))
-	recovery_hours = float(data.get("recovery_hours", 0.0))
-	pending_severity = int(data.get("pending_severity", Severity.NONE))
-	incubation_hours = float(data.get("incubation_hours", 0.0))
-	_hour_accumulator = float(data.get("hour_accumulator", 0.0))
+	severity = SaveUtil.get_int(data, "severity", Severity.NONE)
+	recovery_hours = SaveUtil.get_float(data, "recovery_hours", 0.0)
+	pending_severity = SaveUtil.get_int(data, "pending_severity", Severity.NONE)
+	incubation_hours = SaveUtil.get_float(data, "incubation_hours", 0.0)
+	_hour_accumulator = SaveUtil.get_float(data, "hour_accumulator", 0.0)
 	# The clock has already jumped to the saved time; don't count the jump.
 	_last_total_hours = TimeManager.get_total_hours()
 	illness_changed.emit()

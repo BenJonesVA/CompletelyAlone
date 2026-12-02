@@ -65,15 +65,15 @@ func get_save_data() -> Dictionary:
 	}
 
 func apply_save_data(data: Dictionary) -> void:
-	is_bleeding = data.get("is_bleeding", is_bleeding)
-	bleed_timer = data.get("bleed_timer", bleed_timer)
-	infection_severity = int(data.get("infection_severity", infection_severity))
-	infection_treated = data.get("infection_treated", infection_treated)
-	infection_recovery_hours = data.get("infection_recovery_hours", infection_recovery_hours)
-	sprain_severity = int(data.get("sprain_severity", sprain_severity))
-	sprain_treated = data.get("sprain_treated", sprain_treated)
-	sprain_recovery_hours = data.get("sprain_recovery_hours", sprain_recovery_hours)
-	_hour_accumulator = data.get("hour_accumulator", 0.0)
+	is_bleeding = SaveUtil.get_bool(data, "is_bleeding", is_bleeding)
+	bleed_timer = SaveUtil.get_float(data, "bleed_timer", bleed_timer)
+	infection_severity = SaveUtil.get_int(data, "infection_severity", infection_severity)
+	infection_treated = SaveUtil.get_bool(data, "infection_treated", infection_treated)
+	infection_recovery_hours = SaveUtil.get_float(data, "infection_recovery_hours", infection_recovery_hours)
+	sprain_severity = SaveUtil.get_int(data, "sprain_severity", sprain_severity)
+	sprain_treated = SaveUtil.get_bool(data, "sprain_treated", sprain_treated)
+	sprain_recovery_hours = SaveUtil.get_float(data, "sprain_recovery_hours", sprain_recovery_hours)
+	_hour_accumulator = SaveUtil.get_float(data, "hour_accumulator", 0.0)
 	# TimeManager has already jumped to the saved clock; don't count that jump
 	# as hours the injuries spent untreated.
 	_last_total_hours = TimeManager.get_total_hours()

@@ -100,12 +100,15 @@ func get_save_data() -> Dictionary:
 	return {"searched": searched, "contents": saved}
 
 func apply_save_data(data: Dictionary) -> void:
-	searched = bool(data.get("searched", false))
+	searched = SaveUtil.get_bool(data, "searched", false)
 	contents = []
-	for entry in data.get("contents", []):
-		var path: String = entry["path"]
-		if not ResourceLoader.exists(path):
-			push_warning("LootContainer: dropping missing item %s from save." % path)
+	for value in SaveUtil.get_array(data, "contents"):
+		var entry := SaveUtil.as_dict(value, "LootContainer")
+		if entry.is_empty():
 			continue
-		contents.append(Freshness.load_fields(entry, {"item": load(path), "count": int(entry["count"])}))
+		var item := SaveUtil.load_resource(entry.get("path"), func(r): return r is ItemData, "LootContainer")
+		var count := SaveUtil.get_int(entry, "count", 0)
+		if item == null or count <= 0:
+			continue
+		contents.append(Freshness.load_fields(entry, {"item": item, "count": count}))
 	contents_changed.emit(contents)

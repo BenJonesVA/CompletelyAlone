@@ -51,10 +51,10 @@ func get_save_data() -> Dictionary:
 	}
 
 func apply_save_data(data: Dictionary) -> void:
-	hunger = data.get("hunger", hunger)
-	thirst = data.get("thirst", thirst)
-	fatigue = data.get("fatigue", fatigue)
-	health = data.get("health", health)
+	hunger = clampf(SaveUtil.get_float(data, "hunger", hunger), 0.0, MAX_VALUE)
+	thirst = clampf(SaveUtil.get_float(data, "thirst", thirst), 0.0, MAX_VALUE)
+	fatigue = clampf(SaveUtil.get_float(data, "fatigue", fatigue), 0.0, MAX_VALUE)
+	health = clampf(SaveUtil.get_float(data, "health", health), 0.0, MAX_VALUE)
 	stat_changed.emit("hunger", hunger)
 	stat_changed.emit("thirst", thirst)
 	stat_changed.emit("fatigue", fatigue)

@@ -67,4 +67,4 @@ func get_save_data() -> Dictionary:
 	return {"taken": taken}
 
 func apply_save_data(data: Dictionary) -> void:
-	_set_taken(bool(data.get("taken", false)))
+	_set_taken(SaveUtil.get_bool(data, "taken", false))

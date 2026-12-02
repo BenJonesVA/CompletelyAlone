@@ -20,7 +20,7 @@ func get_save_data() -> Dictionary:
 	return {"uses_remaining": uses_remaining}
 
 func apply_save_data(data: Dictionary) -> void:
-	uses_remaining = int(data.get("uses_remaining", uses_remaining))
+	uses_remaining = maxi(SaveUtil.get_int(data, "uses_remaining", uses_remaining), 0)
 
 func is_depleted() -> bool:
 	return uses_remaining <= 0

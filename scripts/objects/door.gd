@@ -132,5 +132,7 @@ func get_save_data() -> Dictionary:
 	return {"state": state}
 
 func apply_save_data(data: Dictionary) -> void:
-	state = int(data.get("state", state)) as State
+	var saved := SaveUtil.get_int(data, "state", state)
+	if saved >= 0 and saved < State.size():
+		state = saved as State
 	_apply_state()
