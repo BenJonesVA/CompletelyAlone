@@ -75,6 +75,7 @@ const ONSET_SHARE := 0.6
 
 ## First-time weights for what you find of other people's last days.
 const GRIEF := {
+	"home_fridge_note": -4.0,
 	"house1_meal": -3.0,
 	"house1_note": -4.0,
 	"house1_photo": 2.0,

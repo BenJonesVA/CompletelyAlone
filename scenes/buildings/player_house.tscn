@@ -30,6 +30,9 @@
 [ext_resource type="Script" path="res://scripts/world/place.gd" id="27"]
 [ext_resource type="Script" path="res://scripts/objects/radio.gd" id="28"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/radio_iso.png" id="29"]
+[ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="home_examinable"]
+[ext_resource type="Resource" path="res://resources/lore/home_fridge_note.tres" id="home_fridge_note"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/note_paper_iso.png" id="note_paper"]
 
 [sub_resource type="RectangleShape2D" id="Rect_352x16"]
 size = Vector2(352, 16)
@@ -60,6 +63,9 @@ size = Vector2(40, 28)
 
 [sub_resource type="RectangleShape2D" id="Rect_320x224"]
 size = Vector2(320, 224)
+
+[sub_resource type="RectangleShape2D" id="Rect_note_16x16"]
+size = Vector2(16, 16)
 
 [node name="PlayerHouse" type="Node2D"]
 
@@ -250,3 +256,20 @@ is_home = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Home"]
 shape = SubResource("Rect_320x224")
+
+[node name="FridgeNote" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(84, 58)
+script = ExtResource("home_examinable")
+lore_id = "home_fridge_note"
+examine_text = "A note is stuck to the fridge door. Mom's handwriting."
+note = ExtResource("home_fridge_note")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FridgeNote"]
+shape = SubResource("Rect_note_16x16")
+
+[node name="Sprite2D" type="Sprite2D" parent="FridgeNote"]
+texture = ExtResource("note_paper")
+script = ExtResource("8")
+visual_offset = Vector2(0, 0)
+flat = true

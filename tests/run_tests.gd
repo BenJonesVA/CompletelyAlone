@@ -106,6 +106,7 @@ func _initialize() -> void:
 	test_save_v2()
 	test_life_meta()
 	test_life_journal()
+	test_sams_note()
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
@@ -1106,6 +1107,15 @@ func test_life_journal() -> void:
 	check(journal.entries.size() == 1 and journal.entries[0]["text"] == "fine", "bad entries are dropped")
 	journal.clear_all()
 	clear_test_saves()
+
+func test_sams_note() -> void:
+	section("Sam's note")
+	var note_node = home.get_node("World/PlayerHouse/FridgeNote")
+	check(note_node.note.body.begins_with("Sam —") and note_node.lore_id == "home_fridge_note", "Mom's note to Sam is in Sam's own house")
+	check(not note_node.note.body.contains("I'm going to the hospital to find you"), "without the other Sam's reply")
+	var h1_note = home.get_node("World/House1/FridgeNote")
+	check(not h1_note.note.body.contains("Sam"), "House 1's note is someone else's")
+	check(hope.GRIEF.has("home_fridge_note"), "reading it weighs on you")
 
 func test_dog_save() -> void:
 	section("Dogs: save")
