@@ -308,7 +308,7 @@ flat = true
 
 [node name="WiltedBouquet" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(226, -24)
+position = Vector2(236, -54)
 script = ExtResource("zb_examinable")
 examine_text = "The stems have gone brown. Nobody came back for them."
 
@@ -322,7 +322,7 @@ visual_offset = Vector2(0, -7)
 
 [node name="BackSoonSign" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(206, -20)
+position = Vector2(138, -44)
 script = ExtResource("zb_examinable")
 lore_id = "zone_b_back_soon_sign"
 note = ExtResource("zb_sign_note")

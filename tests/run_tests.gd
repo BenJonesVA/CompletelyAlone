@@ -1080,6 +1080,29 @@ func sprite_rect(spr) -> Rect2:
 	var size: Vector2 = spr.texture.get_size()
 	return Rect2(spr.global_position + spr.offset - size * 0.5, size)
 
+func sprite_origin(spr) -> Vector2:
+	return spr.global_position + spr.offset - spr.texture.get_size() * 0.5
+
+## Opaque texels of `tex` placed at screen origin `origin`, snapped to pixels.
+func opaque_at(tex, origin: Vector2) -> Dictionary:
+	var img: Image = tex.get_image()
+	var d := {}
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.0:
+				d[Vector2i(int(floor(origin.x + x)), int(floor(origin.y + y)))] = true
+	return d
+
+func opaque_screen(spr) -> Dictionary:
+	return opaque_at(spr.texture, sprite_origin(spr))
+
+func opaque_overlap(a: Dictionary, b: Dictionary) -> int:
+	var n := 0
+	for k in a:
+		if b.has(k):
+			n += 1
+	return n
+
 func test_zone_b_fridge() -> void:
 	section("Zone B sidewalk fridge")
 	var fridge = home.get_node_or_null("World/ZoneB/Street/SidewalkFridge")
@@ -1094,7 +1117,7 @@ func test_zone_b_fridge() -> void:
 	var fridge_screen: Vector2 = IsoProjection.project(fridge.global_position)
 	check(fridge.global_position.distance_to(sign_at) > 96.0 and absf(fridge_screen.x - IsoProjection.project(sign_at).x) > 40.0 and absf(fridge_screen.x - IsoProjection.project(Vector2(1640, 720)).x) > 40.0, "and it hides neither the sign nor the door on screen (fridge %s, sign %s)" % [str(fridge.global_position), str(sign_at)])
 	var sprite = sprite_of(fridge)
-	# The art's sign and bouquet (226,-24 / 206,-20 from the home): nothing of
+	# The sign (138,-44) and bouquet (236,-54) from the home: nothing of
 	# the fridge may cover them or the door, on screen or on the ground.
 	var hb = home.get_node("World/ZoneB/Home")
 	var fridge_rect: Rect2 = sprite_rect(sprite)
@@ -1184,7 +1207,7 @@ func test_zone_b_layout() -> void:
 	check(box_passes(Vector2(2150, 536), Vector2(2300, 536)) and box_passes(Vector2(2150, 616), Vector2(2300, 616)), "both lanes past it stay open")
 	check(not box_passes(Vector2(2150, 572), Vector2(2300, 572)), "but not through it")
 	# The doorstep.
-	var props := {"Doormat": Vector2(240, -26), "WiltedBouquet": Vector2(226, -24), "BackSoonSign": Vector2(206, -20)}
+	var props := {"Doormat": Vector2(240, -26), "WiltedBouquet": Vector2(236, -54), "BackSoonSign": Vector2(138, -44)}
 	for n in props:
 		check(hb.get_node_or_null(n) != null and hb.get_node(n).position == props[n], "%s at the home's door" % n)
 	check(hb.get_node_or_null("PackedBags") == null, "no packed bags on the doorstep any more")
@@ -1207,7 +1230,20 @@ func test_zone_b_layout() -> void:
 		disc.notes.erase(sign.note)
 	for n in ["BackSoonSign", "WiltedBouquet"]:
 		check(hb.get_node(n).find_children("*", "StaticBody2D", true, false).is_empty() and hb.get_node(n) is Area2D, "%s blocks nothing" % n)
+	check(box_passes(Vector2(1640, 690), Vector2(1640, 790)), "the player can still walk through the doorway")
 	check(box_passes(Vector2(1640, 650), Vector2(1640, 700)), "and they leave the door clear")
+	var door_spr = sprite_of(hb.get_node("FrontDoor"))
+	var fridge_spr = sprite_of(home.get_node("World/ZoneB/Street/SidewalkFridge"))
+	var door_node = hb.get_node("FrontDoor")
+	var bouquet_px: Dictionary = opaque_screen(sprite_of(bouquet))
+	var sign_px: Dictionary = opaque_screen(sprite_of(sign))
+	var fridge_px: Dictionary = opaque_screen(fridge_spr)
+	var closed_px: Dictionary = opaque_at(door_node.closed_texture, sprite_origin(door_spr))
+	var open_px: Dictionary = opaque_at(door_node.open_texture, sprite_origin(door_spr))
+	check(opaque_overlap(bouquet_px, closed_px) == 0 and opaque_overlap(sign_px, closed_px) == 0, "neither prop sits under the closed door")
+	check(opaque_overlap(bouquet_px, open_px) == 0 and opaque_overlap(sign_px, open_px) == 0, "nor under the open door leaf")
+	check(opaque_overlap(bouquet_px, fridge_px) == 0 and opaque_overlap(sign_px, fridge_px) == 0, "neither prop overlaps the sidewalk fridge")
+	check(opaque_overlap(bouquet_px, sign_px) == 0, "the sign and bouquet do not overlap each other")
 	for pair in [["WiltedBouquet", "wilted_bouquet_iso.png", Vector2(0, -7)], ["BackSoonSign", "back_soon_sign_iso.png", Vector2(0, -9)]]:
 		var spr = sprite_of(hb.get_node(pair[0]))
 		check(spr != null and spr.texture.resource_path.ends_with(pair[1]) and spr.texture.get_size() == (Vector2(16, 14) if pair[0] == "WiltedBouquet" else Vector2(16, 18)) and spr.visual_offset == pair[2], "%s uses art's sprite, standing on its ground point" % pair[0])
