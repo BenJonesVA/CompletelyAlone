@@ -972,6 +972,33 @@ func test_edge_fog() -> void:
 	var far_night: Color = mat.get_shader_parameter("far_color") * home.NIGHT_COLOR
 	check(near_night.is_equal_approx(fog.NIGHT_NEAR) and far_night.is_equal_approx(fog.NIGHT_FAR), "night mist: near #10192B, far #080B14")
 	check(home.DAY_FOG_COLOR.is_equal_approx(fog.DAY_FAR) and home.NIGHT_FOG_COLOR.is_equal_approx(fog.NIGHT_FAR), "the clear colour is the far mist")
+	# Zone B mist: the guide's #3F4C59 by day, #070D18 at night, cross-faded by
+	# the player's x with the same mix as the ambient and the clear colour.
+	var tm = root.get_node("TimeManager")
+	var saved_t: float = tm.time_of_day
+	var saved_x: float = home.player.global_position.x
+	check(fog.ZONE_B_DAY_FAR.is_equal_approx(home.ZONE_B_DAY_FOG) and fog.ZONE_B_NIGHT_FAR.is_equal_approx(home.ZONE_B_NIGHT_FOG), "zone B's far mist is the world's zone B fog colour")
+	check(fog.ZONE_B_DAY_FAR.is_equal_approx(Color("3F4C59")) and fog.ZONE_B_NIGHT_FAR.is_equal_approx(Color("070D18")), "zone B far mist #3F4C59 day, #070D18 night")
+	check(fog.far_color(0.0, 0.0).is_equal_approx(fog.DAY_FAR) and fog.far_color(1.0, 0.0).is_equal_approx(fog.NIGHT_FAR), "zone A mist unchanged at mix 0")
+	for phase in [["day", 12.0, 0.0], ["night", 23.0, 1.0]]:
+		tm.time_of_day = phase[1]
+		var seen_far := []
+		for px in [160.0, 1000.0, 1200.0, 1360.0, 1840.0]:
+			home.player.global_position.x = px
+			home._update_lighting()
+			var mix: float = home._zone_mix
+			var amb: Color = home.canvas_modulate.color
+			var far_shown: Color = mat.get_shader_parameter("far_color") * amb
+			var near_shown: Color = mat.get_shader_parameter("near_color") * amb
+			var expect_far: Color = fog.far_color(tm.get_darkness(), mix)
+			check(far_shown.is_equal_approx(expect_far) and expect_far.is_equal_approx(home.fog_at(tm.get_darkness(), mix)), "%s, x=%d (mix %.2f): the mist's far colour %s is the clear colour (no seam)" % [phase[0], px, mix, far_shown.to_html(false)])
+			check(near_shown.is_equal_approx(fog.near_color(tm.get_darkness(), mix)), "%s, x=%d: near colour follows the zone mix" % [phase[0], px])
+			seen_far.append(far_shown)
+		check(seen_far[0].is_equal_approx(Color("4A4642" if phase[2] == 0.0 else "080B14")), "%s, zone A: the warm mist" % phase[0])
+		check(seen_far[4].is_equal_approx(Color("3F4C59" if phase[2] == 0.0 else "070D18")), "%s, zone B: far mist %s" % [phase[0], "#3F4C59" if phase[2] == 0.0 else "#070D18"])
+		check(not seen_far[2].is_equal_approx(seen_far[0]) and not seen_far[2].is_equal_approx(seen_far[4]), "%s: mid-connector is a blend" % phase[0])
+	tm.time_of_day = saved_t
+	home.player.global_position.x = saved_x
 	home._update_lighting()
 
 ## Colours within one 8-bit step (scene files round to 4 decimals).

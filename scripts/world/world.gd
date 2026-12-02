@@ -127,7 +127,7 @@ func _update_lighting() -> void:
 	canvas_modulate.color = ambient_at(darkness, _zone_mix)
 	RenderingServer.set_default_clear_color(fog_at(darkness, _zone_mix))
 	if edge_fog != null:
-		edge_fog.set_colors(darkness, canvas_modulate.color)
+		edge_fog.set_colors(darkness, canvas_modulate.color, _zone_mix)
 
 ## Deferred: a collapse can happen in the middle of a TimeManager.sleep()
 ## (an infection killing you in your sleep), and recovering itself sleeps.

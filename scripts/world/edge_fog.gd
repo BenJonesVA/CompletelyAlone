@@ -14,6 +14,14 @@ const DAY_NEAR := Color("847E78")
 const DAY_FAR := Color("4A4642")
 const NIGHT_NEAR := Color("10192B")
 const NIGHT_FAR := Color("080B14")
+## Zone B's mist (style guide "Zone B: somewhere else"): cooler. The far
+## colours are the guide's fog (#3F4C59 by day, #070D18 at night); the guide
+## gives no near colours, so these keep Zone A's near-minus-far step
+## ((58, 56, 54) by day, (8, 14, 23) at night) on top of the Zone B far.
+const ZONE_B_DAY_NEAR := Color("79848F")
+const ZONE_B_DAY_FAR := Color("3F4C59")
+const ZONE_B_NIGHT_NEAR := Color("0F1B2F")
+const ZONE_B_NIGHT_FAR := Color("070D18")
 
 ## Logical px per mask texel.
 const CELL := 8.0
@@ -86,12 +94,17 @@ func rebuild() -> void:
 
 ## Day/night colours; `ambient` is the CanvasModulate colour, divided out so
 ## the mist lands on the guide's values after the world is tinted.
-func set_colors(darkness: float, ambient: Color) -> void:
-	_material.set_shader_parameter("near_color", _compensate(DAY_NEAR.lerp(NIGHT_NEAR, darkness), ambient))
-	_material.set_shader_parameter("far_color", _compensate(DAY_FAR.lerp(NIGHT_FAR, darkness), ambient))
+## `zone_mix` (0 Zone A .. 1 Zone B, by the player's x -- see world.gd) blends
+## the two zones' mist, the same way it blends the clear colour behind it.
+func set_colors(darkness: float, ambient: Color, zone_mix := 0.0) -> void:
+	_material.set_shader_parameter("near_color", _compensate(near_color(darkness, zone_mix), ambient))
+	_material.set_shader_parameter("far_color", _compensate(far_color(darkness, zone_mix), ambient))
 
-static func far_color(darkness: float) -> Color:
-	return DAY_FAR.lerp(NIGHT_FAR, darkness)
+static func near_color(darkness: float, zone_mix := 0.0) -> Color:
+	return DAY_NEAR.lerp(NIGHT_NEAR, darkness).lerp(ZONE_B_DAY_NEAR.lerp(ZONE_B_NIGHT_NEAR, darkness), zone_mix)
+
+static func far_color(darkness: float, zone_mix := 0.0) -> Color:
+	return DAY_FAR.lerp(NIGHT_FAR, darkness).lerp(ZONE_B_DAY_FAR.lerp(ZONE_B_NIGHT_FAR, darkness), zone_mix)
 
 static func _compensate(target: Color, ambient: Color) -> Color:
 	return Color(minf(target.r / maxf(ambient.r, 0.01), 1.0), minf(target.g / maxf(ambient.g, 0.01), 1.0),
