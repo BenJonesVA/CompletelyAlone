@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/buildings/zone_b_house.tscn" id="house"]
 [ext_resource type="Script" path="res://scripts/world/iso_sprite_2d.gd" id="iso_sprite"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/car_iso.png" id="car"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/grass_tile_iso.png" id="grass"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/bush_iso.png" id="bush"]
 
 [sub_resource type="RectangleShape2D" id="Rect_320x16"]
 size = Vector2(320, 16)
@@ -203,3 +205,31 @@ position = Vector2(1400, 728)
 
 [node name="House" parent="." instance=ExtResource("house")]
 position = Vector2(1880, 728)
+
+[node name="SideYard" type="Node2D" parent="."]
+
+[node name="Straw" type="Node2D" parent="SideYard"]
+script = ExtResource("floor")
+tile_texture = ExtResource("grass")
+origin = Vector2(1720, 728)
+area_size = Vector2(160, 256)
+tile_step = 64.0
+tile_modulate = Color(1.55, 0.8, 0.7, 1)
+
+[node name="DryBushA" type="Node2D" parent="SideYard"]
+position = Vector2(1770, 800)
+
+[node name="Sprite2D" type="Sprite2D" parent="SideYard/DryBushA"]
+modulate = Color(1.45, 0.8, 0.55, 1)
+texture = ExtResource("bush")
+script = ExtResource("iso_sprite")
+visual_offset = Vector2(0, -10)
+
+[node name="DryBushB" type="Node2D" parent="SideYard"]
+position = Vector2(1830, 900)
+
+[node name="Sprite2D" type="Sprite2D" parent="SideYard/DryBushB"]
+modulate = Color(1.45, 0.8, 0.55, 1)
+texture = ExtResource("bush")
+script = ExtResource("iso_sprite")
+visual_offset = Vector2(0, -10)

@@ -925,6 +925,29 @@ func test_edge_fog() -> void:
 	}
 	for spot in clear_spots:
 		check(fog.alpha_at(clear_spots[spot]) == 0.0, "no mist at %s" % spot)
+	# The gaps between the houses are floored, so the mist doesn't pool in them.
+	check(fog.CLOSE_GAP == 80.0, "CLOSE_GAP is 80")
+	var gap_spots := {
+		"the alley west of House 2": Vector2(-100, 790), "the alley's middle": Vector2(-100, 856), "the alley's far end": Vector2(-100, 960),
+		"the alley east of House 2": Vector2(500, 790), "the east alley's middle": Vector2(500, 856), "the east alley's far end": Vector2(500, 960),
+		"zone B's side yard (north)": Vector2(1800, 740), "zone B's side yard (middle)": Vector2(1800, 856), "zone B's side yard (south)": Vector2(1800, 940),
+	}
+	for spot in gap_spots:
+		check(fog.alpha_at(gap_spots[spot]) == 0.0, "no mist in %s" % spot)
+	for gap in ["World/Alleys/West", "World/Alleys/East", "World/ZoneB/SideYard/Straw"]:
+		var floor_node = home.get_node_or_null(gap)
+		check(floor_node != null and floor_node.get_child_count() >= 8, "%s is tiled floor (%d tiles)" % [gap, floor_node.get_child_count() if floor_node != null else 0])
+	var straw = home.get_node("World/ZoneB/SideYard/Straw")
+	check(same_colour(straw.tile_modulate, Color(1.55, 0.80, 0.70)) and straw.area_size == Vector2(160, 256) and straw.origin == Vector2(1720, 728), "the side yard is dry straw, Color(1.55, 0.80, 0.70), exactly the 160 x 256 gap")
+	var alley = home.get_node("World/Alleys/West")
+	check(same_colour(alley.tile_modulate, home.get_node("World/Yard/Grass").tile_modulate), "the alleys are the yard's lawn")
+	for bush_name in ["DryBushA", "DryBushB"]:
+		var dry = home.get_node_or_null("World/ZoneB/SideYard/%s" % bush_name)
+		var spr = null
+		for node in home.get_node("VisualLayer").get_children():
+			if node is IsoSprite2D and node._logical_owner == dry:
+				spr = node
+		check(spr != null and same_colour(spr.modulate, Color(1.45, 0.80, 0.55)) and not (dry is Area2D) and dry.get_script() == null, "%s: a dry, decorative bush (modulate 1.45, 0.80, 0.55; no forage script)" % bush_name)
 	var misty := {
 		"north of Sam's house": Vector2(160, -120),
 		"west of zone A": Vector2(-1000, 584),
@@ -932,7 +955,6 @@ func test_edge_fog() -> void:
 		"north of zone B's street": Vector2(1760, 400),
 		"beside the road to zone B": Vector2(1200, 470),
 		"south of zone B's houses": Vector2(1900, 1050),
-		"between zone A's houses, past the fence": Vector2(-100, 790),
 		"far off the map": Vector2(5000, 5000),
 	}
 	for spot in misty:

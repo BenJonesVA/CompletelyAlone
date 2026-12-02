@@ -24,7 +24,9 @@ const FADE_WIDTH := 48.0
 ## Near colour at the edge, far colour this far out.
 const FAR_WIDTH := 160.0
 ## Floors closer than this count as one area (the wall between them).
-const CLOSE_GAP := 32.0
+## 80 so a narrow gap between neighbouring houses closes on its own; wider
+## ones (the side yards) get a floor of their own.
+const CLOSE_GAP := 80.0
 ## Mask extends this far past the floors; beyond it the shader is all far.
 const MASK_PAD := 256.0
 ## The rect covers the map plus this much (canvas px).

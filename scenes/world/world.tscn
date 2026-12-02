@@ -357,6 +357,24 @@ texture = ExtResource("21")
 script = ExtResource("9")
 visual_offset = Vector2(0, -10)
 
+[node name="Alleys" type="Node2D" parent="World"]
+
+[node name="West" type="Node2D" parent="World/Alleys"]
+script = ExtResource("3")
+tile_texture = ExtResource("15")
+tile_modulate = Color(0.9, 0.86, 0.64, 1)
+origin = Vector2(-240, 728)
+area_size = Vector2(280, 256)
+tile_step = 64.0
+
+[node name="East" type="Node2D" parent="World/Alleys"]
+script = ExtResource("3")
+tile_texture = ExtResource("15")
+tile_modulate = Color(0.9, 0.86, 0.64, 1)
+origin = Vector2(360, 728)
+area_size = Vector2(280, 256)
+tile_step = 64.0
+
 [node name="PlayerHouse" parent="World" instance=ExtResource("22")]
 
 [node name="House1" parent="World" instance=ExtResource("23")]
