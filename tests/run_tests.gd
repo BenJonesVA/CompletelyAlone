@@ -118,6 +118,7 @@ func _initialize() -> void:
 	test_life_meta()
 	test_life_journal()
 	test_flavor_cooldown()
+	test_status_repeat()
 	test_sams_note()
 	test_previous_selves()
 	test_rng()
@@ -1793,6 +1794,41 @@ func test_life_journal() -> void:
 ## Mood and hope flavour lines don't repeat until the cooldown has passed;
 ## injuries, death and discoveries are never held back. A suppressed
 ## thought is not stored in the life journal.
+func test_status_repeat() -> void:
+	print("-- repeated status sentences --")
+	var notifier: Node = root.get_node("Notifier")
+	notifier.reset()
+	notifier.test_clock_offset_msec = 0
+	var heard: Array = []
+	var listen := func(text: String) -> void: heard.append(text)
+	notifier.message.connect(listen)
+	check(notifier.STATUS_REPEAT_WINDOW_SEC >= 3.0 and notifier.STATUS_REPEAT_WINDOW_SEC <= 8.0, "the window is about 5 s (%.1f)" % notifier.STATUS_REPEAT_WINDOW_SEC)
+	check(notifier.split_sentences("The dog bites you! You're bleeding.") == PackedStringArray(["The dog bites you!", "You're bleeding."]), "sentences split on . ! ?")
+	notifier.send("You're bleeding.")
+	notifier.send("The dog bites you! You're bleeding.")
+	check(heard[-1] == "The dog bites you!", "a status said just before is dropped from the event line ('%s')" % heard[-1])
+	notifier.send("Glass crunches underfoot and slices into you. You're bleeding.")
+	check(heard[-1] == "Glass crunches underfoot and slices into you.", "also when the status came inside another event line")
+	notifier.send("You're bleeding.")
+	check(heard[-1] == "You're bleeding.", "a line that is only the status is never dropped")
+	notifier.test_clock_offset_msec += int(notifier.STATUS_REPEAT_WINDOW_SEC * 1000.0) + 100
+	notifier.send("The dog bites you! You're bleeding.")
+	check(heard[-1] == "The dog bites you! You're bleeding.", "after the window the full line is spoken again")
+	notifier.send("You take the family photo. You couldn't leave it here.")
+	check(heard[-1] == "You take the family photo. You couldn't leave it here.", "ordinary sentences are never stripped")
+	notifier.send("The rotten boards give way and your leg plunges through. Your ankle twists.")
+	check(heard[-1].ends_with("Your ankle twists."), "a different status is still said")
+	# The life journal records what was actually shown.
+	var journal = load("res://scripts/components/life_journal.gd").new()
+	root.add_child(journal)
+	notifier.send("The dog bites you! You're bleeding.")
+	check(heard[-1] == "The dog bites you!", "inside the window again: just the event")
+	check(not journal.entries.is_empty() and journal.entries[-1].text == "The dog bites you!", "the life journal stores the line as shown")
+	journal.queue_free()
+	notifier.message.disconnect(listen)
+	notifier.test_clock_offset_msec = 0
+	notifier.reset()
+
 func test_flavor_cooldown() -> void:
 	section("Flavour-line cooldown")
 	var n = root.get_node("Notifier")
@@ -1845,7 +1881,9 @@ func test_flavor_cooldown() -> void:
 	n.send(death)
 	n.send(discovery)
 	n.send(discovery)
-	check(heard == [injury, injury, death, death, discovery, discovery], "injuries, death and discoveries always get through, even twice in a row")
+	# (The second bite drops its repeated "You're bleeding." -- the event itself
+	# still gets through; see test_status_repeat.)
+	check(heard == [injury, "The dog bites you!", death, death, discovery, discovery], "injuries, death and discoveries always get through, even twice in a row")
 	check(journal.entries.size() == 6, "and all of them are stored")
 	# A flavour line whose text collides with an important one is still the flavour path.
 	# (Coverage: send() does not put the line on the flavour cooldown.)
