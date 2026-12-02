@@ -51,9 +51,11 @@ const NIGHT_GRADE := {
 var _hope: HopeState
 var _hope_overlay: ColorRect
 
-## Journal feed (style guide): three lines on a backdrop; the oldest fades
-## to this much so the feed stays readable. Size is the theme's JournalFeed
-## font (14 px today) so an art pass can change it in one place.
+## Journal feed (style guide): at most three rendered lines on a backdrop
+## -- a message that wraps onto two lines counts as two, so the feed never
+## reads as more than three entries. The oldest fades to JOURNAL_MIN_ALPHA.
+## Size is the theme's JournalFeed font (14 px today) so an art pass can
+## change it in one place.
 const MAX_JOURNAL_LINES := 3
 const JOURNAL_MIN_ALPHA := 0.55
 ## Longest journal line, in px: about 46 characters at 14 px.
@@ -102,11 +104,27 @@ func _on_message(text: String) -> void:
 	label.custom_minimum_size.x = JOURNAL_LINE_WIDTH
 	journal_box.add_child(label)
 	journal_box.get_parent().visible = true
-	while journal_box.get_child_count() > MAX_JOURNAL_LINES:
+	# Drop the oldest messages until what's rendered fits; the newest always
+	# stays, even if it wraps.
+	while journal_box.get_child_count() > 1 and journal_rendered_lines() > MAX_JOURNAL_LINES:
 		var oldest := journal_box.get_child(0)
 		journal_box.remove_child(oldest)
 		oldest.queue_free()
 	_refresh_journal_fade()
+
+## How many lines a feed label renders at JOURNAL_LINE_WIDTH.
+func journal_rows_of(label: Label) -> int:
+	var font := label.get_theme_font("font")
+	var size := label.get_theme_font_size("font_size")
+	var height := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, JOURNAL_LINE_WIDTH, size).y
+	return maxi(roundi(height / font.get_height(size)), 1)
+
+## Rendered lines in the feed right now (wrapped messages count per line).
+func journal_rendered_lines() -> int:
+	var rows := 0
+	for label in journal_box.get_children():
+		rows += journal_rows_of(label)
+	return rows
 
 func _refresh_journal_fade() -> void:
 	var lines := journal_box.get_children()

@@ -2215,6 +2215,25 @@ func test_legibility() -> void:
 	check(hud.JOURNAL_MIN_ALPHA >= 0.5, "and its oldest line stays readable")
 	var feed_lines = hud.journal_box.get_children()
 	check(feed_lines[0].text == "Line 3" and feed_lines[-1].text == "Line 5", "the newest three, oldest first")
+	# Wrapped messages count by what's rendered: never more than three lines.
+	var long_lines := ["Glass crunches underfoot and slices into you. You're bleeding.",
+		"The dog bites you!", "You take the family photo. You couldn't leave it here.",
+		"The rotten boards give way and your leg plunges through. Your ankle twists.",
+		"Short one.", "Another fairly long line that will have to wrap onto a second row."]
+	for line in long_lines:
+		root.get_node("Notifier").send(line)
+		check(hud.journal_rendered_lines() <= hud.MAX_JOURNAL_LINES, "at most three rendered lines after '%s' (%d)" % [line.left(20), hud.journal_rendered_lines()])
+	check(hud.journal_box.get_child(hud.journal_box.get_child_count() - 1).text == long_lines[-1], "the newest message always stays")
+	var wrapped := Label.new()
+	wrapped.theme_type_variation = "JournalFeed"
+	wrapped.text = long_lines[0]
+	hud.journal_box.add_child(wrapped)
+	check(hud.journal_rows_of(wrapped) == 2, "a long message counts as two rendered lines")
+	hud.journal_box.remove_child(wrapped)
+	wrapped.free()
+	for i in 6:
+		root.get_node("Notifier").send("Line %d" % i)
+	feed_lines = hud.journal_box.get_children()
 	check(feed_lines[0].modulate.a < feed_lines[1].modulate.a and is_equal_approx(feed_lines[-1].modulate.a, 1.0) and feed_lines[0].modulate.a >= hud.JOURNAL_MIN_ALPHA, "older lines fade (%.2f, %.2f, 1.00); the newest is full" % [feed_lines[0].modulate.a, feed_lines[1].modulate.a])
 	var theme_size: int = theme.get_font_size("font_size", "JournalFeed")
 	check(theme_size == 14 and feed_lines[0].theme_type_variation == "JournalFeed" and feed_lines[0].get_theme_font_size("font_size") == theme_size, "14 px from the JournalFeed theme constant, not hardcoded")
