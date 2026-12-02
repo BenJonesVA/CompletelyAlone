@@ -75,6 +75,7 @@ func _initialize() -> void:
 
 	test_dev_save_guard()
 	test_audio_credits()
+	test_audio_buses()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -227,6 +228,41 @@ func test_audio_credits() -> void:
 		if line.begins_with("| assets/") and ("CC-BY" in line or "OGA-BY" in line):
 			by_rows += 1
 	check(by_rows == 0, "no CC-BY, CC-BY-SA or OGA-BY sound is listed")
+
+## MUST 4: buses, streams, and the Settings sliders still drive them.
+func test_audio_buses() -> void:
+	section("Audio buses")
+	var audio = root.get_node("Audio")
+	var st = root.get_node("Settings")
+	for bus in ["Radio", "Ambient"]:
+		var i := AudioServer.get_bus_index(bus)
+		check(i >= 0 and AudioServer.get_bus_send(i) == &"Music", "the %s bus exists and feeds Music (no fourth slider)" % bus)
+	check(AudioServer.get_bus_index("SFX") >= 0, "the SFX bus is still there")
+	var missing: Array = []
+	for sound in audio.SOUNDS:
+		for rel in audio.SOUNDS[sound]:
+			if not (audio.stream(rel) is AudioStream):
+				missing.append(rel)
+	for rel in [audio.AMBIENT_DAY, audio.AMBIENT_NIGHT]:
+		if not (audio.stream(rel) is AudioStream):
+			missing.append(rel)
+	check(missing.is_empty(), "every sound loads as a stream %s" % str(missing))
+	var before: int = audio.count("pickup")
+	var p: AudioStreamPlayer = audio.play("pickup")
+	check(audio.count("pickup") == before + 1 and p != null and p.stream != null and p.bus == &"SFX", "play() puts a stream on the SFX bus and counts it")
+	check(audio.play("radio_static").bus == &"Radio" and audio.play("death").bus == &"Music", "the radio goes out on Radio, the death sting on Music")
+	var music := AudioServer.get_bus_index("Music")
+	var sfx := AudioServer.get_bus_index("SFX")
+	var old_music: float = st.music_volume
+	var old_sfx: float = st.sfx_volume
+	st.set_volume("music_volume", 0.0)
+	check(AudioServer.is_bus_mute(music), "Music at 0 mutes Music, and with it Radio and Ambient")
+	st.set_volume("music_volume", 0.5)
+	check(not AudioServer.is_bus_mute(music) and absf(AudioServer.get_bus_volume_db(music) - linear_to_db(0.5)) < 0.01, "the Music slider sets the Music bus")
+	st.set_volume("sfx_volume", 0.25)
+	check(absf(AudioServer.get_bus_volume_db(sfx) - linear_to_db(0.25)) < 0.01, "the SFX slider sets the SFX bus")
+	st.set_volume("music_volume", old_music)
+	st.set_volume("sfx_volume", old_sfx)
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()

@@ -1,0 +1,135 @@
+extends Node
+
+## Minimal sound (release MUST 4): short dry one-shots on the SFX bus, the
+## radio on Radio and the day/night loops on Ambient. Radio and Ambient are
+## children of Music, so the Settings Music slider drives both and there is
+## no fourth slider. Every file is CC0, see docs/audio-credits.md.
+##
+## Nothing here decides anything: game code calls play() at moments that
+## already exist (a step, a pickup, a meal, a dog's state, the radio's
+## result, a collapse, a death). plays counts each call so the tests can
+## check the wiring without an audio device.
+
+const DIR := "res://assets/audio/"
+const SOUNDS := {
+	"footstep": ["sfx/footstep_01.ogg", "sfx/footstep_02.ogg", "sfx/footstep_03.ogg", "sfx/footstep_04.ogg", "sfx/footstep_05.ogg"],
+	"pickup": ["sfx/pickup.ogg"],
+	"eat": ["sfx/eat.ogg"],
+	"drink": ["sfx/drink.ogg"],
+	"dog_bark": ["sfx/dog_bark.ogg"],
+	"dog_growl": ["sfx/dog_growl.ogg"],
+	"dog_whine": ["sfx/dog_whine.ogg"],
+	"collapse": ["stings/collapse.ogg"],
+	"death": ["stings/death.ogg"],
+	"radio_static": ["radio/radio_static.ogg"],
+	"radio_music": ["radio/radio_music.ogg"],
+	"radio_voice": ["radio/radio_voice.ogg"],
+}
+## Quiet by default: the world is meant to feel empty.
+const VOLUME_DB := {
+	"footstep": -20.0, "pickup": -14.0, "eat": -12.0, "drink": -12.0,
+	"dog_bark": -10.0, "dog_growl": -10.0, "dog_whine": -12.0,
+	"collapse": -6.0, "death": -8.0,
+	"radio_static": -16.0, "radio_music": -12.0, "radio_voice": -12.0,
+}
+const BUS := {
+	"death": "Music",
+	"radio_static": "Radio", "radio_music": "Radio", "radio_voice": "Radio",
+}
+const SFX_BUS := "SFX"
+const RADIO_BUS := "Radio"
+const AMBIENT_BUS := "Ambient"
+const AMBIENT_DAY := "ambient/ambient_day.ogg"
+const AMBIENT_NIGHT := "ambient/ambient_night.ogg"
+const AMBIENT_DAY_DB := -16.0
+const AMBIENT_NIGHT_DB := -14.0
+const SILENT_DB := -60.0
+## How long the looping station plays before it fades back into nothing.
+const RADIO_MUSIC_SECONDS := 14.0
+const RADIO_FADE_SECONDS := 2.0
+## Sounds from the world (a dog) fade with distance and stop at this range.
+const HEAR_RANGE := 700.0
+const POOL_SIZE := 8
+
+## name -> how many times it was played (tests read this).
+var plays := {}
+## name -> the AudioStreamPlayer it last went out on.
+var last_player := {}
+## Times the ambient's louder layer flipped between day and night.
+var ambient_switches := 0
+var ambient_layer := ""
+
+var _streams := {}
+var _pool: Array[AudioStreamPlayer] = []
+var _rng := RandomNumberGenerator.new()
+var _ambient_on := false
+var _ambient_day: AudioStreamPlayer
+var _ambient_night: AudioStreamPlayer
+var _radio: Array[AudioStreamPlayer] = []
+var _radio_tween: Tween
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_rng.randomize()
+	for i in POOL_SIZE:
+		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
+		add_child(p)
+		_pool.append(p)
+	_ambient_day = _loop_player(AMBIENT_DAY)
+	_ambient_night = _loop_player(AMBIENT_NIGHT)
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.bus = RADIO_BUS
+		add_child(p)
+		_radio.append(p)
+
+func stream(rel: String) -> AudioStream:
+	if not _streams.has(rel):
+		_streams[rel] = load(DIR + rel)
+	return _streams[rel]
+
+## One-shot. volume_offset_db is added to the sound's own level.
+func play(sound: String, volume_offset_db := 0.0) -> AudioStreamPlayer:
+	if not SOUNDS.has(sound):
+		push_warning("Audio: no sound called %s" % sound)
+		return null
+	var files: Array = SOUNDS[sound]
+	var p := _free_player()
+	p.stop()
+	p.stream = stream(files[_rng.randi() % files.size()])
+	p.bus = BUS.get(sound, SFX_BUS)
+	p.volume_db = VOLUME_DB.get(sound, 0.0) + volume_offset_db
+	p.play()
+	plays[sound] = int(plays.get(sound, 0)) + 1
+	last_player[sound] = p
+	return p
+
+## A sound from somewhere in the world, quieter the further it is from
+## where you stand (logical coordinates). Out of earshot: nothing.
+func play_at(sound: String, at: Vector2) -> AudioStreamPlayer:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var distance := at.distance_to(player.global_position) if player != null else 0.0
+	if distance > HEAR_RANGE:
+		return null
+	return play(sound, -18.0 * distance / HEAR_RANGE)
+
+func count(sound: String) -> int:
+	return int(plays.get(sound, 0))
+
+func _free_player() -> AudioStreamPlayer:
+	for p in _pool:
+		if not p.playing:
+			return p
+	return _pool[0]
+
+func _loop_player(rel: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = AMBIENT_BUS
+	var s := stream(rel)
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	p.stream = s
+	p.volume_db = SILENT_DB
+	add_child(p)
+	return p
