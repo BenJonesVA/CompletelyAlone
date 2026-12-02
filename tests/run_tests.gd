@@ -950,9 +950,22 @@ func test_lighting() -> void:
 	tm.time_of_day = 12.0
 	home._update_lighting()
 	check(home.get_node("CanvasModulate").color.is_equal_approx(home.DAY_COLOR)
-			and RenderingServer.get_default_clear_color().is_equal_approx(home.DAY_FOG_COLOR), "noon: no tint, day fog")
+			and RenderingServer.get_default_clear_color().is_equal_approx(home.DAY_FOG_COLOR), "noon: warm-grey ambient, day fog")
+	check(home.DAY_COLOR.r > home.DAY_COLOR.b and home.DAY_COLOR.r < 1.0, "the noon ambient is a warm grey, not white")
+	# Day grade (style guide P0 #3).
+	hud._update_grade()
+	check(absf(hud.get_base_desaturation() - 0.35) < 0.001, "noon: base desaturation 0.35 (%.2f)" % hud.get_base_desaturation())
+	var mat := hud.get_node("HopeOverlay").material as ShaderMaterial
+	check(absf(mat.get_shader_parameter("cap") - 0.88) < 0.001 and absf(mat.get_shader_parameter("vignette_base") - 0.18) < 0.001, "noon: capped white, soft base vignette")
+	tm.time_of_day = 23.0
+	hud._update_grade()
+	check(absf(hud.get_base_desaturation() - 0.20) < 0.001 and absf(mat.get_shader_parameter("cap") - 1.0) < 0.001, "night: less grey, no cap")
+	check((mat.get_shader_parameter("lift") as Vector3).z > (mat.get_shader_parameter("lift") as Vector3).x, "night lift is blue")
+	var grass = home.get_node("World/Yard/Grass")
+	check(grass.tile_modulate.is_equal_approx(Color(0.9, 0.86, 0.64)) and grass.get_child(0).modulate.is_equal_approx(grass.tile_modulate), "the lawn is tinted olive")
 	tm.time_of_day = saved_time
 	home._update_lighting()
+	hud._update_grade()
 
 func test_legibility() -> void:
 	section("Legibility")

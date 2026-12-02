@@ -32,6 +32,16 @@ var _illness: IllnessState
 const MAX_DESATURATION := 0.7
 const OVERLAY_EASE := 0.5
 
+## Base grade by time of day (Visual Style Guide v1, P0 #3), blended by
+## TimeManager.get_darkness(). Day: warm-grey overcast with some colour left
+## for hope to drain; night: less desaturated, blue lift, no white cap.
+const DAY_GRADE := {
+	"base_desat": 0.35, "lift": Vector3(0.028, 0.026, 0.022), "cap": 0.88, "vignette_base": 0.18,
+}
+const NIGHT_GRADE := {
+	"base_desat": 0.20, "lift": Vector3(0.020, 0.032, 0.060), "cap": 1.0, "vignette_base": 0.30,
+}
+
 var _hope: HopeState
 var _hope_overlay: ColorRect
 
@@ -52,6 +62,7 @@ func _ready() -> void:
 	_hope_overlay.material = material
 	add_child(_hope_overlay)
 	move_child(_hope_overlay, 0)
+	_update_grade()
 	TimeManager.time_changed.connect(_on_time_changed)
 	Notifier.message.connect(_on_message)
 	var stage_timer := Timer.new()
@@ -196,6 +207,7 @@ func _on_time_changed(time_of_day: float, day: int) -> void:
 	var hour := int(time_of_day)
 	var minute := int((time_of_day - hour) * 60.0)
 	time_label.text = "Day %d — %02d:%02d" % [day, hour, minute]
+	_update_grade()
 
 func _update_critical_overlay() -> void:
 	var worst: float = min(min(hunger_bar.value, thirst_bar.value), min(fatigue_bar.value, health_bar.value))
@@ -208,6 +220,21 @@ func _update_critical_overlay() -> void:
 
 func _process(delta: float) -> void:
 	_update_hope_overlay(minf(delta * OVERLAY_EASE, 1.0))
+
+## Blends the base grade between day and night values.
+func _update_grade() -> void:
+	var darkness := TimeManager.get_darkness()
+	var material := _hope_overlay.material as ShaderMaterial
+	for key in DAY_GRADE:
+		var day_value = DAY_GRADE[key]
+		var night_value = NIGHT_GRADE[key]
+		if day_value is Vector3:
+			material.set_shader_parameter(key, (day_value as Vector3).lerp(night_value, darkness))
+		else:
+			material.set_shader_parameter(key, lerpf(day_value, night_value, darkness))
+
+func get_base_desaturation() -> float:
+	return _shader_float("base_desat")
 
 ## Eases the greying toward where hope is now.
 func _update_hope_overlay(weight: float) -> void:

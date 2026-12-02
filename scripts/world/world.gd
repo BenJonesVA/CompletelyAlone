@@ -8,8 +8,9 @@ extends Node2D
 ## from DAY_COLOR to NIGHT_COLOR by TimeManager.get_darkness(). Night is
 ## moonlit blue: dark, but you can still see yourself, a dog and a room.
 ## The guide paint-over said (0.36, 0.46, 0.74); nudged up in-engine so the
-## grey strays separate from the road at 23:00. Lights stay off for now.
-const DAY_COLOR := Color(1, 1, 1, 1)
+## grey strays separate from the road at 23:00. Day is the guide's warm-grey
+## noon; the grade shader (hud.gd) adds the day/night desaturation on top.
+const DAY_COLOR := Color(0.90, 0.89, 0.86, 1) # warm-grey overcast noon
 const NIGHT_COLOR := Color(0.42, 0.52, 0.80, 1)
 ## The clear colour shows past the map edge (the camera has no limits). It
 ## follows the same lerp as fog -- never pure black, and never lighter than

@@ -10,6 +10,8 @@ extends Node2D
 @export var origin := Vector2.ZERO
 @export var area_size := Vector2(320, 224)
 @export var tile_step := 64.0
+## Tints every tile (the yard's lawn is pulled toward a muted olive).
+@export var tile_modulate := Color(1, 1, 1, 1)
 
 func _ready() -> void:
 	if tile_texture == null:
@@ -24,5 +26,6 @@ func _ready() -> void:
 			var logical := start + Vector2((col + 0.5) * tile_step, (row + 0.5) * tile_step)
 			var tile := Sprite2D.new()
 			tile.texture = tile_texture
+			tile.modulate = tile_modulate
 			add_child(tile)
 			tile.global_position = IsoProjection.project(logical)
