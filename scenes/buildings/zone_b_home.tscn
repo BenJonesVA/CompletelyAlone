@@ -325,7 +325,7 @@ visual_offset = Vector2(0, -6)
 
 [node name="WiltedBouquet" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(222, -24)
+position = Vector2(236, -54)
 script = ExtResource("zb_examinable")
 examine_text = "Flowers in cellophane, left on the step. They went brown a long time ago."
 
@@ -339,7 +339,7 @@ visual_offset = Vector2(0, -3)
 
 [node name="BackSoonSign" type="Area2D" parent="."]
 input_pickable = false
-position = Vector2(206, -20)
+position = Vector2(160, -44)
 script = ExtResource("zb_examinable")
 examine_text = "A square of cardboard propped by the door. BACK SOON, in marker."
 

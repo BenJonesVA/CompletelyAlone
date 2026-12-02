@@ -465,7 +465,7 @@ func test_zone_b_layout() -> void:
 	check(box_passes(Vector2(2150, 536), Vector2(2300, 536)) and box_passes(Vector2(2150, 616), Vector2(2300, 616)), "both lanes past it stay open")
 	check(not box_passes(Vector2(2150, 572), Vector2(2300, 572)), "but not through it")
 	# The doorstep.
-	var props := {"Doormat": Vector2(240, -26), "PackedBags": Vector2(284, -30), "WiltedBouquet": Vector2(222, -24), "BackSoonSign": Vector2(206, -20)}
+	var props := {"Doormat": Vector2(240, -26), "PackedBags": Vector2(284, -30), "WiltedBouquet": Vector2(236, -54), "BackSoonSign": Vector2(160, -44)}
 	for n in props:
 		check(hb.get_node_or_null(n) != null and hb.get_node(n).position == props[n], "%s at the home's door" % n)
 	check(hb.get_node("WiltedBouquet").examine_text != "" and hb.get_node("BackSoonSign").examine_text.contains("BACK SOON"), "the bouquet and the sign can be looked at")
