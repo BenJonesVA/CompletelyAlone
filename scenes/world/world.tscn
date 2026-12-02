@@ -33,6 +33,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/wild_dog_iso.png" id="29"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/stray_dog_iso.png" id="30"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://scenes/zones/zone_b.tscn" id="zone_b"]
 
 [sub_resource type="RectangleShape2D" id="Rect_720x16"]
 size = Vector2(720, 16)
@@ -84,6 +85,9 @@ size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="Rect_16x16"]
 size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x64"]
+size = Vector2(16, 64)
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -149,6 +153,14 @@ shape = SubResource("Rect_248x16")
 position = Vector2(1016, 720)
 shape = SubResource("Rect_80x16")
 
+[node name="EastNorthCap" type="CollisionShape2D" parent="World/Street/Walls"]
+position = Vector2(1048, 488)
+shape = SubResource("Rect_16x64")
+
+[node name="EastSouthCap" type="CollisionShape2D" parent="World/Street/Walls"]
+position = Vector2(1048, 680)
+shape = SubResource("Rect_16x64")
+
 [node name="FenceArt" type="Node2D" parent="World/Street"]
 script = ExtResource("6")
 wall_texture = ExtResource("7")
@@ -160,9 +172,6 @@ fades = false
 position = Vector2(-728, 584)
 shape = SubResource("Rect_16x288")
 
-[node name="East" type="CollisionShape2D" parent="World/Street/Bounds"]
-position = Vector2(1048, 584)
-shape = SubResource("Rect_16x288")
 
 [node name="AbandonedCar" type="StaticBody2D" parent="World/Street"]
 position = Vector2(-680, 560)
@@ -176,7 +185,7 @@ script = ExtResource("9")
 visual_offset = Vector2(0, -7)
 
 [node name="FallenTree" type="StaticBody2D" parent="World/Street"]
-position = Vector2(1010, 584)
+position = Vector2(1010, 534)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Street/FallenTree"]
 shape = SubResource("Rect_14x140")
@@ -357,6 +366,8 @@ position = Vector2(40, 728)
 
 [node name="House3" parent="World" instance=ExtResource("25")]
 position = Vector2(640, 728)
+
+[node name="ZoneB" parent="World" instance=ExtResource("zone_b")]
 
 [node name="Remains" type="Node2D" parent="World"]
 script = ExtResource("remains_holder")

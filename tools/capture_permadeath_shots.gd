@@ -33,6 +33,11 @@ func _initialize() -> void:
 	tm.time_changed.emit(12.0, tm.day)
 	await frames(20)
 	es = game.end_screen
+	# Zone B and the road there.
+	for spot in [["00a_connector", Vector2(1100, 626)], ["00b_zone_b_street_west", Vector2(1560, 600)], ["00c_zone_b_street_east", Vector2(1960, 600)], ["00d_zone_b_home", Vector2(1560, 860)], ["00e_zone_b_house", Vector2(1950, 860)]]:
+		player.global_position = spot[1]
+		await frames(12)
+		await save(spot[0])
 	player.global_position = Vector2(300, 590)
 	game.get_node("LifeState").collapses = 1
 	player.survival_stats.thirst = 0.0

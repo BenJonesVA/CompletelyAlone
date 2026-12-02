@@ -1,0 +1,138 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="floor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/sidewalk_tile_iso.png" id="sidewalk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/road_tile_iso.png" id="road"]
+[ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="walls"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/fence_iso.png" id="fence"]
+[ext_resource type="Script" path="res://scripts/world/place.gd" id="place"]
+
+[sub_resource type="RectangleShape2D" id="Rect_320x16"]
+size = Vector2(320, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x64"]
+size = Vector2(16, 64)
+
+[sub_resource type="RectangleShape2D" id="Rect_832x16"]
+size = Vector2(832, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_16x288"]
+size = Vector2(16, 288)
+
+[sub_resource type="RectangleShape2D" id="Rect_40x16"]
+size = Vector2(40, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_48x16"]
+size = Vector2(48, 16)
+
+[sub_resource type="RectangleShape2D" id="Rect_800x256"]
+size = Vector2(800, 256)
+
+[sub_resource type="RectangleShape2D" id="Rect_320x128"]
+size = Vector2(320, 128)
+
+[node name="ZoneB" type="Node2D"]
+
+[node name="Connector" type="Node2D" parent="."]
+
+[node name="Road" type="Node2D" parent="Connector"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1040, 520)
+area_size = Vector2(320, 128)
+tile_step = 64.0
+
+[node name="Walls" type="StaticBody2D" parent="Connector"]
+
+[node name="North" type="CollisionShape2D" parent="Connector/Walls"]
+position = Vector2(1200, 512)
+shape = SubResource("Rect_320x16")
+
+[node name="South" type="CollisionShape2D" parent="Connector/Walls"]
+position = Vector2(1200, 656)
+shape = SubResource("Rect_320x16")
+
+[node name="FenceArt" type="Node2D" parent="Connector"]
+script = ExtResource("walls")
+wall_texture = ExtResource("fence")
+fades = false
+
+[node name="Place" type="Area2D" parent="Connector"]
+input_pickable = false
+position = Vector2(1200, 584)
+script = ExtResource("place")
+place_id = "zone_b_road"
+indoors = false
+zone_id = "zone_b"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Connector/Place"]
+shape = SubResource("Rect_320x128")
+
+[node name="Street" type="Node2D" parent="."]
+
+[node name="NorthSidewalk" type="Node2D" parent="Street"]
+script = ExtResource("floor")
+tile_texture = ExtResource("sidewalk")
+origin = Vector2(1360, 456)
+area_size = Vector2(800, 64)
+tile_step = 64.0
+
+[node name="Road" type="Node2D" parent="Street"]
+script = ExtResource("floor")
+tile_texture = ExtResource("road")
+origin = Vector2(1360, 520)
+area_size = Vector2(800, 128)
+tile_step = 64.0
+
+[node name="SouthSidewalk" type="Node2D" parent="Street"]
+script = ExtResource("floor")
+tile_texture = ExtResource("sidewalk")
+origin = Vector2(1360, 648)
+area_size = Vector2(800, 64)
+tile_step = 64.0
+
+[node name="Walls" type="StaticBody2D" parent="Street"]
+
+[node name="North" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(1760, 448)
+shape = SubResource("Rect_832x16")
+
+[node name="WestNorth" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(1352, 488)
+shape = SubResource("Rect_16x64")
+
+[node name="WestSouth" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(1352, 680)
+shape = SubResource("Rect_16x64")
+
+[node name="East" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(2168, 584)
+shape = SubResource("Rect_16x288")
+
+[node name="South0" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(1364, 720)
+shape = SubResource("Rect_40x16")
+
+[node name="South1" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(1756, 720)
+shape = SubResource("Rect_40x16")
+
+[node name="South2" type="CollisionShape2D" parent="Street/Walls"]
+position = Vector2(2152, 720)
+shape = SubResource("Rect_48x16")
+
+[node name="FenceArt" type="Node2D" parent="Street"]
+script = ExtResource("walls")
+wall_texture = ExtResource("fence")
+fades = false
+
+[node name="Place" type="Area2D" parent="Street"]
+input_pickable = false
+position = Vector2(1760, 584)
+script = ExtResource("place")
+place_id = "zone_b_street"
+indoors = false
+zone_id = "zone_b"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Street/Place"]
+shape = SubResource("Rect_800x256")

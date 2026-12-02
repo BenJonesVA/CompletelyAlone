@@ -73,6 +73,7 @@ func _initialize() -> void:
 	await test_collapse_vs_death()
 	await test_handoff()
 	await test_end_screen()
+	await test_zone_b()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -293,6 +294,37 @@ func test_collapse_vs_death() -> void:
 	player.remove_meta(DC.BITTEN_AT_META)
 	check(DC.compute(player)["id"] == "body", "otherwise the body had nothing left")
 	reset_player()
+
+func place_by_id(id: String) -> Node:
+	for place in home.get_tree().get_nodes_in_group("place"):
+		if place.place_id == id:
+			return place
+	return null
+
+func test_zone_b() -> void:
+	section("Zone B")
+	var street_b = place_by_id("zone_b_street")
+	check(street_b != null and street_b.zone_id == "zone_b" and not street_b.indoors, "Zone B has its own street")
+	check(place_by_id("zone_b_road") != null, "joined to zone A by a road")
+	await physics_frame
+	var space = player.get_world_2d().direct_space_state
+	# A survivor-sized box can pass the fallen tree and go all the way.
+	var box = PhysicsShapeQueryParameters2D.new()
+	var shape = RectangleShape2D.new()
+	shape.size = Vector2(32, 32)
+	box.shape = shape
+	box.exclude = [player.get_rid()]
+	box.transform = Transform2D(0.0, Vector2(900, 626))
+	box.motion = Vector2(1200, 0)
+	var motion = space.cast_motion(box)
+	check(motion.size() == 2 and motion[0] == 1.0, "a survivor can walk from zone A's street into zone B, past the fallen tree")
+	for y in [470.0, 700.0]:
+		var side = PhysicsRayQueryParameters2D.create(Vector2(1000, y), Vector2(1400, y))
+		side.exclude = [player.get_rid()]
+		check(not space.intersect_ray(side).is_empty(), "but only the road (sidewalk at y %d is fenced)" % int(y))
+	var east = PhysicsRayQueryParameters2D.create(Vector2(2100, 584), Vector2(2400, 584))
+	east.exclude = [player.get_rid()]
+	check(not space.intersect_ray(east).is_empty(), "and zone B's street ends in a fence")
 
 func test_end_screen() -> void:
 	section("End screen")
