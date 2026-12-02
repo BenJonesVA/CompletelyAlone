@@ -36,6 +36,7 @@ func _initialize() -> void:
 	var spots = [
 		["zb_day_connector", Vector2(1200, 600)],
 		["zb_day_street_home", Vector2(1640, 610)],
+		["zb_day_home_doorstep", Vector2(1700, 600)],
 		["zb_day_street_car", Vector2(2200, 600)],
 		["zb_day_home_inside", Vector2(1560, 860)],
 		["zb_day_house_inside", Vector2(2040, 860)],
