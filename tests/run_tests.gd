@@ -96,6 +96,7 @@ func _initialize() -> void:
 	test_hope_feedback()
 	test_companion()
 	test_dog_daily_food()
+	await test_dog_risk()
 	test_save_round_trip()
 	test_save_robustness()
 	test_dog_save()
@@ -136,6 +137,12 @@ func reset_player() -> void:
 		stray_dog.last_fed_day = 0
 		stray_dog.hanging_back = false
 		stray_dog.returned = false
+		if stray_dog.dead:
+			stray_dog.dead = false
+			stray_dog.get_node("CollisionShape2D").disabled = false
+			stray_dog._sprite.flip_v = false
+			stray_dog._sprite.modulate = Color.WHITE
+		stray_dog.health = stray_dog.tuning.health
 		stray_dog._offering = false
 		stray_dog.velocity = Vector2.ZERO
 		stray_dog.global_position = stray_dog.home_position
@@ -508,6 +515,59 @@ func test_dog_daily_food() -> void:
 	check(dog.last_fed_day == 7 and dog.returned, "last fed day and a dog that left survive a save")
 	clear_test_saves()
 	tm.day = today
+	reset_player()
+
+func test_dog_risk() -> void:
+	section("Companion: risk")
+	reset_player()
+	var stray = home.get_node("World/StrayDogA")
+	tame_yard_dog()
+	var lines := []
+	var listen := func(t): lines.append(t)
+	root.get_node("Notifier").message.connect(listen)
+	stray.global_position = dog.global_position + Vector2(60, 0)
+	dog._growl_timer = 0.0
+	dog._growl_check(0.1)
+	check(lines.has("Your dog growls low at something out there."), "near another dog it growls")
+	lines.clear()
+	dog._growl_check(0.1)
+	check(lines.is_empty(), "but not every frame")
+	# A feral dog goes for the nearer of you.
+	player.global_position = stray.global_position + Vector2(60, 0)
+	dog.global_position = stray.global_position + Vector2(20, 0)
+	stray.state = stray.State.CHASE
+	var health_before = stats.health
+	stray.bite_timer = 0.0
+	stray._process_chase(player)
+	check(dog.health == dog.tuning.health - dog.tuning.bite_damage and stats.health == health_before,
+			"a nearer companion is bitten instead of you")
+	for _i in 3:
+		stray.bite_timer = 0.0
+		stray._process_chase(player)
+	check(dog.dead and dog.state == dog.State.DEAD and not dog.companion, "four bites kill it")
+	await physics_frame
+	check(dog.get_node("CollisionShape2D").disabled and dog.is_inside_tree() and not dog.is_queued_for_deletion(),
+			"the body stays, no collision")
+	check(hope.effects.filter(func(e): return e["id"] == "dog_died").size() == 1, "its death is a heavy mood")
+	check(lines.filter(func(t): return t.begins_with("Your dog lies still")).size() == 1, "and one journal line")
+	var at = dog.global_position
+	dog._physics_process(0.1)
+	check(dog.global_position == at and dog.get_actions(player).is_empty(), "a dead dog doesn't move or act")
+	stray.bite_timer = 0.0
+	player.global_position = stray.global_position + Vector2(20, 0)
+	stray._process_chase(player)
+	check(stats.health < health_before, "with it gone, the feral dog comes for you")
+	root.get_node("Notifier").message.disconnect(listen)
+	var sm = root.get_node("SaveManager")
+	clear_test_saves()
+	sm.save_game()
+	reset_player()
+	check(not dog.dead, "(reset)")
+	sm.load_game()
+	check(dog.dead and dog.state == dog.State.DEAD and not dog.companion, "a dead dog stays dead after a save")
+	await physics_frame
+	check(dog.get_node("CollisionShape2D").disabled, "and has no collision")
+	clear_test_saves()
 	reset_player()
 
 func test_save_round_trip() -> void:

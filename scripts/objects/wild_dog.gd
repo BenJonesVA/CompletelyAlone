@@ -8,7 +8,9 @@ class_name WildDog
 ## FLEE  - scared off by a click; runs away for a while.
 ## FOLLOW - a companion stays with you and does not bite. Fed once a day: one
 ##          missed morning it hangs back, the next it leaves for its den and
-##          is harder to win back.
+##          is harder to win back. It growls near other dogs; a feral dog
+##          bites whichever of you is nearer.
+## DEAD  - killed by a feral dog. The body stays (collision off); never freed.
 ## A nocturnal stray rests by day and roams the street at night, when it also
 ## spots you from much further away. The yard dog isn't nocturnal: it roams
 ## its patch around the clock.
@@ -17,7 +19,8 @@ class_name WildDog
 ## res://resources/tuning/dog_tuning.tres). Saved under its scene path, like
 ## every other saveable, so the node name is its stable id.
 
-enum State { REST, ROAM, CHASE, FLEE, FOLLOW }
+## Append only: states are saved as ints.
+enum State { REST, ROAM, CHASE, FLEE, FOLLOW, DEAD }
 
 const DEFAULT_TUNING: DogTuning = preload("res://resources/tuning/dog_tuning.tres")
 
@@ -40,6 +43,11 @@ var last_fed_day := 0
 var hanging_back := false
 ## Left you once; winning it back takes returned_feedings_needed.
 var returned := false
+var health := 0.0
+var dead := false
+var _growl_timer := 0.0
+## The art, kept before IsoSprite2D reparents it, for the dead look.
+var _sprite: Sprite2D
 var bite_timer := 0.0
 var wander_target := Vector2.ZERO
 var scare_timer := 0.0
@@ -57,6 +65,8 @@ func _ready() -> void:
 	add_to_group("saveable")
 	if tuning == null:
 		tuning = DEFAULT_TUNING
+	health = tuning.health
+	_sprite = get_node_or_null("Sprite2D") as Sprite2D
 	home_position = global_position
 	TimeManager.morning_arrived.connect(_on_morning)
 	state = _idle_state()
@@ -79,6 +89,8 @@ func get_save_data() -> Dictionary:
 		"last_fed_day": last_fed_day,
 		"hanging_back": hanging_back,
 		"returned": returned,
+		"health": health,
+		"dead": dead,
 		"position": SaveUtil.vector2_to_save(global_position),
 	}
 
@@ -90,12 +102,16 @@ func apply_save_data(data: Dictionary) -> void:
 	last_fed_day = SaveUtil.get_int(data, "last_fed_day", 0)
 	hanging_back = companion and SaveUtil.get_bool(data, "hanging_back", false)
 	returned = SaveUtil.get_bool(data, "returned", false)
+	health = clampf(SaveUtil.get_float(data, "health", tuning.health), 0.0, tuning.health)
+	if SaveUtil.get_bool(data, "dead", false):
+		_set_dead()
+		return
 	_offering = false
 	velocity = Vector2.ZERO
 	var saved_state := SaveUtil.get_int(data, "state", _idle_state())
 	if companion:
 		state = State.FOLLOW
-	elif saved_state >= 0 and saved_state < State.size() and saved_state != State.FOLLOW:
+	elif saved_state >= 0 and saved_state < State.size() and saved_state != State.FOLLOW and saved_state != State.DEAD:
 		state = saved_state as State
 	else:
 		state = _idle_state()
@@ -141,6 +157,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Interactable-style choices; see Interactable.get_actions().
 func get_actions(player: Player) -> Array:
+	if dead:
+		return []
 	if companion:
 		if not fed_today() and _find_offer_slot(player.inventory) >= 0:
 			return [{"label": "Feed it", "callable": feed.bind(player)}]
@@ -153,7 +171,9 @@ func get_actions(player: Player) -> Array:
 
 ## Only reached with no actions, i.e. once it's your companion.
 func interact(_player_node: Player) -> void:
-	if companion:
+	if dead:
+		Notifier.send("It doesn't move.")
+	elif companion:
 		Notifier.send("It keeps its distance, watching your hands." if hanging_back else "It stays by you.")
 
 func fed_today() -> bool:
@@ -303,6 +323,57 @@ func _find_offer_slot(inventory: Inventory) -> int:
 			return i
 	return -1
 
+## A feral dog's bite. Only a companion is ever bitten.
+func take_bite(amount: float) -> void:
+	if dead:
+		return
+	health = maxf(health - amount, 0.0)
+	if health <= 0.0:
+		_die()
+	else:
+		Notifier.send("The feral dog gets its teeth into your dog!")
+
+func _die() -> void:
+	_set_dead()
+	Notifier.send("Your dog lies still in the road. It doesn't get up.")
+	var player := _get_player()
+	if player != null:
+		player.hope_state.feel("dog_died", tuning.died_hope, 2.0, 96.0)
+
+## Dead for good: no collision, no thinking, the body stays where it fell.
+func _set_dead() -> void:
+	dead = true
+	companion = false
+	hanging_back = false
+	_offering = false
+	health = 0.0
+	state = State.DEAD
+	velocity = Vector2.ZERO
+	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", true)
+	if is_instance_valid(_sprite):
+		_sprite.flip_v = true
+		_sprite.modulate = Color(0.6, 0.6, 0.65)
+
+## The living companion, if another dog is yours.
+func _living_companion() -> WildDog:
+	for other in get_tree().get_nodes_in_group("dog"):
+		if other != self and other is WildDog and (other as WildDog).companion and not (other as WildDog).dead:
+			return other
+	return null
+
+func _growl_check(delta: float) -> void:
+	_growl_timer = maxf(_growl_timer - delta, 0.0)
+	if _growl_timer > 0.0:
+		return
+	for other in get_tree().get_nodes_in_group("dog"):
+		if other != self and other is WildDog and not (other as WildDog).dead \
+				and global_position.distance_to((other as WildDog).global_position) <= tuning.growl_range:
+			Notifier.send("Your dog growls low at something out there.")
+			_growl_timer = tuning.growl_cooldown
+			return
+
 func _scare_off(player_position: Vector2) -> void:
 	scare_timer = tuning.scare_duration
 	var flee_direction := (global_position - player_position).normalized()
@@ -314,9 +385,13 @@ func _scare_off(player_position: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	bite_timer = maxf(bite_timer - delta, 0.0)
 	scare_click_cooldown = maxf(scare_click_cooldown - delta, 0.0)
+	if dead:
+		return
 	if _offering:
 		velocity = Vector2.ZERO
 		return
+	if companion:
+		_growl_check(delta)
 	var player := _get_player()
 	match state:
 		State.FLEE:
@@ -368,12 +443,23 @@ func _process_chase(player: Player) -> void:
 		_set_state(_idle_state())
 		return
 	var to_player := player.global_position - global_position
-	var distance := to_player.length()
-	if distance > get_detect_range() * tuning.lose_interest_factor:
+	if to_player.length() > get_detect_range() * tuning.lose_interest_factor:
 		_set_state(_idle_state())
 		velocity = Vector2.ZERO
 		return
-	if distance > tuning.bite_range:
+	# It goes for whichever of you is nearer: you, or your dog.
+	var pal := _living_companion()
+	if pal != null and global_position.distance_to(pal.global_position) < to_player.length():
+		var to_pal := pal.global_position - global_position
+		if to_pal.length() > tuning.bite_range:
+			velocity = to_pal.normalized() * tuning.speed
+			return
+		velocity = Vector2.ZERO
+		if bite_timer <= 0.0:
+			bite_timer = tuning.bite_cooldown
+			pal.take_bite(tuning.bite_damage)
+		return
+	if to_player.length() > tuning.bite_range:
 		velocity = to_player.normalized() * tuning.speed
 		return
 	velocity = Vector2.ZERO

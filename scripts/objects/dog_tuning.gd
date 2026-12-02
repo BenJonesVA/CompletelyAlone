@@ -50,6 +50,16 @@ class_name DogTuning
 ## Mood when it leaves after two missed mornings.
 @export var left_hope := -12.0
 
+@export_group("Risk")
+## A dog's health. Only a companion takes bites (from a feral dog).
+@export var health := 40.0
+## A companion growls at another living dog this close...
+@export var growl_range := 100.0
+## ...at most this often (seconds).
+@export var growl_cooldown := 20.0
+## Mood when your dog is killed.
+@export var died_hope := -20.0
+
 @export_group("Following")
 @export var follow_stop := 36.0
 @export var follow_speed := 200.0
