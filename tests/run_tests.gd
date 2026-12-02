@@ -2211,8 +2211,14 @@ func test_legibility() -> void:
 	var journal = hud.get_node("JournalMargin/JournalPanel")
 	for i in 6:
 		root.get_node("Notifier").send("Line %d" % i)
-	check(journal.visible and hud.journal_box.get_child_count() == hud.MAX_JOURNAL_LINES, "the journal sits on a backdrop, four lines")
+	check(hud.MAX_JOURNAL_LINES == 3 and journal.visible and hud.journal_box.get_child_count() == 3, "the journal sits on a backdrop, three lines")
 	check(hud.JOURNAL_MIN_ALPHA >= 0.5, "and its oldest line stays readable")
+	var feed_lines = hud.journal_box.get_children()
+	check(feed_lines[0].text == "Line 3" and feed_lines[-1].text == "Line 5", "the newest three, oldest first")
+	check(feed_lines[0].modulate.a < feed_lines[1].modulate.a and is_equal_approx(feed_lines[-1].modulate.a, 1.0) and feed_lines[0].modulate.a >= hud.JOURNAL_MIN_ALPHA, "older lines fade (%.2f, %.2f, 1.00); the newest is full" % [feed_lines[0].modulate.a, feed_lines[1].modulate.a])
+	var theme_size: int = theme.get_font_size("font_size", "JournalFeed")
+	check(theme_size == 14 and feed_lines[0].theme_type_variation == "JournalFeed" and feed_lines[0].get_theme_font_size("font_size") == theme_size, "14 px from the JournalFeed theme constant, not hardcoded")
+	check(not feed_lines[0].has_theme_font_size_override("font_size"), "so an art pass can change it in the theme")
 	var note = load("res://resources/lore/house_2_journal.tres") if ResourceLoader.exists("res://resources/lore/house_2_journal.tres") else home.get_node("World/House2/Journal").note
 	var panel = hud.get_node("NotePanel")
 	panel.open(note)

@@ -51,9 +51,10 @@ const NIGHT_GRADE := {
 var _hope: HopeState
 var _hope_overlay: ColorRect
 
-## Journal feed (style guide): four 14 px lines on a backdrop; the oldest
-## fades to this much so the feed stays readable.
-const MAX_JOURNAL_LINES := 4
+## Journal feed (style guide): three lines on a backdrop; the oldest fades
+## to this much so the feed stays readable. Size is the theme's JournalFeed
+## font (14 px today) so an art pass can change it in one place.
+const MAX_JOURNAL_LINES := 3
 const JOURNAL_MIN_ALPHA := 0.55
 ## Longest journal line, in px: about 46 characters at 14 px.
 const JOURNAL_LINE_WIDTH := 234.0
@@ -96,6 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_message(text: String) -> void:
 	var label := Label.new()
 	label.text = text
+	label.theme_type_variation = "JournalFeed"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = JOURNAL_LINE_WIDTH
 	journal_box.add_child(label)
