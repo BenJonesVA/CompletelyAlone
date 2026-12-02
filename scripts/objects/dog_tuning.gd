@@ -44,6 +44,12 @@ class_name DogTuning
 ## A tame dog lifts hope once.
 @export var tame_hope := 8.0
 
+@export_group("Daily food")
+## A dog that left you needs this many calm feedings to trust you again.
+@export var returned_feedings_needed := 5
+## Mood when it leaves after two missed mornings.
+@export var left_hope := -12.0
+
 @export_group("Following")
 @export var follow_stop := 36.0
 @export var follow_speed := 200.0

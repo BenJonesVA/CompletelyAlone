@@ -95,6 +95,7 @@ func _initialize() -> void:
 	test_keepsakes()
 	test_hope_feedback()
 	test_companion()
+	test_dog_daily_food()
 	test_save_round_trip()
 	test_save_robustness()
 	test_dog_save()
@@ -132,6 +133,9 @@ func reset_player() -> void:
 		var stray_dog = home.get_node("World/" + dog_name)
 		stray_dog.companion = false
 		stray_dog.calm_feedings = 0
+		stray_dog.last_fed_day = 0
+		stray_dog.hanging_back = false
+		stray_dog.returned = false
 		stray_dog._offering = false
 		stray_dog.velocity = Vector2.ZERO
 		stray_dog.global_position = stray_dog.home_position
@@ -452,6 +456,58 @@ func test_companion() -> void:
 	actions._process(dog.tuning.offer_seconds + 0.1)
 	check(dog.calm_feedings == 1 and stats.health == health_while_offering, "the offer finishes and you are unhurt")
 	dog.process_mode = Node.PROCESS_MODE_DISABLED
+	reset_player()
+
+## Tames the yard dog on the spot (two calm feedings' worth).
+func tame_yard_dog() -> void:
+	dog.calm_feedings = dog.feedings_needed() - 1
+	player.global_position = dog.global_position + Vector2(20, 0)
+	inv.add_item(item("crackers"), 1)
+	dog._finish_offer(player)
+
+func test_dog_daily_food() -> void:
+	section("Companion: daily food")
+	reset_player()
+	var tm = root.get_node("TimeManager")
+	tame_yard_dog()
+	check(dog.companion and dog.last_fed_day == tm.day, "taming counts as today's meal")
+	check(dog.get_actions(player).is_empty(), "nothing to feed it twice in a day")
+	var today = tm.day
+	dog._on_morning(today + 1)
+	check(dog.companion and not dog.hanging_back, "fed yesterday: fine this morning")
+	tm.day = today + 1
+	inv.add_item(item("milk"), 1, 80.0)
+	check(dog.get_actions(player).is_empty() and not dog.feed(player), "rotten food is refused")
+	inv.slots[slot_of("Milk")] = null
+	dog._on_morning(today + 2)
+	check(dog.companion and dog.hanging_back, "one missed morning: it hangs back")
+	player.global_position = dog.global_position + Vector2(80, 0)
+	dog._process_follow(player)
+	check(dog.velocity == Vector2.ZERO, "and won't follow")
+	tm.day = today + 2
+	inv.add_item(item("crackers"), 1)
+	var labels = dog.get_actions(player).map(func(a): return a["label"])
+	check(labels == ["Feed it"], "a companion can be fed")
+	check(dog.feed(player) and count_of("Crackers") == 0 and not dog.hanging_back and dog.last_fed_day == today + 2,
+			"feeding is immediate and it follows again")
+	check(not actions.is_active, "no standing still for a companion")
+	dog._on_morning(today + 4)
+	check(dog.companion and dog.hanging_back, "missed again: hanging back")
+	dog._on_morning(today + 5)
+	check(not dog.companion and dog.returned and dog.calm_feedings == 0, "two missed mornings: it leaves")
+	check(dog.global_position == dog.home_position and dog.state != dog.State.FOLLOW, "back at its den")
+	check(hope.effects.filter(func(e): return e["id"] == "dog_left").size() == 1, "losing it weighs on you")
+	check(dog.feedings_needed() == dog.tuning.returned_feedings_needed, "and it's harder to win back")
+	var sm = root.get_node("SaveManager")
+	clear_test_saves()
+	dog.last_fed_day = 7
+	sm.save_game()
+	dog.last_fed_day = 0
+	dog.returned = false
+	sm.load_game()
+	check(dog.last_fed_day == 7 and dog.returned, "last fed day and a dog that left survive a save")
+	clear_test_saves()
+	tm.day = today
 	reset_player()
 
 func test_save_round_trip() -> void:

@@ -6,7 +6,9 @@ class_name WildDog
 ## ROAM  - wanders roam_rect (or around the den), notices you from further off.
 ## CHASE - runs at you and bites.
 ## FLEE  - scared off by a click; runs away for a while.
-## FOLLOW - a companion stays with you and does not bite.
+## FOLLOW - a companion stays with you and does not bite. Fed once a day: one
+##          missed morning it hangs back, the next it leaves for its den and
+##          is harder to win back.
 ## A nocturnal stray rests by day and roams the street at night, when it also
 ## spots you from much further away. The yard dog isn't nocturnal: it roams
 ## its patch around the clock.
@@ -32,6 +34,12 @@ var home_position := Vector2.ZERO
 ## Calm feedings taken from your hand. A stray trusts you at 3, the yard dog at 2.
 var calm_feedings := 0
 var companion := false
+## TimeManager.day it last ate from your hand (taming counts).
+var last_fed_day := 0
+## Missed one morning's food: stays put and won't follow until fed.
+var hanging_back := false
+## Left you once; winning it back takes returned_feedings_needed.
+var returned := false
 var bite_timer := 0.0
 var wander_target := Vector2.ZERO
 var scare_timer := 0.0
@@ -50,10 +58,13 @@ func _ready() -> void:
 	if tuning == null:
 		tuning = DEFAULT_TUNING
 	home_position = global_position
+	TimeManager.morning_arrived.connect(_on_morning)
 	state = _idle_state()
 	_pick_new_wander_target()
 
 func feedings_needed() -> int:
+	if returned:
+		return tuning.returned_feedings_needed
 	return tuning.stray_feedings_needed if nocturnal else tuning.yard_feedings_needed
 
 func is_in_range(body: Node2D) -> bool:
@@ -65,6 +76,9 @@ func get_save_data() -> Dictionary:
 		"calm_feedings": calm_feedings,
 		"state": state,
 		"scare_timer": scare_timer,
+		"last_fed_day": last_fed_day,
+		"hanging_back": hanging_back,
+		"returned": returned,
 		"position": SaveUtil.vector2_to_save(global_position),
 	}
 
@@ -73,6 +87,9 @@ func apply_save_data(data: Dictionary) -> void:
 	calm_feedings = maxi(SaveUtil.get_int(data, "calm_feedings", 0), 0)
 	global_position = SaveUtil.get_vector2(data, "position", global_position)
 	scare_timer = maxf(SaveUtil.get_float(data, "scare_timer", 0.0), 0.0)
+	last_fed_day = SaveUtil.get_int(data, "last_fed_day", 0)
+	hanging_back = companion and SaveUtil.get_bool(data, "hanging_back", false)
+	returned = SaveUtil.get_bool(data, "returned", false)
 	_offering = false
 	velocity = Vector2.ZERO
 	var saved_state := SaveUtil.get_int(data, "state", _idle_state())
@@ -125,6 +142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Interactable-style choices; see Interactable.get_actions().
 func get_actions(player: Player) -> Array:
 	if companion:
+		if not fed_today() and _find_offer_slot(player.inventory) >= 0:
+			return [{"label": "Feed it", "callable": feed.bind(player)}]
 		return []
 	var actions: Array = []
 	if not _another_companion() and _find_offer_slot(player.inventory) >= 0:
@@ -135,7 +154,54 @@ func get_actions(player: Player) -> Array:
 ## Only reached with no actions, i.e. once it's your companion.
 func interact(_player_node: Player) -> void:
 	if companion:
-		Notifier.send("It stays by you.")
+		Notifier.send("It keeps its distance, watching your hands." if hanging_back else "It stays by you.")
+
+func fed_today() -> bool:
+	return last_fed_day >= TimeManager.day
+
+## A companion's daily meal: immediate, no standing still. Rotten food is
+## refused (it isn't offered at all).
+func feed(player: Player) -> bool:
+	if not companion:
+		return false
+	if fed_today():
+		Notifier.send("It's eaten today.")
+		return false
+	var slot_index := _find_offer_slot(player.inventory)
+	if slot_index < 0:
+		Notifier.send("You've nothing it will eat.")
+		return false
+	player.inventory.consume_slot(slot_index, player.inventory.slots[slot_index]["item"])
+	last_fed_day = TimeManager.day
+	hanging_back = false
+	Notifier.send("It wolfs it down and leans against your leg.")
+	return true
+
+## Mornings count the days it went unfed. Several mornings slept through at
+## once count together (morning_arrived fires once per jump).
+func _on_morning(day: int) -> void:
+	if not companion:
+		return
+	var missed := day - 1 - last_fed_day
+	if missed >= 2:
+		_leave()
+	elif missed == 1 and not hanging_back:
+		hanging_back = true
+		velocity = Vector2.ZERO
+		Notifier.send("The dog hangs back this morning. It's hungry.")
+
+func _leave() -> void:
+	companion = false
+	hanging_back = false
+	returned = true
+	calm_feedings = 0
+	velocity = Vector2.ZERO
+	global_position = home_position
+	_set_state(_idle_state())
+	Notifier.send("The dog is gone. Back to the street, maybe.")
+	var player := _get_player()
+	if player != null:
+		player.hope_state.feel("dog_left", tuning.left_hope, 2.0, 72.0)
 
 func offer_food(player: Player) -> bool:
 	if companion or _another_companion():
@@ -193,6 +259,8 @@ func _finish_offer(player: Player) -> void:
 
 func _become_companion(player: Player) -> void:
 	companion = true
+	hanging_back = false
+	last_fed_day = TimeManager.day
 	_set_state(State.FOLLOW)
 	velocity = Vector2.ZERO
 	Notifier.send("It falls in behind you.")
@@ -282,7 +350,7 @@ func _process_follow(player: Player) -> void:
 	if not companion:
 		_set_state(_idle_state())
 		return
-	if player == null:
+	if player == null or hanging_back:
 		velocity = Vector2.ZERO
 		return
 	var to_player := player.global_position - global_position

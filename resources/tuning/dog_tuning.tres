@@ -25,5 +25,7 @@ offer_seconds = 6.0
 stray_feedings_needed = 3
 yard_feedings_needed = 2
 tame_hope = 8.0
+returned_feedings_needed = 5
+left_hope = -12.0
 follow_stop = 36.0
 follow_speed = 200.0
