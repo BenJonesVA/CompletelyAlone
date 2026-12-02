@@ -15,7 +15,9 @@ extends CanvasLayer
 ## Any key skips to the next beat once the epitaph is up (3.2 s).
 ## Collapse: 1.0 s to black, recovery (8 h) in the dark, 1.5 s hold, 2 s in.
 ##
-## Autosave is off while it plays. If the game is closed mid-sequence,
+## Autosave is off until the fade-in. The game clock (and every drain that
+## runs off it) is paused for the whole sequence; the collapse's 8 hours
+## still pass, as an explicit sleep. If the game is closed mid-sequence,
 ## finish_now() runs whatever was still to happen, so a death can't be undone
 ## by quitting.
 
@@ -147,6 +149,7 @@ func _begin(new_mode: Mode, work: Callable) -> void:
 	visible = true
 	_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	SaveManager.handoff_in_progress = true
+	TimeManager.clock_paused = true
 	_hud = get_tree().get_first_node_in_group("hud")
 	_player = get_tree().get_first_node_in_group("player")
 	if _player != null:
@@ -167,6 +170,7 @@ func _release() -> void:
 	SaveManager.handoff_in_progress = false
 
 func _end() -> void:
+	TimeManager.clock_paused = false
 	mode = Mode.NONE
 	visible = false
 	_events = []

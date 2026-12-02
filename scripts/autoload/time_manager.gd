@@ -35,6 +35,7 @@ func apply_save_data(data: Dictionary) -> void:
 ## Back to the very first morning. Autoloads survive a scene reload, so a new
 ## game has to reset the clock explicitly.
 func reset() -> void:
+	clock_paused = false
 	day = 1
 	time_of_day = MORNING_HOUR
 	_last_emitted_minute = int(time_of_day * 60.0)
@@ -42,7 +43,14 @@ func reset() -> void:
 func get_total_hours() -> float:
 	return day * 24.0 + time_of_day
 
+## While a collapse or death screen plays the clock stands still, and so do
+## the drains that run off it (SurvivalStats, InjuryState, HopeState check
+## this). sleep() still advances time: the collapse's 8 hours are explicit.
+var clock_paused := false
+
 func _process(delta: float) -> void:
+	if clock_paused:
+		return
 	var before := get_total_hours()
 	_advance(HOURS_PER_SECOND * delta)
 	var minute := int(time_of_day * 60.0)

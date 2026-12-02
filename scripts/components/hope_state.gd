@@ -338,6 +338,8 @@ func collapsed() -> void:
 # ---------------------------------------------------------------- time
 
 func _physics_process(delta: float) -> void:
+	if TimeManager.clock_paused:
+		return
 	var player := get_parent()
 	_total_time += delta
 	if player.velocity.length() > 1.0 or player.is_busy():

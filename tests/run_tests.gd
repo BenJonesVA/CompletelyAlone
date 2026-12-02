@@ -76,6 +76,7 @@ func _initialize() -> void:
 	await test_zone_b()
 	await test_handoff_round_trip()
 	await test_dog_waits()
+	await test_clock_paused_on_end_screen()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -434,14 +435,24 @@ func test_handoff_round_trip() -> void:
 	reset_player()
 	clear_test_saves()
 
-## Simulated dog seconds without waiting for real frames.
-func run_dog(d, seconds: float) -> float:
+## Real physics frames, sped up: about `seconds` of dog time. Returns the
+## furthest it got from its waiting den, and how far it walked in all.
+func run_dog(d, seconds: float) -> Vector2:
 	var furthest := 0.0
-	for i in int(seconds * 60.0):
-		d._physics_process(1.0 / 60.0)
+	var walked := 0.0
+	var last: Vector2 = d.global_position
+	var mode = d.process_mode
+	d.process_mode = Node.PROCESS_MODE_INHERIT
+	Engine.time_scale = 10.0
+	for i in int(seconds * 6.0):
+		await physics_frame
+		walked += d.global_position.distance_to(last)
+		last = d.global_position
 		if d.waiting_den is Vector2:
 			furthest = maxf(furthest, d.global_position.distance_to(d.waiting_den))
-	return furthest
+	Engine.time_scale = 1.0
+	d.process_mode = mode
+	return Vector2(furthest, walked)
 
 ## Fix (a)1: the body becomes the companion's den until the new survivor
 ## meets it.
@@ -465,12 +476,14 @@ func test_dog_waits() -> void:
 	check(dog.is_waiting() and dog.waiting_den.distance_to(street) < home.COMPANION_WAIT_DISTANCE + 1.0, "its den is now beside the body")
 	# The new survivor is far away (zone B); day and night it stays close.
 	dog._set_state(dog.State.REST)
-	var by_day: float = run_dog(dog, 20.0)
+	var by_day: Vector2 = await run_dog(dog, 20.0)
 	dog._set_state(dog.State.ROAM)
 	dog._pick_new_wander_target()
-	var by_night: float = run_dog(dog, 20.0)
-	check(dog.is_waiting() and by_day <= dog.tuning.rest_radius * 1.5 + 4.0 and by_night <= dog.tuning.rest_radius * 1.5 + 4.0,
-			"it doesn't drift: at most %.0f px (rest) / %.0f px (roam) from its den" % [by_day, by_night])
+	var by_night: Vector2 = await run_dog(dog, 20.0)
+	var limit: float = dog.tuning.rest_radius * 1.5 + 4.0
+	check(dog.is_waiting() and by_day.x <= limit and by_night.x <= limit,
+			"it doesn't drift: at most %.0f px (rest) / %.0f px (roam) from its den" % [by_day.x, by_night.x])
+	check(by_day.y > 5.0 and by_night.y > 5.0, "but it does move about (%.0f / %.0f px walked)" % [by_day.y, by_night.y])
 	check(dog.home_position != dog.waiting_den, "its old den is kept for later")
 	# Saved through SaveUtil, and back.
 	var den: Vector2 = dog.waiting_den
@@ -516,6 +529,61 @@ func test_dog_waits() -> void:
 	player.global_position = street
 	home.handoff(DC.make("thirst"))
 	check(not dog.is_waiting(), "a dog that wasn't your companion doesn't wait")
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
+
+## Fix (a)2: no game time passes while the collapse or death screen plays.
+## The screens run on their own at 10x speed, so a running clock would show.
+func test_clock_paused_on_end_screen() -> void:
+	section("The clock stops for the end screen")
+	var tm = root.get_node("TimeManager")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var es = home.end_screen
+	home.skip_presentation = false
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	Engine.time_scale = 10.0
+	# The collapse: exactly the 8 hours of recovery, nothing more.
+	var before: float = tm.get_total_hours()
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	check(es.is_playing() and tm.clock_paused, "the clock is paused while the collapse plays")
+	var waited := 0
+	while es.is_playing() and waited < 600:
+		await process_frame
+		waited += 1
+	var passed: float = tm.get_total_hours() - before
+	check(not es.is_playing() and is_equal_approx(passed, home.KNOCKED_OUT_HOURS), "a collapse costs exactly the 8 recovery hours (%.4f)" % passed)
+	check(not tm.clock_paused, "and the clock runs again after")
+	# The death: no time at all, and no drains.
+	reset_player()
+	life.collapses = 1
+	before = tm.get_total_hours()
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	var mid_waits := 0
+	while es.is_playing() and es.t < es.D_FADE_IN + 1.0 and mid_waits < 600:
+		await process_frame
+		mid_waits += 1
+	check(es.is_playing() and tm.clock_paused and stats.hunger == stats.MAX_VALUE and stats.thirst == stats.MAX_VALUE,
+			"mid-sequence (%.1f s in): paused, the new survivor's stats untouched" % es.t)
+	waited = 0
+	while es.is_playing() and waited < 600:
+		await process_frame
+		waited += 1
+	passed = tm.get_total_hours() - before
+	check(not es.is_playing() and absf(passed) < 0.0001, "a whole death sequence passes no game time (%.5f h)" % passed)
+	check(stats.hunger == stats.MAX_VALUE and stats.fatigue == stats.MAX_VALUE, "and drains nothing")
+	check(not tm.clock_paused, "the clock runs again once it's over")
+	Engine.time_scale = 1.0
+	home.skip_presentation = true
 	holder.apply_bodies([])
 	life.reset_to_first_life()
 	reset_player()

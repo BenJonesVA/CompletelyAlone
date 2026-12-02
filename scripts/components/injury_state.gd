@@ -80,6 +80,8 @@ func apply_save_data(data: Dictionary) -> void:
 	injuries_changed.emit()
 
 func _process(delta: float) -> void:
+	if TimeManager.clock_paused:
+		return
 	if _body != null and _body.velocity != Vector2.ZERO:
 		_walked_seconds += delta
 	if is_bleeding:

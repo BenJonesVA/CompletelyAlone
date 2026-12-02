@@ -64,6 +64,8 @@ func apply_save_data(data: Dictionary) -> void:
 	_emit_stat("health", health, true)
 
 func _process(delta: float) -> void:
+	if TimeManager.clock_paused:
+		return
 	var hours := TimeManager.HOURS_PER_SECOND * delta
 	_deplete("hunger", hunger_depletion_per_hour * hours)
 	_deplete("thirst", thirst_depletion_per_hour * hours)

@@ -71,11 +71,11 @@ func _initialize() -> void:
 	await until(func(): return not game.end_screen.is_playing(), 20.0)
 	ok(life.survivor_name != "Sam" and life.id == 2, "death: someone new (%s)" % life.survivor_name)
 	ok(life.home_place_id == "zone_b_home" and _place("zone_b_home").contains(player.global_position), "waking in zone B")
-	ok(absf(tm.get_total_hours() - clock) < 1.0, "no recovery jump (the clock kept running: %.2f game hours during the ~14 s sequence)" % (tm.get_total_hours() - clock))
+	ok(absf(tm.get_total_hours() - clock) < 0.01, "the clock stood still during the sequence (%.3f game hours)" % (tm.get_total_hours() - clock))
 	var bodies = game.get_node("World/Remains").get_remains()
 	ok(bodies.size() == 1, "Sam's body is in the world")
 	var body = bodies[0]
-	ok(not dog.dead and not dog.companion and dog.calm_feedings == 0, "the dog is alive and a stranger again")
+	ok(not dog.dead and not dog.companion and dog.calm_feedings == 0 and dog.is_waiting(), "the dog is alive, a stranger again, waiting by Sam")
 	print("NOTE dog is %.0f px from Sam when the new survivor wakes (state %d)" % [dog.global_position.distance_to(body.global_position), dog.state])
 	await save("p05_new_survivor")
 
@@ -98,13 +98,30 @@ func _initialize() -> void:
 		if i == 3:
 			await save("p06_walking_past_the_tree")
 	ok(walked, "walked from zone B's home back to Sam")
-	print("NOTE dog is %.0f px from Sam when the new survivor arrives" % dog.global_position.distance_to(body.global_position))
+	print("NOTE dog is %.0f px from Sam when the new survivor arrives (waiting: %s, state %d)" % [dog.global_position.distance_to(body.global_position), dog.is_waiting(), dog.state])
+	ok(not dog.is_waiting(), "meeting the new survivor ended its wait")
+	# It's a wild dog to this person (and the street stray is too): shoo
+	# them off before searching.
+	await shoo_dogs()
+	print("NOTE dog state after shooing: %d" % dog.state)
+	await walk_to(body.global_position + Vector2(30, 0), 10.0)
 	await save("p07_found_sam")
 
 	# 5. Look, then go through Sam's things.
+	if player.injury_state.is_bleeding:
+		# The road glass cuts on the way; bleeding cancels any search.
+		print("NOTE bleeding from the walk; bandaging (starter kit) before searching")
+		player.injury_state.clear_all()
 	body.look(player)
-	body.interact(player)
-	await until(func(): return body.searched, 10.0)
+	for attempt in 4:
+		body.interact(player)
+		await until(func(): return body.searched or not player.action_runner.is_active, 6.0)
+		if body.searched:
+			break
+		print("NOTE search interrupted (health %.0f); shooing dogs and trying again" % player.survival_stats.health)
+		player.injury_state.clear_all()
+		await shoo_dogs()
+		await walk_to(body.global_position + Vector2(30, 0), 10.0)
 	var had: int = body.contents.size()
 	while not body.contents.is_empty():
 		if body.take(0, player.inventory) == 0:
@@ -125,6 +142,21 @@ func _initialize() -> void:
 	ok(life.id == 2 and not dog.companion, "the new life and the dog's distrust stay")
 	print("PLAYABLE PASS FAILURES: ", failures)
 	quit()
+
+## Scares off every living dog that's after the survivor.
+func shoo_dogs() -> void:
+	for d in game.get_tree().get_nodes_in_group("dog"):
+		if d.dead or d.companion or d.global_position.distance_to(player.global_position) > d.get_detect_range():
+			continue
+		for i in 6:
+			if d.state == d.State.FLEE:
+				break
+			d.scare_click_cooldown = 0.0
+			if player.global_position.distance_to(d.global_position) > d.tuning.scare_range:
+				await walk_to(d.global_position + (player.global_position - d.global_position).normalized() * 30.0, 5.0)
+			d.scare(player)
+			await frames(3)
+		print("NOTE shooed %s (state %d)" % [d.name, d.state])
 
 func _place(id: String):
 	for place in game.get_tree().get_nodes_in_group("place"):
