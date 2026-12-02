@@ -2,12 +2,18 @@ extends CanvasLayer
 
 const CRITICAL_THRESHOLD := 15.0
 ## The red warning before a collapse, kept but quiet: red at the screen's
-## edges only, peaking at this alpha (was a 0.35 full-screen wash; the style
-## guide allows 0.25 at most), with a slow, shallow breath.
-const CRITICAL_PEAK_ALPHA := 0.18
+## edges only (was a 0.35 full-screen wash; the guide allows 0.25 at most),
+## with a slow, shallow breath. By day the dark red barely shows on the grey
+## world, so day is punched up and night kept low (EdgeFog / HUD review,
+## 3c8c573): peak alpha, colour and pulse depth all lerp by darkness.
+const CRITICAL_PEAK_DAY := 0.24
+const CRITICAL_PEAK_NIGHT := 0.16
+const CRITICAL_COLOR_DAY := Color(0.78, 0.10, 0.08)   # #C71A14
+const CRITICAL_COLOR_NIGHT := Color(0.40, 0.00, 0.00)
 const CRITICAL_PULSE_HZ := 0.4
-## How far the pulse dips: 0.25 means it breathes between 75% and 100%.
-const CRITICAL_PULSE_DEPTH := 0.25
+## How far the pulse dips: 0.35 means it breathes between 65% and 100%.
+const CRITICAL_PULSE_DEPTH_DAY := 0.35
+const CRITICAL_PULSE_DEPTH_NIGHT := 0.25
 
 @onready var hunger_bar: ProgressBar = $StatsPanel/VBox/Bars/HungerBar
 @onready var thirst_bar: ProgressBar = $StatsPanel/VBox/Bars/ThirstBar
@@ -271,16 +277,22 @@ var _critical_level := 0.0
 ## Hidden while the collapse / death screen plays (it's not a warning then).
 var _end_screen_active := false
 
-## Alpha of the warning at this level, this many seconds into the pulse.
-static func critical_alpha_at(level: float, seconds: float) -> float:
+## The warning's colour (alpha included) at this level, this many seconds
+## into the pulse, at this darkness (0 day .. 1 night).
+static func critical_color_at(level: float, seconds: float, darkness: float) -> Color:
+	var peak := lerpf(CRITICAL_PEAK_DAY, CRITICAL_PEAK_NIGHT, darkness)
+	var depth := lerpf(CRITICAL_PULSE_DEPTH_DAY, CRITICAL_PULSE_DEPTH_NIGHT, darkness)
 	var breath := 0.5 * (1.0 + sin(TAU * CRITICAL_PULSE_HZ * seconds))
-	return clampf(level, 0.0, 1.0) * CRITICAL_PEAK_ALPHA * (1.0 - CRITICAL_PULSE_DEPTH * breath)
+	var color := CRITICAL_COLOR_DAY.lerp(CRITICAL_COLOR_NIGHT, darkness)
+	color.a = clampf(level, 0.0, 1.0) * peak * (1.0 - depth * breath)
+	return color
+
+static func critical_alpha_at(level: float, seconds: float, darkness: float) -> float:
+	return critical_color_at(level, seconds, darkness).a
 
 func _apply_critical_alpha() -> void:
 	critical_overlay.visible = _critical_level > 0.0 and not _end_screen_active
-	var color := critical_overlay.color
-	color.a = critical_alpha_at(_critical_level, Time.get_ticks_msec() / 1000.0)
-	critical_overlay.color = color
+	critical_overlay.color = critical_color_at(_critical_level, Time.get_ticks_msec() / 1000.0, TimeManager.get_darkness())
 
 func set_end_screen_active(on: bool) -> void:
 	_end_screen_active = on

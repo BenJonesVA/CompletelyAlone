@@ -838,16 +838,32 @@ func test_critical_overlay() -> void:
 	await process_frame
 	check(overlay.visible and overlay.color.a > 0.0, "shown as a warning when a stat is critical (alpha %.3f)" % overlay.color.a)
 	check(overlay.color.r > overlay.color.g and overlay.color.r > overlay.color.b, "still red")
+	var tm_o = root.get_node("TimeManager")
+	var saved_hour: float = tm_o.time_of_day
+	tm_o.time_of_day = 12.0
+	await process_frame
+	await process_frame
+	check(same_colour(Color(overlay.color, 1.0), Color(0.78, 0.10, 0.08)) and overlay.color.a <= 0.24 and overlay.color.a >= 0.24 * 0.65 * 0.73 - 0.01, "by day: Color(0.78, 0.10, 0.08), alpha %.3f (peak 0.24)" % overlay.color.a)
+	tm_o.time_of_day = 23.0
+	await process_frame
+	await process_frame
+	check(same_colour(Color(overlay.color, 1.0), Color(0.40, 0.0, 0.0)) and overlay.color.a <= 0.16, "at night: the old Color(0.4, 0, 0), alpha %.3f (peak 0.16)" % overlay.color.a)
+	tm_o.time_of_day = saved_hour
 	check(overlay.material != null and overlay.material.shader.resource_path.ends_with("critical_edges.gdshader"), "at the edges, not a full-screen wash")
-	var lo := 1.0
-	var hi := 0.0
-	for i in 100:
-		var a: float = H.critical_alpha_at(1.0, i / 100.0 / H.CRITICAL_PULSE_HZ)
-		lo = minf(lo, a)
-		hi = maxf(hi, a)
-	check(hi <= H.CRITICAL_PEAK_ALPHA + 0.0001 and H.CRITICAL_PEAK_ALPHA <= 0.25 and H.CRITICAL_PEAK_ALPHA < 0.35, "peak alpha %.2f (was 0.35; the guide's limit is 0.25)" % hi)
-	check(lo >= hi * (1.0 - H.CRITICAL_PULSE_DEPTH) - 0.0001 and hi - lo > 0.01, "a gentle pulse: %.3f to %.3f" % [lo, hi])
-	check(H.critical_alpha_at(0.0, 0.3) == 0.0, "nothing at zero level")
+	var ranges := {}
+	for darkness in [0.0, 0.5, 1.0]:
+		var lo := 1.0
+		var hi := 0.0
+		for i in 200:
+			var a: float = H.critical_alpha_at(1.0, i / 200.0 / H.CRITICAL_PULSE_HZ, darkness)
+			lo = minf(lo, a)
+			hi = maxf(hi, a)
+		ranges[darkness] = Vector2(lo, hi)
+	check(is_equal_approx(ranges[0.0].y, 0.24) and is_equal_approx(ranges[1.0].y, 0.16) and ranges[0.0].y <= 0.25, "peak alpha 0.24 by day, 0.16 at night (the guide's limit is 0.25)")
+	check(is_equal_approx(ranges[0.0].x, 0.24 * (1.0 - 0.35)) and is_equal_approx(ranges[1.0].x, 0.16 * (1.0 - 0.25)), "pulse depth 0.35 by day (%.3f-%.3f), 0.25 at night (%.3f-%.3f)" % [ranges[0.0].x, ranges[0.0].y, ranges[1.0].x, ranges[1.0].y])
+	check(ranges[0.5].y > ranges[1.0].y and ranges[0.5].y < ranges[0.0].y, "dusk is in between")
+	check(H.critical_color_at(1.0, 0.0, 0.0).is_equal_approx(Color(0.78, 0.10, 0.08, H.critical_alpha_at(1.0, 0.0, 0.0))) and is_equal_approx(H.critical_color_at(1.0, 0.0, 1.0).r, 0.4) and is_equal_approx(H.critical_color_at(1.0, 0.0, 1.0).g, 0.0), "colour lerps from #C71A14 to the old dark red")
+	check(H.critical_alpha_at(0.0, 0.3, 0.0) == 0.0 and H.critical_alpha_at(0.0, 0.3, 1.0) == 0.0, "nothing at zero level")
 	# Never on the end screen, collapse or death.
 	home.skip_presentation = false
 	holder.apply_bodies([])
