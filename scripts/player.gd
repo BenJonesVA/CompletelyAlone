@@ -13,6 +13,11 @@ const CRITICAL_SPEED_MULTIPLIER := 0.5
 # rotation is the one deliberate coupling to the isometric projection.
 const INPUT_ROTATION := -PI / 4.0
 
+## One footstep per this much ground actually covered (MUST 4): slower when
+## hurt or loaded, none when blocked by a wall.
+const STEP_DISTANCE := 56.0
+var _step_left := STEP_DISTANCE * 0.5
+
 @onready var survival_stats: SurvivalStats = $SurvivalStats
 @onready var injury_state: InjuryState = $InjuryState
 @onready var procedure_runner: ProcedureRunner = $ProcedureRunner
@@ -41,7 +46,7 @@ func apply_save_data(data: Dictionary) -> void:
 func is_busy() -> bool:
 	return procedure_runner.is_active or action_runner.is_active
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if is_busy():
 		velocity = Vector2.ZERO
 		return
@@ -52,3 +57,11 @@ func _physics_process(_delta: float) -> void:
 	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	velocity = input.rotated(INPUT_ROTATION) * speed
 	move_and_slide()
+	if input != Vector2.ZERO:
+		note_walked(get_real_velocity().length() * delta)
+
+func note_walked(distance: float) -> void:
+	_step_left -= distance
+	if _step_left <= 0.0:
+		_step_left = STEP_DISTANCE
+		Audio.play("footstep")

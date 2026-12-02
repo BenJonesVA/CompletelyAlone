@@ -76,6 +76,7 @@ func _initialize() -> void:
 	test_dev_save_guard()
 	test_audio_credits()
 	test_audio_buses()
+	await test_audio_footsteps()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -263,6 +264,30 @@ func test_audio_buses() -> void:
 	check(absf(AudioServer.get_bus_volume_db(sfx) - linear_to_db(0.25)) < 0.01, "the SFX slider sets the SFX bus")
 	st.set_volume("music_volume", old_music)
 	st.set_volume("sfx_volume", old_sfx)
+
+func test_audio_footsteps() -> void:
+	section("Audio: footsteps")
+	var audio = root.get_node("Audio")
+	var n: int = audio.count("footstep")
+	player.note_walked(player.STEP_DISTANCE * 2.0)
+	check(audio.count("footstep") == n + 1, "walking a step's distance plays one footstep")
+	n = audio.count("footstep")
+	player.note_walked(player.STEP_DISTANCE * 0.4)
+	check(audio.count("footstep") == n, "half a step is silent")
+	var was: Vector2 = player.global_position
+	n = audio.count("footstep")
+	Input.action_press("ui_down")
+	for i in 40:
+		await physics_frame
+	Input.action_release("ui_down")
+	var walked: float = player.global_position.distance_to(was)
+	check(walked > player.STEP_DISTANCE * 2.0 and audio.count("footstep") >= n + 2, "really walking plays footsteps as you go (%.0f px, %d steps)" % [walked, audio.count("footstep") - n])
+	n = audio.count("footstep")
+	for i in 20:
+		await physics_frame
+	check(audio.count("footstep") == n, "standing still is silent")
+	player.global_position = was
+	await physics_frame
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()
