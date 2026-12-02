@@ -1935,7 +1935,20 @@ func test_previous_selves() -> void:
 	check(remains.size() == 1 and remains[0].survivor_name == "Sam", "one body per good record; bad and duplicate ids skipped")
 	var sam_body = remains[0]
 	check(sam_body.global_position.distance_to(in_house1) < 0.01 and sam_body._sprite.texture == sam_body.FLOOR_TEXTURE
-			and sam_body._sprite.modulate == Color("C7D0E0"), "where they fell, on the floor, cold-tinted")
+			and sam_body._sprite.modulate.is_equal_approx(Color(0.85, 0.85, 0.90)), "where they fell, on the floor, covered, in Sam's tint x (0.85, 0.85, 0.90)")
+	check(sam_body._sprite.texture.get_size() == Vector2(42, 23) and sam_body._sprite.texture.resource_path.ends_with("previous_self_floor_iso.png")
+			and sam_body._sprite.get("visual_offset") == Vector2(0, -6), "the covered 42x23 sprite at visual_offset (0, -6)")
+	var ines_tint := Color(1.05, 0.92, 0.88)
+	check(sam_body.body_modulate(ines_tint).is_equal_approx(Color(1.05 * 0.85, 0.92 * 0.85, 0.88 * 0.90)), "each survivor's body takes their own tint")
+	var ines_rec := sam.duplicate(true)
+	ines_rec["id"] = 7
+	ines_rec["name"] = "Ines"
+	ines_rec["tint"] = [1.05, 0.92, 0.88]
+	var ines_body = load("res://scripts/life/remains.gd").new()
+	root.add_child(ines_body)
+	ines_body.setup(holder.clean_record(ines_rec))
+	check(ines_body._sprite.modulate.is_equal_approx(sam_body.body_modulate(ines_tint)), "a body built from a saved record uses that record's tint")
+	ines_body.free()
 	check(sam_body.contents.size() == 1 and sam_body.contents[0]["count"] == 2 and not sam_body.searched, "carrying what they had")
 	var note = sam_body.build_note()
 	check(note.title == "Sam's coat" and note.body.contains("stitched inside the collar: Sam") and note.body.contains("3 days, 7 hours")

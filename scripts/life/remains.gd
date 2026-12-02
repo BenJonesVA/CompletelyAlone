@@ -9,12 +9,17 @@ extends LootContainer
 ## why, and the last lines of their journal; the first look in a life hits
 ## hope like the other remains. Search: their bag, a container like any other.
 
-const FLOOR_TEXTURE := preload("res://assets/sprites/iso/remains_floor_iso.png")
+## The covered body (art director, End-screen review P0): 42x23, no blood.
+const FLOOR_TEXTURE := preload("res://assets/sprites/iso/previous_self_floor_iso.png")
+const FLOOR_OFFSET := Vector2(0, -6)
 const BED_TEXTURE := preload("res://assets/sprites/iso/remains_bed_iso.png")
 const ISO_SPRITE := preload("res://scripts/world/iso_sprite_2d.gd")
 const NIGHT_LIGHT := preload("res://scripts/world/night_light.gd")
-## Remains are cold and shared; the living tint is for the living.
-const REMAINS_TINT := Color("C7D0E0")
+## The covered body keeps the survivor's own coat tint, a little cooler:
+## modulate = tint * BODY_SHADE (style guide End-screen review).
+const BODY_SHADE := Color(0.85, 0.85, 0.90)
+## The bed variant has no coat to tint; it stays cold and shared.
+const BED_TINT := Color("C7D0E0")
 const LORE_PREFIX := "previous_self_"
 ## This many previous selves in one Place earns the shared line.
 const CROWDED_PLACE := 8
@@ -52,9 +57,14 @@ func setup(clean: Dictionary) -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite2D"
 	_sprite.set_script(ISO_SPRITE)
-	_sprite.texture = BED_TEXTURE if clean["on_bed"] else FLOOR_TEXTURE
-	_sprite.set("visual_offset", Vector2(0, -8))
-	_sprite.modulate = REMAINS_TINT
+	if clean["on_bed"]:
+		_sprite.texture = BED_TEXTURE
+		_sprite.set("visual_offset", Vector2(0, -8))
+		_sprite.modulate = BED_TINT
+	else:
+		_sprite.texture = FLOOR_TEXTURE
+		_sprite.set("visual_offset", FLOOR_OFFSET)
+		_sprite.modulate = body_modulate(Survivors.color_from_save(clean.get("tint"), Survivors.FIRST_TINT))
 	var light := PointLight2D.new()
 	light.name = "ColdLight"
 	light.set_script(NIGHT_LIGHT)
@@ -65,6 +75,10 @@ func setup(clean: Dictionary) -> void:
 	light.set("radius", LIGHT_RADIUS)
 	_sprite.add_child(light)
 	add_child(_sprite)
+
+## The floor body's colour for a survivor tint.
+static func body_modulate(tint: Color) -> Color:
+	return Color(tint.r * BODY_SHADE.r, tint.g * BODY_SHADE.g, tint.b * BODY_SHADE.b, 1.0)
 
 func get_lore_id() -> String:
 	return LORE_PREFIX + str(body_id)
