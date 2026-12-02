@@ -11,17 +11,17 @@ class_name BookItem
 @export var comfort := 6.0
 @export_multiline var read_message := ""
 
-func use(player: Node, _stage: int = 0) -> bool:
-	var runner: ActionRunner = player.get_node("ActionRunner")
+func use(player: Player, _stage: int = 0) -> bool:
+	var runner: ActionRunner = player.action_runner
 	runner.start("Reading %s" % display_name, read_hours * TimeManager.SECONDS_PER_HOUR,
 			_on_read.bind(player))
 	# Books aren't used up.
 	return false
 
-func _on_read(player: Node) -> void:
+func _on_read(player: Player) -> void:
 	if read_message != "":
 		Notifier.send(read_message)
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	if hope != null:
 		hope.note_activity("read")
 		hope.feel("book_" + book_id, comfort, 0.5, 6.0)

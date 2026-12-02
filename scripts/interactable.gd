@@ -13,7 +13,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if logical_click.distance_to(global_position) > click_radius:
 		return
 	get_viewport().set_input_as_handled()
-	var player := get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null:
 		return
 	dispatch_click(self, player)
@@ -25,7 +25,7 @@ static func is_left_click(event: InputEvent) -> bool:
 ## checks, then interact() / the one action / the context menu. Shared with
 ## clickables that can't extend Interactable (a dog is a CharacterBody2D);
 ## target needs is_in_range(), get_actions() and interact().
-static func dispatch_click(target: Node, player: Node) -> void:
+static func dispatch_click(target: Node, player: Player) -> void:
 	if player.is_busy():
 		Notifier.send("Your hands are busy.")
 		return
@@ -49,8 +49,8 @@ func is_in_range(player: Node2D) -> bool:
 ## with a choice (a locked door: try it, use a key, force it) return
 ## [{"label": String, "callable": Callable}, ...]; two or more open the
 ## context menu.
-func get_actions(_player: Node) -> Array:
+func get_actions(_player: Player) -> Array:
 	return []
 
-func interact(_player: Node) -> void:
+func interact(_player: Player) -> void:
 	pass

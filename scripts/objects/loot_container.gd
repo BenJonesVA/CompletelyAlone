@@ -30,16 +30,16 @@ var contents: Array = []
 func _ready() -> void:
 	add_to_group("saveable")
 
-func interact(player: Node) -> void:
+func interact(player: Player) -> void:
 	if searched:
 		_open_window(player)
 		return
-	player.get_node("ActionRunner").start("Searching the %s" % container_name, search_seconds,
+	player.action_runner.start("Searching the %s" % container_name, search_seconds,
 			_on_search_done.bind(player), true)
 
-func _on_search_done(player: Node) -> void:
+func _on_search_done(player: Player) -> void:
 	searched = true
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	if hope != null:
 		hope.note_activity("search")
 	contents = loot_table.roll() if loot_table != null else []
@@ -50,7 +50,7 @@ func _on_search_done(player: Node) -> void:
 	contents_changed.emit(contents)
 	_open_window(player)
 
-func _open_window(player: Node) -> void:
+func _open_window(player: Player) -> void:
 	var window := get_tree().get_first_node_in_group("loot_window")
 	if window != null:
 		window.open(self, player)

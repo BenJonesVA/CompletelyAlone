@@ -88,29 +88,29 @@ func _refresh_journal_fade() -> void:
 		var fade: float = float(i + 1) / float(count)
 		lines[i].modulate = Color(1.0, 1.0, 1.0, lerp(JOURNAL_MIN_ALPHA, 1.0, fade))
 
-func bind_player(player: Node) -> void:
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+func bind_player(player: Player) -> void:
+	var stats: SurvivalStats = player.survival_stats
 	stats.stat_changed.connect(_on_stat_changed)
 	hunger_bar.value = stats.hunger
 	thirst_bar.value = stats.thirst
 	fatigue_bar.value = stats.fatigue
 	health_bar.value = stats.health
-	_injuries = player.get_node("InjuryState")
-	_illness = player.get_node("IllnessState")
-	_hope = player.get_node("HopeState")
+	_injuries = player.injury_state
+	_illness = player.illness_state
+	_hope = player.hope_state
 	_update_hope_overlay(1.0)
 	_injuries.injuries_changed.connect(_update_condition_label)
 	_illness.illness_changed.connect(_update_condition_label)
 	_update_condition_label()
 	_update_critical_overlay()
-	bind_inventory(player.get_node("Inventory"))
+	bind_inventory(player.inventory)
 	character_screen.bind(player)
-	var runner: ProcedureRunner = player.get_node("ProcedureRunner")
+	var runner: ProcedureRunner = player.procedure_runner
 	procedure_panel.bind(runner)
 	# Both panels sit centered; a procedure started from the inventory grid
 	# would otherwise open underneath an open body screen.
 	runner.procedure_started.connect(func(_item, _steps): character_screen.visible = false)
-	_action_runner = player.get_node("ActionRunner")
+	_action_runner = player.action_runner
 	action_bar.bind(_action_runner)
 	loot_window.bind(player)
 

@@ -22,7 +22,7 @@ func _ready() -> void:
 	if keepsake != null:
 		add_to_group("saveable")
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	if keepsake == null or taken:
 		return []
 	return [
@@ -30,10 +30,10 @@ func get_actions(player: Node) -> Array:
 		{"label": "Take the %s" % keepsake.display_name.to_lower(), "callable": take.bind(player)},
 	]
 
-func interact(player: Node) -> void:
+func interact(player: Player) -> void:
 	for line in examine_text.split("\n", false):
 		Notifier.send(line)
-	var discoveries: Discoveries = player.get_node_or_null("Discoveries")
+	var discoveries: Discoveries = player.discoveries
 	if discoveries != null:
 		discoveries.record(lore_id, note)
 	if note != null:
@@ -41,13 +41,13 @@ func interact(player: Node) -> void:
 		if panel != null:
 			panel.open(note)
 
-func take(player: Node) -> bool:
+func take(player: Player) -> bool:
 	if keepsake == null or taken:
 		return false
-	if not player.get_node("Inventory").add_item(keepsake):
+	if not player.inventory.add_item(keepsake):
 		Notifier.send("There's no room in your bag.")
 		return false
-	var discoveries: Discoveries = player.get_node_or_null("Discoveries")
+	var discoveries: Discoveries = player.discoveries
 	if discoveries != null:
 		discoveries.record(lore_id, note)
 	Notifier.send("You take the %s. You couldn't leave it here." % keepsake.display_name.to_lower())

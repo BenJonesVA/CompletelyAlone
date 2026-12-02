@@ -19,7 +19,7 @@ var is_active := false
 var _item: TreatmentItem
 var _slot_index := -1
 var _inventory: Inventory
-var _player: Node
+var _player: Player
 var _progress := 0
 var _current_step := ""
 var _step_time_left := 0.0
@@ -31,10 +31,10 @@ func _ready() -> void:
 	# otherwise the player would wake at home still rooted in place.
 	stats.knocked_out.connect(cancel)
 
-func start_procedure(item: TreatmentItem, slot_index: int, inventory: Inventory, player: Node) -> void:
+func start_procedure(item: TreatmentItem, slot_index: int, inventory: Inventory, player: Player) -> void:
 	if is_active:
 		return
-	var reason := item.refusal_reason(player.get_node("InjuryState"))
+	var reason := item.refusal_reason(player.injury_state)
 	if reason != "":
 		Notifier.send(reason)
 		return
@@ -65,7 +65,7 @@ func submit_step(step: String) -> void:
 	var expected: String = _item.get_procedure_steps()[_progress]
 	if step != expected:
 		step_result.emit(step, false)
-		_player.get_node("Skills").gain_experience(TreatmentItem.SKILL_NAME, false)
+		_player.skills.gain_experience(TreatmentItem.SKILL_NAME, false)
 		Notifier.send("Wrong order - the next step was: %s." % expected.to_lower())
 		Notifier.send("The %s is wasted." % _item.display_name.to_lower())
 		_finish(false)

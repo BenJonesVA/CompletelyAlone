@@ -33,14 +33,14 @@ func _on_body_entered(body: Node) -> void:
 		step_on(body)
 
 ## Rolls once for the player stepping onto it. Returns true if they got hurt.
-func step_on(player: Node, roll: float = -1.0) -> bool:
+func step_on(player: Player, roll: float = -1.0) -> bool:
 	if _cooldown > 0.0:
 		return false
 	_cooldown = COOLDOWN
 	if (roll if roll >= 0.0 else randf()) >= get_chance():
 		return false
-	var injuries: InjuryState = player.get_node("InjuryState")
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	var injuries: InjuryState = player.injury_state
+	var stats: SurvivalStats = player.survival_stats
 	# Injury first: if the damage collapses the player, the collapse clears it.
 	match kind:
 		Kind.GLASS:

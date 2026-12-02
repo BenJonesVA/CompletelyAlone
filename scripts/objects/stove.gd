@@ -14,9 +14,9 @@ const SKILL_SUCCESS_BONUS := 0.4
 ## Tests set this to 0..1 to fix the burn roll; -1 rolls for real.
 static var forced_roll := -1.0
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	var actions: Array = []
-	var inventory: Inventory = player.get_node("Inventory")
+	var inventory: Inventory = player.inventory
 	for recipe in recipes:
 		if _can_make(recipe, inventory):
 			actions.append({"label": recipe.display_name, "callable": cook.bind(recipe, player)})
@@ -30,14 +30,14 @@ func _can_make(recipe: Recipe, inventory: Inventory) -> bool:
 			return false
 	return true
 
-func cook(recipe: Recipe, player: Node) -> bool:
-	if not _can_make(recipe, player.get_node("Inventory")):
+func cook(recipe: Recipe, player: Player) -> bool:
+	if not _can_make(recipe, player.inventory):
 		return false
-	return player.get_node("ActionRunner").start("Cooking %s" % recipe.output.display_name.to_lower(),
+	return player.action_runner.start("Cooking %s" % recipe.output.display_name.to_lower(),
 			recipe.minutes / 60.0 * TimeManager.SECONDS_PER_HOUR, _on_cooked.bind(recipe, player), true)
 
-func _on_cooked(recipe: Recipe, player: Node) -> void:
-	var inventory: Inventory = player.get_node("Inventory")
+func _on_cooked(recipe: Recipe, player: Player) -> void:
+	var inventory: Inventory = player.inventory
 	if not _can_make(recipe, inventory):
 		Notifier.send("You're missing something you needed.")
 		return
@@ -46,8 +46,8 @@ func _on_cooked(recipe: Recipe, player: Node) -> void:
 	var worst := Freshness.Stage.FRESH
 	for item in recipe.inputs:
 		worst = maxi(worst, inventory.take_one(item))
-	var skills: Skills = player.get_node("Skills")
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var skills: Skills = player.skills
+	var hope: HopeState = player.hope_state
 	var chance := BASE_SUCCESS_CHANCE + skills.get_level(SKILL_NAME) * SKILL_SUCCESS_BONUS
 	if hope != null:
 		chance += hope.get_skill_modifier()

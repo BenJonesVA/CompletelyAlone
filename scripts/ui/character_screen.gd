@@ -34,7 +34,7 @@ const NO_INJURY := -1
 @onready var diagram: Control = $VBox/Center/Diagram
 @onready var status_label: Label = $VBox/Status
 
-var _player: Node
+var _player: Player
 var _injuries: InjuryState
 var _illness: IllnessState
 var _inventory: Inventory
@@ -66,17 +66,17 @@ func _ready() -> void:
 	_notes_box.add_theme_constant_override("separation", 1)
 	$VBox.add_child(_notes_box)
 
-func bind(player: Node) -> void:
+func bind(player: Player) -> void:
 	_player = player
-	_injuries = player.get_node("InjuryState")
-	_inventory = player.get_node("Inventory")
-	_illness = player.get_node("IllnessState")
+	_injuries = player.injury_state
+	_inventory = player.inventory
+	_illness = player.illness_state
 	_injuries.injuries_changed.connect(_refresh)
-	_discoveries = player.get_node("Discoveries")
+	_discoveries = player.discoveries
 	_discoveries.discovered.connect(func(_id): _refresh_notes())
 	_refresh_notes()
 	_illness.illness_changed.connect(_refresh)
-	_hope = player.get_node("HopeState")
+	_hope = player.hope_state
 	_hope.hope_changed.connect(func(_stage): _refresh())
 	_refresh()
 

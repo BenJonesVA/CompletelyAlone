@@ -6,6 +6,6 @@ class_name KeyItem
 @export var key_id := ""
 @export var hint := "A spare key. It must open a door nearby."
 
-func use(_player: Node, _stage: int = 0) -> bool:
+func use(_player: Player, _stage: int = 0) -> bool:
 	Notifier.send(hint)
 	return false

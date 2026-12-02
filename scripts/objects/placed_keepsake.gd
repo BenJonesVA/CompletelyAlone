@@ -27,7 +27,7 @@ func _ready() -> void:
 	input_pickable = false
 	monitoring = false
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	return [
 		{"label": "Look at the %s" % item.display_name.to_lower(), "callable": look},
 		{"label": "Pick it up", "callable": pick_up.bind(player)},
@@ -36,8 +36,8 @@ func get_actions(player: Node) -> Array:
 func look() -> void:
 	Notifier.send(item.look_text if item.look_text != "" else "You look at it for a while.")
 
-func pick_up(player: Node) -> bool:
-	if not player.get_node("Inventory").add_item(item):
+func pick_up(player: Player) -> bool:
+	if not player.inventory.add_item(item):
 		Notifier.send("There's no room in your bag.")
 		return false
 	remove_from_group("placed_keepsake")

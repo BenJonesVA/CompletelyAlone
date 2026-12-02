@@ -22,17 +22,17 @@ const BAD_SLEEP_HOPE := -3.0
 ## Tests set this to 0..1 to fix the oversleep roll; -1 rolls for real.
 static var forced_roll := -1.0
 
-func interact(player: Node) -> void:
-	var injuries: InjuryState = player.get_node("InjuryState")
+func interact(player: Player) -> void:
+	var injuries: InjuryState = player.injury_state
 	if injuries.is_bleeding:
 		Notifier.send("You can't sleep while you're bleeding. Stop the bleeding first.")
 		return
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	var stats: SurvivalStats = player.survival_stats
 	if stats.fatigue > TOO_RESTED_TO_SLEEP:
 		Notifier.send("You lie down, but you're not tired enough to sleep.")
 		return
 	var hours: float = clamp(stats.hours_to_rest(), MIN_SLEEP_HOURS, MAX_SLEEP_HOURS)
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	var stage: int = hope.stage() if hope != null else HopeState.Stage.STEADY
 	var oversleep := false
 	var insomnia := false

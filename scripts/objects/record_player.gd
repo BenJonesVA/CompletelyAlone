@@ -15,7 +15,7 @@ const RECORDS := [
 
 var _playing_until := -INF
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	var actions: Array = []
 	for record in RECORDS:
 		actions.append({"label": "Play %s" % record["title"], "callable": play.bind(record["id"], player)})
@@ -24,7 +24,7 @@ func get_actions(player: Node) -> Array:
 func is_playing() -> bool:
 	return TimeManager.get_total_hours() < _playing_until
 
-func play(record_id: String, player: Node) -> bool:
+func play(record_id: String, player: Player) -> bool:
 	if is_playing():
 		Notifier.send("A record's already playing. You let it finish.")
 		return false
@@ -32,7 +32,7 @@ func play(record_id: String, player: Node) -> bool:
 		if record["id"] == record_id:
 			_playing_until = TimeManager.get_total_hours() + PLAY_HOURS
 			Notifier.send(record["message"])
-			var hope: HopeState = player.get_node_or_null("HopeState")
+			var hope: HopeState = player.hope_state
 			if hope != null:
 				hope.note_activity("music")
 				hope.feel("record_" + record_id, COMFORT, 0.5, 4.0)

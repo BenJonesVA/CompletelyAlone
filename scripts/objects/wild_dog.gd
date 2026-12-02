@@ -40,9 +40,9 @@ var _stuck_time := 0.0
 ## True while this dog is taking food from your hand. It must not chase:
 ## a bite cancels the offer.
 var _offering := false
-## Looked up once, not every physics frame. Untyped Player until it has a
-## class_name; re-fetched if the player is ever replaced.
-var _player: CharacterBody2D
+## Looked up once, not every physics frame; re-fetched if the player is
+## ever replaced.
+var _player: Player
 
 func _ready() -> void:
 	add_to_group("dog")
@@ -102,9 +102,9 @@ func _set_state(new_state: State) -> void:
 	if state == State.REST or state == State.ROAM:
 		_pick_new_wander_target()
 
-func _get_player() -> CharacterBody2D:
+func _get_player() -> Player:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as CharacterBody2D
+		_player = get_tree().get_first_node_in_group("player") as Player
 	return _player
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -123,25 +123,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	Interactable.dispatch_click(self, player)
 
 ## Interactable-style choices; see Interactable.get_actions().
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	if companion:
 		return []
 	var actions: Array = []
-	if not _another_companion() and _find_offer_slot(player.get_node("Inventory")) >= 0:
+	if not _another_companion() and _find_offer_slot(player.inventory) >= 0:
 		actions.append({"label": "Offer food", "callable": offer_food.bind(player)})
 	actions.append({"label": "Scare it off", "callable": scare.bind(player)})
 	return actions
 
 ## Only reached with no actions, i.e. once it's your companion.
-func interact(_player_node: Node) -> void:
+func interact(_player_node: Player) -> void:
 	if companion:
 		Notifier.send("It stays by you.")
 
-func offer_food(player: Node) -> bool:
+func offer_food(player: Player) -> bool:
 	if companion or _another_companion():
 		Notifier.send("One dog is already with you.")
 		return false
-	if _find_offer_slot(player.get_node("Inventory")) < 0:
+	if _find_offer_slot(player.inventory) < 0:
 		Notifier.send("You've nothing a dog would eat.")
 		return false
 	if not is_in_range(player):
@@ -150,7 +150,7 @@ func offer_food(player: Node) -> bool:
 	if player.is_busy():
 		Notifier.send("Your hands are busy.")
 		return false
-	var runner: ActionRunner = player.get_node("ActionRunner")
+	var runner: ActionRunner = player.action_runner
 	if not runner.start("Offering food", tuning.offer_seconds, _finish_offer.bind(player)):
 		return false
 	_offering = true
@@ -164,7 +164,7 @@ func _end_offer(_label: String = "") -> void:
 	var player := _get_player()
 	if player == null:
 		return
-	var runner := player.get_node_or_null("ActionRunner") as ActionRunner
+	var runner := player.action_runner
 	if runner == null:
 		return
 	if runner.action_finished.is_connected(_end_offer):
@@ -172,13 +172,13 @@ func _end_offer(_label: String = "") -> void:
 	if runner.action_cancelled.is_connected(_end_offer):
 		runner.action_cancelled.disconnect(_end_offer)
 
-func _finish_offer(player: Node) -> void:
+func _finish_offer(player: Player) -> void:
 	if companion or _another_companion():
 		return
 	if not is_in_range(player):
 		Notifier.send("It won't come that close.")
 		return
-	var inventory: Inventory = player.get_node("Inventory")
+	var inventory: Inventory = player.inventory
 	var slot_index := _find_offer_slot(inventory)
 	if slot_index < 0:
 		Notifier.send("You've nothing a dog would eat.")
@@ -191,16 +191,16 @@ func _finish_offer(player: Node) -> void:
 	else:
 		Notifier.send("It takes the food and watches you.")
 
-func _become_companion(player: Node) -> void:
+func _become_companion(player: Player) -> void:
 	companion = true
 	_set_state(State.FOLLOW)
 	velocity = Vector2.ZERO
 	Notifier.send("It falls in behind you.")
-	var hope := player.get_node_or_null("HopeState") as HopeState
+	var hope := player.hope_state
 	if hope != null:
 		hope.feel("dog_tamed", tuning.tame_hope, 1.0, 36.0)
 
-func scare(player: Node2D) -> void:
+func scare(player: Player) -> void:
 	if companion:
 		return
 	if scare_click_cooldown > 0.0:
@@ -213,7 +213,7 @@ func scare(player: Node2D) -> void:
 		_scare_off(player.global_position)
 		Notifier.send("The dog yelps and backs off!")
 		if randf() <= tuning.sprain_chance:
-			(player.get_node("InjuryState") as InjuryState).start_sprain()
+			player.injury_state.start_sprain()
 			Notifier.send("You twist your ankle lunging at it!")
 	else:
 		Notifier.send("It's not scared off.")
@@ -278,7 +278,7 @@ func _process_flee(delta: float) -> void:
 	var to_target := wander_target - global_position
 	velocity = Vector2.ZERO if to_target.length() < tuning.arrive_distance else to_target.normalized() * tuning.speed
 
-func _process_follow(player: Node2D) -> void:
+func _process_follow(player: Player) -> void:
 	if not companion:
 		_set_state(_idle_state())
 		return
@@ -291,7 +291,7 @@ func _process_follow(player: Node2D) -> void:
 		return
 	velocity = to_player.normalized() * tuning.follow_speed
 
-func _process_chase(player: Node2D) -> void:
+func _process_chase(player: Player) -> void:
 	if companion:
 		_set_state(State.FOLLOW)
 		velocity = Vector2.ZERO
@@ -312,12 +312,12 @@ func _process_chase(player: Node2D) -> void:
 	if bite_timer <= 0.0:
 		# Bleed first: if the bite collapses the player, the collapse clears
 		# injuries and they shouldn't wake up still bleeding.
-		(player.get_node("InjuryState") as InjuryState).start_bleeding()
-		(player.get_node("SurvivalStats") as SurvivalStats).damage_health(tuning.bite_damage)
+		player.injury_state.start_bleeding()
+		player.survival_stats.damage_health(tuning.bite_damage)
 		bite_timer = tuning.bite_cooldown
 		Notifier.send("The dog bites you! You're bleeding.")
 
-func _process_idle(player: Node2D) -> void:
+func _process_idle(player: Player) -> void:
 	if companion:
 		_set_state(State.FOLLOW)
 		return

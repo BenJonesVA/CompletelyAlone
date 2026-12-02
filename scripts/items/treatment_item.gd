@@ -32,18 +32,18 @@ func refusal_reason(injuries: InjuryState) -> String:
 
 ## Called once every step has been done in the right order. Doing the steps
 ## right isn't enough on its own -- skill still decides whether it works.
-func resolve_procedure(player: Node) -> bool:
-	var skills: Skills = player.get_node("Skills")
+func resolve_procedure(player: Player) -> bool:
+	var skills: Skills = player.skills
 	var success_chance: float = base_success_chance + skills.get_level(SKILL_NAME) * skill_success_bonus
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	if hope != null:
 		success_chance += hope.get_skill_modifier()
 	var success: bool = randf() <= success_chance
 	skills.gain_experience(SKILL_NAME, success)
 	if success:
-		(player.get_node("InjuryState") as InjuryState).treat(treats_injury)
+		player.injury_state.treat(treats_injury)
 		if health_restore > 0.0:
-			(player.get_node("SurvivalStats") as SurvivalStats).restore_health(health_restore)
+			player.survival_stats.restore_health(health_restore)
 		Notifier.send(success_message)
 	else:
 		Notifier.send(failure_message)

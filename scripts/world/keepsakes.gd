@@ -10,7 +10,7 @@ const REACH := 64.0
 const GHOST_ALPHA := 0.55
 
 var _placing: KeepsakeItem
-var _player: Node2D
+var _player: Player
 var _ghost: Sprite2D
 
 func _ready() -> void:
@@ -20,7 +20,7 @@ func _ready() -> void:
 func is_placing() -> bool:
 	return _placing != null
 
-func begin(item: KeepsakeItem, player: Node2D) -> void:
+func begin(item: KeepsakeItem, player: Player) -> void:
 	cancel()
 	_placing = item
 	_player = player
@@ -65,7 +65,7 @@ func place_at(logical: Vector2) -> PlacedKeepsake:
 	if logical.distance_to(_player.global_position) > REACH:
 		Notifier.send("That's too far to reach.")
 		return null
-	if _player.get_node("Inventory").take_one(_placing) < 0:
+	if _player.inventory.take_one(_placing) < 0:
 		cancel()
 		return null
 	var placed := spawn(_placing, logical)

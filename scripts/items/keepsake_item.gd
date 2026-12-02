@@ -11,7 +11,7 @@ class_name KeepsakeItem
 @export var placed_offset := Vector2.ZERO
 @export_multiline var look_text := ""
 
-func use(player: Node, _stage: int = 0) -> bool:
+func use(player: Player, _stage: int = 0) -> bool:
 	var placer := player.get_tree().get_first_node_in_group("keepsake_placer")
 	if placer != null:
 		placer.begin(self, player)

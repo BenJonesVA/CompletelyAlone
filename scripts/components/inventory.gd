@@ -97,12 +97,12 @@ func get_speed_multiplier() -> float:
 		return 1.0
 	return maxf(MIN_SPEED_MULTIPLIER, 1.0 - (over / CARRY_LIMIT) * (1.0 - MIN_SPEED_MULTIPLIER))
 
-func use_item(slot_index: int, player: Node) -> void:
+func use_item(slot_index: int, player: Player) -> void:
 	var slot = slots[slot_index]
 	if slot == null:
 		return
 	var item: ItemData = slot["item"]
-	var runner: ProcedureRunner = player.get_node("ProcedureRunner")
+	var runner: ProcedureRunner = player.procedure_runner
 	if player.is_busy():
 		Notifier.send("Your hands are busy.")
 		return

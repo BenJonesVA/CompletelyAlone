@@ -12,7 +12,7 @@ extends PanelContainer
 @onready var close_button: Button = $VBox/Buttons/Close
 
 var _container: LootContainer
-var _player: Node2D
+var _player: Player
 var _inventory: Inventory
 var _last_stages: Array = []
 var _stage_check_timer := 0.0
@@ -23,12 +23,12 @@ func _ready() -> void:
 	take_all_button.pressed.connect(take_all)
 	close_button.pressed.connect(close)
 
-func bind(player: Node2D) -> void:
+func bind(player: Player) -> void:
 	_player = player
-	_inventory = player.get_node("Inventory")
-	(player.get_node("SurvivalStats") as SurvivalStats).knocked_out.connect(close)
+	_inventory = player.inventory
+	player.survival_stats.knocked_out.connect(close)
 
-func open(container: LootContainer, player: Node2D) -> void:
+func open(container: LootContainer, player: Player) -> void:
 	if _player == null:
 		bind(player)
 	_disconnect()

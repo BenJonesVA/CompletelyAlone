@@ -1,7 +1,12 @@
 extends CharacterBody2D
+class_name Player
 
-const SPEED = 200.0
-const CRITICAL_SPEED_MULTIPLIER = 0.5
+## The survivor. Owns no rules of its own beyond movement: everything else
+## lives in the component children, exposed here as typed refs so callers
+## write player.inventory rather than player.get_node("Inventory").
+
+const SPEED := 200.0
+const CRITICAL_SPEED_MULTIPLIER := 0.5
 
 # WASD/arrows are screen-aligned (pressing "up" should visually move up the
 # tilted floor). Movement itself stays in plain logical 2D space -- this
@@ -15,6 +20,8 @@ const INPUT_ROTATION := -PI / 4.0
 @onready var inventory: Inventory = $Inventory
 @onready var illness_state: IllnessState = $IllnessState
 @onready var hope_state: HopeState = $HopeState
+@onready var skills: Skills = $Skills
+@onready var discoveries: Discoveries = $Discoveries
 
 func _ready() -> void:
 	add_to_group("player")

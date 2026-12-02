@@ -8,5 +8,5 @@ const SIT_MESSAGE := "You sit at the table for a moment. Eating here, it feels m
 func _ready() -> void:
 	add_to_group("table")
 
-func interact(_player: Node) -> void:
+func interact(_player: Player) -> void:
 	Notifier.send(SIT_MESSAGE)

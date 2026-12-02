@@ -17,7 +17,7 @@ class_name ItemData
 ## Applies this item's effect to player. Returns true if a use was consumed
 ## (false lets a caller leave the item in the slot, e.g. nothing to treat).
 ## stage is the stack's Freshness.Stage, for food.
-func use(_player: Node, _stage: int = 0) -> bool:
+func use(_player: Player, _stage: int = 0) -> bool:
 	return false
 
 ## Non-empty means this item is used through a multi-step ProcedureRunner

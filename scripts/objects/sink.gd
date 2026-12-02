@@ -10,30 +10,30 @@ const WASH_MINUTES := 10.0
 const WASH_COMFORT := 3.0
 const WASH_GRIEF_SOFTEN := 0.15
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	return [
 		{"label": "Drink", "callable": drink.bind(player)},
 		{"label": "Wash", "callable": wash.bind(player)},
 	]
 
-func interact(player: Node) -> void:
+func interact(player: Player) -> void:
 	drink(player)
 
-func drink(player: Node) -> void:
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+func drink(player: Player) -> void:
+	var stats: SurvivalStats = player.survival_stats
 	if stats.thirst >= SurvivalStats.MAX_VALUE - 1.0:
 		Notifier.send("You're not thirsty.")
 		return
 	stats.restore_thirst(THIRST_RESTORE)
 	Notifier.send("You drink from the tap. The water's still running, for now.")
 
-func wash(player: Node) -> bool:
-	return player.get_node("ActionRunner").start("Washing up", WASH_MINUTES / 60.0 * TimeManager.SECONDS_PER_HOUR,
+func wash(player: Player) -> bool:
+	return player.action_runner.start("Washing up", WASH_MINUTES / 60.0 * TimeManager.SECONDS_PER_HOUR,
 			_on_washed.bind(player))
 
-func _on_washed(player: Node) -> void:
+func _on_washed(player: Player) -> void:
 	Notifier.send("You scrub your face and hands until the water runs clear. It helps, a little.")
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	if hope != null:
 		hope.note_activity("wash")
 		hope.soften_grief(WASH_GRIEF_SOFTEN)

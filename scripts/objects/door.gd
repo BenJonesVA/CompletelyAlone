@@ -38,7 +38,7 @@ func _ready() -> void:
 	state = State.LOCKED if starts_locked else State.CLOSED
 	_apply_state()
 
-func get_actions(player: Node) -> Array:
+func get_actions(player: Player) -> Array:
 	if state != State.LOCKED:
 		return []
 	var actions: Array = [{"label": "Try the handle", "callable": _try_handle}]
@@ -47,7 +47,7 @@ func get_actions(player: Node) -> Array:
 	actions.append({"label": "Force it open", "callable": _force.bind(player)})
 	return actions
 
-func interact(player: Node) -> void:
+func interact(player: Player) -> void:
 	match state:
 		State.CLOSED:
 			_set_state(State.OPEN)
@@ -61,10 +61,10 @@ func interact(player: Node) -> void:
 		State.LOCKED:
 			_try_handle()
 
-func has_key(player: Node) -> bool:
+func has_key(player: Player) -> bool:
 	if key_id == "":
 		return false
-	for slot in player.get_node("Inventory").slots:
+	for slot in player.inventory.slots:
 		if slot != null and slot["item"] is KeyItem and slot["item"].key_id == key_id:
 			return true
 	return false
@@ -72,27 +72,27 @@ func has_key(player: Node) -> bool:
 func _try_handle() -> void:
 	Notifier.send("The %s is locked." % door_name)
 
-func _use_key(player: Node) -> void:
-	player.get_node("ActionRunner").start("Unlocking the %s" % door_name, unlock_seconds, _on_unlocked)
+func _use_key(player: Player) -> void:
+	player.action_runner.start("Unlocking the %s" % door_name, unlock_seconds, _on_unlocked)
 
 func _on_unlocked() -> void:
 	_set_state(State.OPEN)
 	Notifier.send("The key turns. The %s opens." % door_name)
 
-func _force(player: Node) -> void:
+func _force(player: Player) -> void:
 	Notifier.send("You throw your shoulder into the %s. It's loud." % door_name)
-	player.get_node("ActionRunner").start("Forcing the %s" % door_name, force_seconds, _on_forced.bind(player), true)
+	player.action_runner.start("Forcing the %s" % door_name, force_seconds, _on_forced.bind(player), true)
 
-func _on_forced(player: Node) -> void:
+func _on_forced(player: Player) -> void:
 	_set_state(State.FORCED)
 	# Poor focus when you're low makes it easier to get hurt.
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	var injury_chance := FORCE_INJURY_CHANCE - (hope.get_skill_modifier() if hope != null else 0.0)
 	if randf() >= injury_chance:
 		Notifier.send("The frame splinters and the %s gives way." % door_name)
 		return
-	var injuries: InjuryState = player.get_node("InjuryState")
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	var injuries: InjuryState = player.injury_state
+	var stats: SurvivalStats = player.survival_stats
 	if randf() < GLASS_CUT_SHARE:
 		# Bleeding first: damage_health can collapse you, and a collapse
 		# clears injuries -- see wild_dog.gd.
@@ -104,7 +104,7 @@ func _on_forced(player: Node) -> void:
 		stats.damage_health(SHOULDER_DAMAGE)
 		Notifier.send("The door gives way and you wrench your shoulder badly.")
 
-func _player_in_doorway(player: Node2D) -> bool:
+func _player_in_doorway(player: Player) -> bool:
 	var shape := _blocker_shape.shape as RectangleShape2D
 	if shape == null:
 		return false

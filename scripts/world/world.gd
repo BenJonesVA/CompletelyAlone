@@ -12,13 +12,13 @@ const KNOCKED_OUT_HOURS := 8.0
 @export var respawn_position := Vector2(160, 112)
 
 @onready var hud: CanvasLayer = $HUD
-@onready var player: CharacterBody2D = $World/Player
+@onready var player: Player = $World/Player
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 
 func _ready() -> void:
 	hud.bind_player(player)
 	TimeManager.time_changed.connect(_on_time_changed)
-	(player.get_node("SurvivalStats") as SurvivalStats).knocked_out.connect(_on_player_knocked_out)
+	player.survival_stats.knocked_out.connect(_on_player_knocked_out)
 	_update_lighting()
 	SaveManager.load_game()
 
@@ -34,12 +34,12 @@ func _on_player_knocked_out() -> void:
 	_recover_from_collapse.call_deferred()
 
 func _recover_from_collapse() -> void:
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	var stats: SurvivalStats = player.survival_stats
 	Notifier.send("Everything goes dark...")
 	player.global_position = respawn_position
-	player.get_node("InjuryState").clear_all()
-	player.get_node("IllnessState").clear_all()
-	player.get_node("HopeState").collapsed()
+	player.injury_state.clear_all()
+	player.illness_state.clear_all()
+	player.hope_state.collapsed()
 	stats.restore_health(stats.MAX_VALUE)
 	TimeManager.sleep(KNOCKED_OUT_HOURS)
 	stats.drain_hunger(KNOCKED_OUT_STAT_PENALTY)

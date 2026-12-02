@@ -23,14 +23,14 @@ const NO_APPETITE_MESSAGE := "You pick at it. You're not hungry, not really."
 ## Tests set this to 0..1 to fix the food-poisoning roll; -1 rolls for real.
 static var forced_roll := -1.0
 
-func use(player: Node, stage: int = 0) -> bool:
-	var stats: SurvivalStats = player.get_node("SurvivalStats")
-	var illness: IllnessState = player.get_node_or_null("IllnessState")
+func use(player: Player, stage: int = 0) -> bool:
+	var stats: SurvivalStats = player.survival_stats
+	var illness: IllnessState = player.illness_state
 	if illness != null and illness.vomits_on_eating():
 		Notifier.send("You can't keep it down.")
 		return true
 	var factor: float = Freshness.NUTRITION_FACTOR[stage]
-	var hope: HopeState = player.get_node_or_null("HopeState")
+	var hope: HopeState = player.hope_state
 	var hunger := hunger_restore + randf_range(-hunger_variance, hunger_variance)
 	if hunger > 0.0:
 		var appetite := hope.get_appetite_factor() if hope != null else 1.0
