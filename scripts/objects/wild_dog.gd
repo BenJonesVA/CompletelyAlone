@@ -41,6 +41,9 @@ var home_position := Vector2.ZERO
 ## next survivor meets it (comes within detect range, offers food or shoos
 ## it). Then it's home_position again. null when not waiting.
 var waiting_den: Variant = null
+## While waiting it shifts about within this share of rest_radius (8 px), so
+## it stays beside the body rather than wandering off it.
+const WAIT_RADIUS_SCALE := 0.4
 ## Calm feedings taken from your hand. A stray trusts you at 3, the yard dog at 2.
 var calm_feedings := 0
 var companion := false
@@ -364,8 +367,9 @@ func _die() -> void:
 ## A life ended (permadeath spec v1 §2.3): the dog is still the world's,
 ## but it never knew the new person. A dead dog stays as it is. A living one
 ## heals, forgets (trust, feedings, returned, bedding) and goes idle; if it
-## was the companion it is left waiting at `wait_at` (near the body).
-func reset_for_new_survivor(wait_at: Variant = null) -> void:
+## was the companion it is left waiting at `wait_at` (near the body), facing
+## `face_at` (the body).
+func reset_for_new_survivor(wait_at: Variant = null, face_at: Variant = null) -> void:
 	if dead:
 		return
 	var was_companion := companion
@@ -384,6 +388,8 @@ func reset_for_new_survivor(wait_at: Variant = null) -> void:
 	if was_companion and wait_at is Vector2:
 		global_position = wait_at
 		waiting_den = wait_at
+		if face_at is Vector2:
+			face_toward(face_at)
 	state = State.FOLLOW # force _set_state to re-pick a wander target
 	_set_state(_idle_state())
 
@@ -585,6 +591,15 @@ func _process_idle(player: Player) -> void:
 	var speed := tuning.speed * tuning.roam_speed_factor * (0.5 if state == State.REST else 1.0)
 	velocity = Vector2.ZERO if to_target.length() < tuning.arrive_distance else to_target.normalized() * speed
 
+## The sprite faces right; flip it when `at` is to its left on screen
+## (screen x follows logical x - y).
+func face_toward(at: Vector2) -> void:
+	if not is_instance_valid(_sprite):
+		return
+	var dx := (at.x - at.y) - (global_position.x - global_position.y)
+	if absf(dx) > 0.5:
+		_sprite.flip_h = dx < 0.0
+
 func is_waiting() -> bool:
 	return waiting_den is Vector2
 
@@ -596,9 +611,9 @@ func _met() -> void:
 
 func _pick_new_wander_target() -> void:
 	if waiting_den is Vector2:
-		# Waiting by the body: it stays close, day and night.
-		wander_target = waiting_den + Vector2(Rng.randf_range(-tuning.rest_radius, tuning.rest_radius),
-				Rng.randf_range(-tuning.rest_radius, tuning.rest_radius))
+		# Waiting by the body: it stays right there, day and night.
+		var r := tuning.rest_radius * WAIT_RADIUS_SCALE
+		wander_target = waiting_den + Vector2(Rng.randf_range(-r, r), Rng.randf_range(-r, r))
 	elif state == State.REST:
 		wander_target = home_position + Vector2(Rng.randf_range(-tuning.rest_radius, tuning.rest_radius),
 				Rng.randf_range(-tuning.rest_radius, tuning.rest_radius))

@@ -480,13 +480,30 @@ func test_dog_waits() -> void:
 	dog.global_position = street + Vector2(20, 0)
 	home.handoff(DC.make("thirst"))
 	check(dog.is_waiting() and dog.waiting_den.distance_to(street) < home.COMPANION_WAIT_DISTANCE + 1.0, "its den is now beside the body")
+	check(is_equal_approx(dog.waiting_den.distance_to(street), 44.0), "44 px from it (%.1f)" % dog.waiting_den.distance_to(street))
+	check((dog.waiting_den - street).normalized().is_equal_approx(Vector2(1, 1).normalized()), "on the side facing the camera, on an open street")
+	# Against a back wall the camera side is blocked: another side, in sight.
+	var by_wall: Vector2 = home.get_node("World/ZoneB/Home").global_position + Vector2(160, 236)
+	var spot: Vector2 = home._free_point_near(by_wall, home.COMPANION_WAIT_DISTANCE)
+	var space = home.get_world_2d().direct_space_state
+	var sight := PhysicsRayQueryParameters2D.create(by_wall, spot)
+	sight.exclude = [player.get_rid(), dog.get_rid()]
+	check(spot != by_wall and is_equal_approx(spot.distance_to(by_wall), 44.0)
+			and not (spot - by_wall).normalized().is_equal_approx(Vector2(1, 1).normalized()), "camera side blocked by a wall: falls back to another side")
+	check(space.intersect_ray(sight).is_empty(), "with no wall between it and the body")
+	# Facing: the body to its left on screen flips it; to its right doesn't.
+	var at_dog: Vector2 = dog.global_position
+	dog.face_toward(at_dog + Vector2(-30, 0))
+	var left: bool = dog._sprite.flip_h
+	dog.face_toward(at_dog + Vector2(30, 0))
+	check(left and not dog._sprite.flip_h, "it turns to face the body")
 	# The new survivor is far away (zone B); day and night it stays close.
 	dog._set_state(dog.State.REST)
 	var by_day: Vector2 = await run_dog(dog, 20.0)
 	dog._set_state(dog.State.ROAM)
 	dog._pick_new_wander_target()
 	var by_night: Vector2 = await run_dog(dog, 20.0)
-	var limit: float = dog.tuning.rest_radius * 1.5 + 4.0
+	var limit: float = dog.tuning.rest_radius * dog.WAIT_RADIUS_SCALE * 1.5 + 4.0
 	check(dog.is_waiting() and by_day.x <= limit and by_night.x <= limit,
 			"it doesn't drift: at most %.0f px (rest) / %.0f px (roam) from its den" % [by_day.x, by_night.x])
 	check(by_day.y > 5.0 and by_night.y > 5.0, "but it does move about (%.0f / %.0f px walked)" % [by_day.y, by_night.y])

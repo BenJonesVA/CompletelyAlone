@@ -58,7 +58,13 @@ const STARTER_KIT := [
 	"res://resources/items/bandage.tres",
 ]
 ## A living companion waits this far from the body.
-const COMPANION_WAIT_DISTANCE := 80.0
+## The waiting dog lies this close to the body (End-screen review P0: 44 px,
+## on the side facing the camera first, so it reads as part of the scene).
+const COMPANION_WAIT_DISTANCE := 44.0
+## Logical +x+y projects straight down the screen: toward the camera.
+const CAMERA_SIDE := Vector2(1, 1)
+## The dog has to fit there, not just its centre point.
+const WAIT_SPOT_RADIUS := 8.0
 ## Within this of a bed counts as dying in it.
 const ON_BED_DISTANCE := 40.0
 const RADIO_VOICE_ID := "radio_voice"
@@ -226,23 +232,40 @@ func _place_at(at: Vector2) -> Node:
 	return null
 
 ## Dogs (spec §2.3): dead ones stay; living ones forget; the companion waits
-## near the body, on a free spot.
+## beside the body, on a free spot, facing it.
 func _reset_dogs(body_at: Vector2) -> void:
 	for dog in get_tree().get_nodes_in_group("dog"):
-		dog.reset_for_new_survivor(_free_point_near(body_at, COMPANION_WAIT_DISTANCE) if dog.companion else null)
+		if dog.companion:
+			dog.reset_for_new_survivor(_free_point_near(body_at, COMPANION_WAIT_DISTANCE), body_at)
+		else:
+			dog.reset_for_new_survivor(null)
 
-## A point about `distance` from `at` that isn't inside a wall; tries eight
-## directions, then gives up and uses the body's own spot.
+## A spot `distance` from `at` where a dog fits and that it can see the body
+## from (no wall or fence between). Tries the camera side first, then turns
+## away from it 45 degrees at a time, alternating sides; if every side is
+## blocked, the body's own spot.
 func _free_point_near(at: Vector2, distance: float) -> Vector2:
 	var space := get_world_2d().direct_space_state
-	for i in 8:
-		var candidate := at + Vector2.RIGHT.rotated(TAU * i / 8.0) * distance
-		var query := PhysicsPointQueryParameters2D.new()
-		query.position = candidate
-		query.collide_with_areas = false
-		query.collide_with_bodies = true
-		if space.intersect_point(query, 1).is_empty():
-			return candidate
+	var exclude: Array[RID] = []
+	for node in get_tree().get_nodes_in_group("dog") + get_tree().get_nodes_in_group("player"):
+		if node is CollisionObject2D:
+			exclude.append(node.get_rid())
+	var circle := CircleShape2D.new()
+	circle.radius = WAIT_SPOT_RADIUS
+	for step in [0, 1, -1, 2, -2, 3, -3, 4]:
+		var candidate: Vector2 = at + CAMERA_SIDE.normalized().rotated(TAU * step / 8.0) * distance
+		var fit := PhysicsShapeQueryParameters2D.new()
+		fit.shape = circle
+		fit.transform = Transform2D(0.0, candidate)
+		fit.collide_with_areas = false
+		fit.exclude = exclude
+		if not space.intersect_shape(fit, 1).is_empty():
+			continue
+		var sight := PhysicsRayQueryParameters2D.create(at, candidate)
+		sight.exclude = exclude
+		if not space.intersect_ray(sight).is_empty():
+			continue
+		return candidate
 	return at
 
 ## Where the next survivor wakes (spec §4.3): a survivor home in another
