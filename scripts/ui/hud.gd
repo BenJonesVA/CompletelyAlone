@@ -9,7 +9,7 @@ const MAX_OVERLAY_ALPHA := 0.35
 @onready var health_bar: ProgressBar = $StatsPanel/VBox/Bars/HealthBar
 @onready var time_label: Label = $StatsPanel/VBox/TimeLabel
 @onready var critical_overlay: ColorRect = $CriticalOverlay
-@onready var journal_box: VBoxContainer = $JournalMargin/JournalBox
+@onready var journal_box: VBoxContainer = $JournalMargin/JournalPanel/JournalBox
 @onready var injury_label: Label = $StatsPanel/VBox/InjuryLabel
 @onready var inventory_grid: GridContainer = $InventoryPanel/VBox/InventoryGrid
 @onready var weight_label: Label = $InventoryPanel/VBox/WeightLabel
@@ -35,8 +35,12 @@ const OVERLAY_EASE := 0.5
 var _hope: HopeState
 var _hope_overlay: ColorRect
 
-const MAX_JOURNAL_LINES := 5
-const JOURNAL_MIN_ALPHA := 0.35
+## Journal feed (style guide): four 14 px lines on a backdrop; the oldest
+## fades to this much so the feed stays readable.
+const MAX_JOURNAL_LINES := 4
+const JOURNAL_MIN_ALPHA := 0.55
+## Longest journal line, in px: about 46 characters at 14 px.
+const JOURNAL_LINE_WIDTH := 234.0
 
 func _ready() -> void:
 	_hope_overlay = ColorRect.new()
@@ -72,9 +76,9 @@ func _on_message(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 230
-	label.add_theme_font_size_override("font_size", 7)
+	label.custom_minimum_size.x = JOURNAL_LINE_WIDTH
 	journal_box.add_child(label)
+	journal_box.get_parent().visible = true
 	while journal_box.get_child_count() > MAX_JOURNAL_LINES:
 		var oldest := journal_box.get_child(0)
 		journal_box.remove_child(oldest)

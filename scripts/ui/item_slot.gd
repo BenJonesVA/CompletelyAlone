@@ -31,7 +31,9 @@ static func make(entry, stage: int = 0) -> Button:
 	if entry["count"] > 1:
 		var count := Label.new()
 		count.text = str(entry["count"])
-		count.add_theme_font_size_override("font_size", 6)
+		# Stack counts may be 12 px, with a 1 px outline to stay readable.
+		count.add_theme_font_size_override("font_size", 12)
+		count.add_theme_constant_override("outline_size", 1)
 		count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		count.grow_vertical = Control.GROW_DIRECTION_BEGIN

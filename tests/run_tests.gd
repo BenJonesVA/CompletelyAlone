@@ -105,6 +105,7 @@ func _initialize() -> void:
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
+	test_legibility()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -952,6 +953,35 @@ func test_lighting() -> void:
 			and RenderingServer.get_default_clear_color().is_equal_approx(home.DAY_FOG_COLOR), "noon: no tint, day fog")
 	tm.time_of_day = saved_time
 	home._update_lighting()
+
+func test_legibility() -> void:
+	section("Legibility")
+	var theme: Theme = load("res://resources/ui/game_theme.tres")
+	check(theme.default_font != null and theme.default_font.resource_path.ends_with("Jersey10-Regular.ttf"), "the theme uses Jersey 10")
+	check(theme.default_font_size >= 14, "nothing smaller than 14 px by default")
+	check(theme.get_constant("outline_size", "Label") == 0 and theme.get_constant("shadow_offset_y", "Label") == 1, "a 1 px shadow, not an outline")
+	var small := []
+	for node in hud.find_children("*", "Control", true, false):
+		# 12 px is allowed for stack counts (with an outline); nothing smaller.
+		if node.has_theme_font_size_override("font_size") and node.get_theme_font_size("font_size") < 12:
+			small.append(node.name)
+	check(small.is_empty(), "no HUD text under 12 px (stack counts) %s" % str(small))
+	var font: FontFile = theme.default_font
+	check(font.antialiasing == TextServer.FONT_ANTIALIASING_NONE and font.hinting == TextServer.HINTING_NONE
+			and font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED, "the font renders crisp (no antialiasing or subpixel)")
+	check(FileAccess.file_exists("res://assets/fonts/OFL.txt"), "the font licence ships with it")
+	var journal = hud.get_node("JournalMargin/JournalPanel")
+	for i in 6:
+		root.get_node("Notifier").send("Line %d" % i)
+	check(journal.visible and hud.journal_box.get_child_count() == hud.MAX_JOURNAL_LINES, "the journal sits on a backdrop, four lines")
+	check(hud.JOURNAL_MIN_ALPHA >= 0.5, "and its oldest line stays readable")
+	var note = load("res://resources/lore/house_2_journal.tres") if ResourceLoader.exists("res://resources/lore/house_2_journal.tres") else home.get_node("World/House2/Journal").note
+	var panel = hud.get_node("NotePanel")
+	panel.open(note)
+	check(panel._body.get_theme_font_size("font_size") == 16 and panel._title.get_theme_font_size("font_size") == 24, "notes read at 16 px with a 24 px title")
+	check(panel._scrim.visible, "with a scrim behind")
+	panel.close()
+	check(not panel._scrim.visible, "gone when it closes")
 
 func IsoProjection_project(v: Vector2) -> Vector2:
 	return load("res://scripts/world/iso_projection.gd").project(v)

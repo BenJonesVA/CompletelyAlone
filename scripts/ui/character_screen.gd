@@ -58,7 +58,6 @@ func _ready() -> void:
 		_region_buttons[region] = button
 	# How you feel, in words: hope is never shown as a number.
 	_mood_label = Label.new()
-	_mood_label.add_theme_font_size_override("font_size", 7)
 	_mood_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	$VBox.add_child(_mood_label)
 	$VBox.move_child(_mood_label, 1)
@@ -118,7 +117,6 @@ func _refresh_notes() -> void:
 		return
 	var heading := Label.new()
 	heading.text = "Notes found"
-	heading.add_theme_font_size_override("font_size", 7)
 	_notes_box.add_child(heading)
 	for note in _discoveries.notes:
 		var button := Button.new()
@@ -126,7 +124,6 @@ func _refresh_notes() -> void:
 		button.flat = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.add_theme_font_size_override("font_size", 7)
 		button.pressed.connect(_read_note.bind(note))
 		_notes_box.add_child(button)
 

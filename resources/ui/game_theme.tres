@@ -1,112 +1,140 @@
-[gd_resource type="Theme" load_steps=9 format=3]
+[gd_resource type="Theme" load_steps=12 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Jersey10-Regular.ttf" id="font"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
-content_margin_left = 6.0
-content_margin_top = 4.0
-content_margin_right = 6.0
-content_margin_bottom = 4.0
-bg_color = Color(0.07, 0.075, 0.085, 0.88)
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.0706, 0.0863, 0.1059, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.32, 0.34, 0.38, 1)
+border_color = Color(0.2314, 0.2745, 0.3137, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="button_normal"]
-content_margin_left = 4.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 4.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
-bg_color = Color(0.15, 0.16, 0.18, 0.95)
+bg_color = Color(0.1490, 0.1765, 0.2078, 1.0)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.3, 0.32, 0.36, 1)
+border_color = Color(0.3529, 0.4000, 0.4471, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="button_hover"]
-content_margin_left = 4.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 4.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
-bg_color = Color(0.22, 0.24, 0.27, 0.95)
+bg_color = Color(0.1843, 0.2196, 0.2549, 1.0)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.62, 0.58, 0.42, 1)
+border_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="button_pressed"]
-content_margin_left = 4.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 4.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
-bg_color = Color(0.1, 0.11, 0.12, 0.95)
+bg_color = Color(0.1020, 0.1255, 0.1490, 1.0)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.62, 0.58, 0.42, 1)
+border_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="button_disabled"]
-content_margin_left = 4.0
+content_margin_left = 6.0
 content_margin_top = 2.0
-content_margin_right = 4.0
+content_margin_right = 6.0
 content_margin_bottom = 2.0
-bg_color = Color(0.1, 0.105, 0.115, 0.75)
+bg_color = Color(0.0902, 0.1059, 0.1255, 0.8)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.2, 0.21, 0.24, 1)
+border_color = Color(0.1804, 0.2157, 0.2510, 1.0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="menu_hover"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.1843, 0.2196, 0.2549, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="bar_bg"]
-bg_color = Color(0.04, 0.04, 0.05, 0.9)
+bg_color = Color(0.0431, 0.0549, 0.0706, 1.0)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.25, 0.26, 0.3, 1)
+border_color = Color(0.1804, 0.2157, 0.2510, 1.0)
 
 [sub_resource type="StyleBoxFlat" id="bar_fill"]
-bg_color = Color(0.82, 0.74, 0.5, 1)
+bg_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
 [resource]
-default_font_size = 8
-Button/colors/font_color = Color(0.9, 0.9, 0.88, 1)
-Button/colors/font_disabled_color = Color(0.6, 0.6, 0.58, 1)
-Button/colors/font_hover_color = Color(1, 0.96, 0.82, 1)
+default_font = ExtResource("font")
+default_font_size = 14
+Button/colors/font_color = Color(0.8941, 0.8784, 0.8235, 1.0)
+Button/colors/font_disabled_color = Color(0.4353, 0.4667, 0.4902, 1.0)
+Button/colors/font_hover_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+Button/colors/font_pressed_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 Button/styles/disabled = SubResource("button_disabled")
 Button/styles/focus = SubResource("empty")
 Button/styles/hover = SubResource("button_hover")
 Button/styles/normal = SubResource("button_normal")
 Button/styles/pressed = SubResource("button_pressed")
-Label/colors/font_color = Color(0.92, 0.92, 0.9, 1)
-Label/colors/font_outline_color = Color(0, 0, 0, 0.85)
-Label/constants/outline_size = 3
+Label/colors/font_color = Color(0.8941, 0.8784, 0.8235, 1.0)
+Label/colors/font_outline_color = Color(0, 0, 0, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.67)
+Label/constants/outline_size = 0
+Label/constants/shadow_offset_x = 0
+Label/constants/shadow_offset_y = 1
 PanelContainer/styles/panel = SubResource("panel")
+PopupMenu/colors/font_color = Color(0.8941, 0.8784, 0.8235, 1.0)
+PopupMenu/colors/font_hover_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+PopupMenu/constants/v_separation = 4
+PopupMenu/styles/hover = SubResource("menu_hover")
+PopupMenu/styles/panel = SubResource("panel")
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 TooltipPanel/styles/panel = SubResource("panel")

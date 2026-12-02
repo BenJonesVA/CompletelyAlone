@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/character_screen.gd" id="2"]
@@ -8,17 +8,33 @@
 [ext_resource type="Script" path="res://scripts/ui/context_menu.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/note_panel.gd" id="7"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_journal"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.0549, 0.0667, 0.0824, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1647, 0.1961, 0.2275, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hunger"]
-bg_color = Color(0.85, 0.55, 0.15, 1)
+bg_color = Color(0.7882, 0.5961, 0.298, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_thirst"]
-bg_color = Color(0.25, 0.55, 0.85, 1)
+bg_color = Color(0.4275, 0.6118, 0.7647, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fatigue"]
-bg_color = Color(0.55, 0.35, 0.75, 1)
+bg_color = Color(0.5569, 0.5255, 0.7216, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
-bg_color = Color(0.8, 0.2, 0.2, 1)
+bg_color = Color(0.7373, 0.3569, 0.3333, 1)
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -55,14 +71,13 @@ columns = 2
 
 [node name="HungerLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "Food"
 
 [node name="HungerBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(56, 5)
+custom_minimum_size = Vector2(64, 6)
 mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_hunger")
 max_value = 100.0
@@ -71,14 +86,13 @@ show_percentage = false
 
 [node name="ThirstLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "Water"
 
 [node name="ThirstBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(56, 5)
+custom_minimum_size = Vector2(64, 6)
 mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_thirst")
 max_value = 100.0
@@ -87,14 +101,13 @@ show_percentage = false
 
 [node name="FatigueLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "Energy"
 
 [node name="FatigueBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(56, 5)
+custom_minimum_size = Vector2(64, 6)
 mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_fatigue")
 max_value = 100.0
@@ -103,14 +116,13 @@ show_percentage = false
 
 [node name="HealthLabel" type="Label" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "Health"
 
 [node name="HealthBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(56, 5)
+custom_minimum_size = Vector2(64, 6)
 mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_health")
 max_value = 100.0
@@ -120,24 +132,29 @@ show_percentage = false
 [node name="InjuryLabel" type="Label" parent="StatsPanel/VBox"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.7843, 0.4, 0.3529, 1)
 text = "Injured — press C"
 
 [node name="JournalMargin" type="MarginContainer" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = -124.0
-offset_right = 240.0
-offset_bottom = -44.0
+offset_left = 4.0
+offset_top = -128.0
+offset_right = 4.0
+offset_bottom = -58.0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="JournalBox" type="VBoxContainer" parent="JournalMargin"]
+[node name="JournalPanel" type="PanelContainer" parent="JournalMargin"]
+visible = false
 layout_mode = 2
 size_flags_vertical = 8
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_journal")
+
+[node name="JournalBox" type="VBoxContainer" parent="JournalMargin/JournalPanel"]
+layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
@@ -148,7 +165,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -150.0
-offset_top = -42.0
+offset_top = -52.0
 offset_right = 150.0
 offset_bottom = -4.0
 grow_horizontal = 2
@@ -169,7 +186,6 @@ columns = 12
 
 [node name="WeightLabel" type="Label" parent="InventoryPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "0.0 / 8.0 kg"
 horizontal_alignment = 2
 
@@ -179,10 +195,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -80.0
-offset_top = -110.0
-offset_right = 80.0
-offset_bottom = 90.0
+offset_left = -110.0
+offset_top = -150.0
+offset_right = 110.0
+offset_bottom = 120.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2")
@@ -205,7 +221,7 @@ custom_minimum_size = Vector2(100, 142)
 
 [node name="Status" type="Label" parent="CharacterScreen/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(148, 0)
+custom_minimum_size = Vector2(200, 0)
 autowrap_mode = 3
 text = "No injuries."
 
@@ -215,10 +231,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -95.0
-offset_top = -70.0
-offset_right = 95.0
-offset_bottom = 50.0
+offset_left = -120.0
+offset_top = -90.0
+offset_right = 120.0
+offset_bottom = 60.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3")
@@ -253,10 +269,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -70.0
-offset_top = -78.0
-offset_right = 70.0
-offset_bottom = -58.0
+offset_left = -90.0
+offset_top = -90.0
+offset_right = 90.0
+offset_bottom = -50.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -269,7 +285,6 @@ theme_override_constants/separation = 2
 
 [node name="Label" type="Label" parent="ActionBar/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 horizontal_alignment = 1
 
 [node name="Progress" type="ProgressBar" parent="ActionBar/VBox"]
@@ -283,7 +298,7 @@ show_percentage = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -136.0
+offset_left = -176.0
 offset_top = 4.0
 offset_right = -4.0
 offset_bottom = 60.0
@@ -307,15 +322,13 @@ columns = 5
 
 [node name="Empty" type="Label" parent="LootWindow/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
 text = "Empty."
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="LootWindow/VBox"]
 layout_mode = 2
-custom_minimum_size = Vector2(124, 0)
-theme_override_colors/font_color = Color(0.7, 0.72, 0.75, 1)
-theme_override_font_sizes/font_size = 6
+custom_minimum_size = Vector2(164, 0)
+theme_override_colors/font_color = Color(0.6392, 0.6784, 0.7059, 1)
 text = "Click to take. Click your own items to leave them here."
 autowrap_mode = 3
 horizontal_alignment = 1
