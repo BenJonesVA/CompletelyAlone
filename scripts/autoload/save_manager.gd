@@ -172,6 +172,25 @@ func has_valid_save() -> bool:
 			return true
 	return false
 
+## Who the Continue button would bring back, read without loading anything:
+## {"name": the saved survivor, "day": the saved world day}. Empty when
+## there is no save the world would load.
+func save_summary() -> Dictionary:
+	for path in [save_path, backup_path()]:
+		if not FileAccess.file_exists(path):
+			continue
+		var parsed := _parse_save(path)
+		if not parsed["ok"]:
+			continue
+		var data: Dictionary = parsed["save"]
+		var life := _clean_life_meta(data[LIFE])
+		var time: Variant = data[WORLD].get("time")
+		var day := 1
+		if time is Dictionary:
+			day = maxi(SaveUtil.get_int(time, "day", 1), 1)
+		return {"name": life["name"], "day": day}
+	return {}
+
 ## Any world save on disk, usable or not (a corrupt or newer-version file
 ## still counts: New Game must not erase it without asking).
 func has_world_save() -> bool:

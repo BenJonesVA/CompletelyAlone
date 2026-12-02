@@ -149,6 +149,7 @@ func _initialize() -> void:
 	test_occlusion_outline_and_focus()
 	await test_pause_menu()
 	await test_settings()
+	await test_polish_ui()
 	await test_main_menu()
 
 	clear_test_saves()
@@ -580,6 +581,96 @@ func test_settings() -> void:
 	st.path = real_path
 	st.reset_to_defaults()
 	st.apply_audio()
+
+## PM's polish batch: the menu changes from art's mockup, the HUD pause
+## button and the slider grabbers.
+func test_polish_ui() -> void:
+	section("Menu polish")
+	var sm = root.get_node("SaveManager")
+	var tm = root.get_node("TimeManager")
+	var life = home.get_node("LifeState")
+	clear_test_saves()
+	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
+	menu.start_callable = func(): pass
+	menu.quit_callable = func(): pass
+	root.add_child(menu)
+	await process_frame
+	await process_frame
+	# No save: Continue is gone, not greyed.
+	check(not menu.continue_button.visible and not menu.continue_button.disabled and menu.continue_subtitle.text == "" and sm.save_summary().is_empty(), "no save: Continue is hidden outright (not disabled), no subtitle")
+	check(menu.new_game_button.visible and menu.settings_button.visible and menu.quit_button.visible, "New Game, Settings and Quit stay")
+	# With a save: 'Name, day N' under it.
+	var saved_name: String = life.survivor_name
+	var saved_day: int = tm.day
+	life.survivor_name = "Ines"
+	tm.day = 4
+	sm.save_game()
+	life.survivor_name = saved_name
+	tm.day = saved_day
+	menu.refresh()
+	await process_frame
+	await process_frame
+	check(sm.save_summary() == {"name": "Ines", "day": 4}, "the save's summary is the saved survivor and day %s" % str(sm.save_summary()))
+	check(menu.continue_button.visible and menu.continue_subtitle.text == "Ines, day 4" and menu.continue_subtitle.visible, "Continue carries 'Ines, day 4' under it")
+	check(menu.continue_button.text == "Continue" and menu.continue_button.size.y == menu.MenuUtil.CONTINUE_HEIGHT and menu.new_game_button.size.y == menu.MenuUtil.BUTTON_HEIGHT, "a taller two-line Continue (44) over 36 px buttons, from the mockup")
+	var gap: float = menu.new_game_button.global_position.y - (menu.continue_button.global_position.y + menu.continue_button.size.y)
+	check(is_equal_approx(gap, 7.0) and is_equal_approx(menu.continue_button.global_position.y, 244.0) and is_equal_approx(menu.continue_button.size.x, 208.0), "7 px apart, the first at y 244, 208 wide (mockup)")
+	check(menu.continue_subtitle.get_global_rect().position.y >= menu.continue_button.global_position.y + 20.0 and menu.continue_subtitle.get_global_rect().end.y <= menu.continue_button.get_global_rect().end.y, "the subtitle sits in the lower half of the button")
+	# A corrupt save with no backup: nothing to continue.
+	var f = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	f.store_string("{ not json")
+	f.close()
+	DirAccess.remove_absolute(sm.backup_path())
+	menu.refresh()
+	check(not menu.continue_button.visible and menu.continue_subtitle.text == "", "a save that wouldn't load: hidden, no subtitle")
+	clear_test_saves()
+	# Settings: Effects, the grabbers.
+	menu.refresh()
+	menu.settings_button.pressed.emit()
+	await process_frame
+	var sp = menu.settings_panel
+	var eff = sp.get_node_or_null("Box/EffectsRow/Line/Name")
+	check(eff != null and eff.text == "Effects" and sp.get_node_or_null("Box/SFXRow") == null and sp.sliders.has("sfx_volume"), "the third slider is labelled Effects")
+	check(root.get_node("Settings").BUSES["sfx_volume"] == "SFX" and AudioServer.get_bus_index("SFX") >= 0, "and it still drives the SFX bus")
+	var names: Array = []
+	for key in ["master_volume", "music_volume", "sfx_volume"]:
+		names.append(sp.sliders[key].get_parent().get_node("Name").text)
+	check(names == ["Master", "Music", "Effects"], "Master, Music, Effects %s" % str(names))
+	var slider: HSlider = sp.sliders["music_volume"]
+	check(slider.get_theme_icon("grabber").resource_path.ends_with("ui_slider_grabber.png") and slider.get_theme_icon("grabber_highlight").resource_path.ends_with("ui_slider_grabber_focus.png"), "sliders use art's grabber, and the focus variant when focused")
+	check(slider.get_theme_icon("grabber").get_size() == Vector2(8, 16) and slider.get_theme_icon("grabber_highlight").get_size() == Vector2(8, 16), "8 x 16 each")
+	slider.grab_focus()
+	await process_frame
+	var row = slider.get_parent().get_parent()
+	check(slider.has_focus() and (row.get_theme_stylebox("panel") as StyleBoxFlat).border_color.is_equal_approx(sp.AMBER), "the focused row gets the amber border")
+	sp.sliders["master_volume"].grab_focus()
+	await process_frame
+	check((row.get_theme_stylebox("panel") as StyleBoxFlat).border_color.a == 0.0, "and loses it again")
+	check(is_equal_approx(sp.size.x, 316.0) and is_equal_approx(sp.sliders["music_volume"].size.x, 150.0) and is_equal_approx(row.size.y, 36.0), "316 px panel, 150 px tracks, 36 px rows (mockup)")
+	menu.queue_free()
+	await process_frame
+	# The HUD pause button.
+	var hud = home.get_node("HUD")
+	var pm = home.get_node("PauseMenu")
+	await process_frame
+	var pb: Button = hud.pause_button
+	check(pb != null and pb.size == Vector2(26, 26) and pb.focus_mode == Control.FOCUS_NONE, "a 26 px HUD pause button that never takes keyboard focus")
+	var vp := Rect2(Vector2.ZERO, home.get_viewport().get_visible_rect().size)
+	check(vp.encloses(pb.get_global_rect()) and is_equal_approx(vp.end.x - pb.get_global_rect().end.x, 4.0) and is_equal_approx(pb.get_global_rect().position.y, 4.0), "top right, 4 px in")
+	var clash: Array = []
+	for pair in [["stats", hud.get_node("StatsPanel")], ["journal", hud.get_node("JournalMargin")], ["inventory", hud.get_node("InventoryPanel")], ["loot window", hud.loot_window]]:
+		if pair[1].get_global_rect().intersects(pb.get_global_rect()):
+			clash.append(pair[0])
+	check(clash.is_empty(), "it overlaps no stats, journal, inventory or loot panel %s" % str(clash))
+	reset_player()
+	pb.pressed.emit()
+	await process_frame
+	check(pm.visible and paused, "pressing it opens the pause menu")
+	check(pm.who_label.text.contains(life.survivor_name) and pm.who_label.text.contains("Day %d" % tm.day), "which names whose life it is: %s" % pm.who_label.text)
+	pm.close()
+	await process_frame
+	check(not pm.visible and not paused, "(closed again)")
+	clear_test_saves()
 
 ## Release MUST 1: the main menu. Last in the suite: New Game really wipes.
 func test_main_menu() -> void:
@@ -3210,6 +3301,8 @@ func test_night_lights() -> void:
 		check(head != null and head.get_script() == load("res://scripts/world/night_light.gd") and head.position == Vector2(0, -32), "a head light at (0, -32)")
 		check(head != null and head.color.is_equal_approx(Color("F2A24A")) and head.energy_at_night == 0.6 and head.radius == 14.0 and head.flicker_amount == 0.03, "head: energy 0.60, radius 14, flicker 0.03")
 		check(not beacon.shadow_enabled and beacon.texture == lantern.texture, "no shadows, the shared gradient")
+		var edge_fog = home.get_node("EdgeFog") if home.has_node("EdgeFog") else home.find_child("EdgeFog", true, false)
+		check(edge_fog != null and beacon_sprite.z_index > edge_fog.z_index, "the lamp draws above the map-edge mist, which would otherwise hide it (z %d over %d)" % [beacon_sprite.z_index, edge_fog.z_index if edge_fog != null else 0])
 		tm.time_of_day = 12.0
 		beacon._update(0.0)
 		head._update(0.0)

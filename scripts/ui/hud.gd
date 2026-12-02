@@ -71,8 +71,52 @@ const JOURNAL_LINE_WIDTH := 286.0
 ## padding + border), a hard maximum -- hud.tscn clips JournalMargin to it.
 const JOURNAL_PANEL_SIZE := Vector2(300, 56)
 
+## The pause button (mockup: 26 px, top right, dark with two grey bars). The
+## stats panel is top left and the journal bottom left, so it overlaps
+## neither; the loot window drops 30 px to leave it clear.
+const PAUSE_BUTTON_SIZE := 26.0
+const PAUSE_BUTTON_MARGIN := 4.0
+const PAUSE_BAR_COLOR := Color("6E6A60")
+var pause_button: Button
+
+func _build_pause_button() -> void:
+	pause_button = Button.new()
+	pause_button.name = "PauseButton"
+	# Clicks only: Space and Enter keep their game meanings, Esc is the key.
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.tooltip_text = "Pause (Esc)"
+	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.offset_right = -PAUSE_BUTTON_MARGIN
+	pause_button.offset_left = -PAUSE_BUTTON_MARGIN - PAUSE_BUTTON_SIZE
+	pause_button.offset_top = PAUSE_BUTTON_MARGIN
+	pause_button.offset_bottom = PAUSE_BUTTON_MARGIN + PAUSE_BUTTON_SIZE
+	pause_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	for state in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.043, 0.055, 0.067, 0.92 if state == "normal" else 1.0)
+		sb.set_corner_radius_all(2)
+		if state != "normal":
+			sb.set_border_width_all(1)
+			sb.border_color = Color("D9B56C")
+		pause_button.add_theme_stylebox_override(state, sb)
+	for x in [8.0, 15.0]:
+		var bar := ColorRect.new()
+		bar.color = PAUSE_BAR_COLOR
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.position = Vector2(x, 7.0)
+		bar.size = Vector2(3.0, 12.0)
+		pause_button.add_child(bar)
+	pause_button.pressed.connect(_on_pause_pressed)
+	add_child(pause_button)
+
+func _on_pause_pressed() -> void:
+	var menu := get_tree().get_first_node_in_group("pause_menu")
+	if menu != null:
+		menu.open()
+
 func _ready() -> void:
 	add_to_group("hud")
+	_build_pause_button()
 	var edges := ShaderMaterial.new()
 	edges.shader = load("res://assets/shaders/critical_edges.gdshader")
 	critical_overlay.material = edges

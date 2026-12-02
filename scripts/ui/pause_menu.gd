@@ -21,11 +21,13 @@ var resume_button: Button
 var settings_button: Button
 var quit_button: Button
 var settings_panel: PanelContainer
+var who_label: Label
 var _buttons: Array = []
 ## The world's save result from the last Quit (for the tests).
 var last_quit_saved := false
 
 func _ready() -> void:
+	add_to_group("pause_menu")
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	root_control = Control.new()
@@ -44,12 +46,16 @@ func _ready() -> void:
 	title.name = "Title"
 	title.add_theme_font_size_override("font_size", 24)
 	box.add_child(title)
-	resume_button = MenuUtil.button("Resume", close)
-	settings_button = MenuUtil.button("Settings", open_settings)
-	quit_button = MenuUtil.button("Quit", quit_to_menu)
+	resume_button = MenuUtil.button("Resume", close, MenuUtil.PAUSE_BUTTON_WIDTH)
+	settings_button = MenuUtil.button("Settings", open_settings, MenuUtil.PAUSE_BUTTON_WIDTH)
+	quit_button = MenuUtil.button("Quit", quit_to_menu, MenuUtil.PAUSE_BUTTON_WIDTH)
 	_buttons = [resume_button, settings_button, quit_button]
 	for b in _buttons:
 		box.add_child(b)
+	who_label = MenuUtil.label("", "")
+	who_label.name = "Who"
+	who_label.add_theme_color_override("font_color", MenuUtil.SUBTITLE_COLOR)
+	box.add_child(who_label)
 	MenuUtil.chain_focus(_buttons)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -78,11 +84,19 @@ func can_pause() -> bool:
 func open() -> void:
 	if visible or not can_pause():
 		return
+	who_label.text = who_text()
 	visible = true
 	menu_panel.visible = true
 	settings_panel.visible = false
 	get_tree().paused = true
 	resume_button.grab_focus.call_deferred()
+
+## "Ines · Day 4, 21:00": whose life this is, and when.
+func who_text() -> String:
+	var meta: Dictionary = SaveManager.get_life_meta()
+	var hour := int(TimeManager.time_of_day)
+	var minute := int((TimeManager.time_of_day - hour) * 60.0)
+	return "%s · Day %d, %02d:%02d" % [str(meta.get("name", "")), TimeManager.day, hour, minute]
 
 func close() -> void:
 	if not visible:

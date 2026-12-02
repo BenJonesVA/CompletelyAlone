@@ -1,6 +1,8 @@
 [gd_resource type="Theme" load_steps=12 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Jersey10-Regular.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_slider_grabber.png" id="grabber"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/ui_slider_grabber_focus.png" id="grabber_focus"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 8.0
@@ -111,6 +113,26 @@ bg_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
+[sub_resource type="StyleBoxFlat" id="slider_track"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.0431, 0.0549, 0.0706, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1804, 0.2157, 0.2510, 1.0)
+
+[sub_resource type="StyleBoxFlat" id="slider_fill"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+
 [sub_resource type="StyleBoxFlat" id="menu_focus"]
 draw_center = false
 border_width_left = 1
@@ -149,7 +171,13 @@ JournalFeed/base_type = "Label"
 JournalFeed/constants/line_spacing = 0
 JournalFeed/font_sizes/font_size = 14
 CheckButton/styles/focus = SubResource("menu_focus")
-HSlider/styles/focus = SubResource("menu_focus")
+HSlider/icons/grabber = ExtResource("grabber")
+HSlider/icons/grabber_disabled = ExtResource("grabber")
+HSlider/icons/grabber_highlight = ExtResource("grabber_focus")
+HSlider/styles/focus = SubResource("empty")
+HSlider/styles/grabber_area = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
+HSlider/styles/slider = SubResource("slider_track")
 MenuItem/base_type = "Button"
 MenuItem/colors/font_focus_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 MenuItem/font_sizes/font_size = 16
