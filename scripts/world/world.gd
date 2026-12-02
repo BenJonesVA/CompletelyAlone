@@ -46,8 +46,10 @@ signal life_ended(cause: Dictionary)
 ## Tests run collapses and deaths without the end screen.
 @export var skip_presentation := false
 const END_SCREEN := preload("res://scenes/ui/end_screen.tscn")
+const PAUSE_MENU := preload("res://scripts/ui/pause_menu.gd")
 const REMAINS_SCRIPT := preload("res://scripts/life/remains.gd")
 var end_screen: CanvasLayer
+var pause_menu: CanvasLayer
 
 ## Fallback wake-up point if the life's home Place can't be found.
 @export var respawn_position := Vector2(160, 112)
@@ -83,6 +85,11 @@ const RADIO_VOICE_ID := "radio_voice"
 func _ready() -> void:
 	end_screen = END_SCREEN.instantiate()
 	add_child(end_screen)
+	# First child: it hears an unhandled Esc after every open panel.
+	pause_menu = PAUSE_MENU.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+	move_child(pause_menu, 0)
 	hud.bind_player(player)
 	TimeManager.time_changed.connect(_on_time_changed)
 	player.survival_stats.knocked_out.connect(_on_player_knocked_out)

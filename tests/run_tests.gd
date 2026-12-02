@@ -135,11 +135,87 @@ func _initialize() -> void:
 	test_short_walls()
 	test_wall_fade_rules()
 	test_occlusion_outline_and_focus()
+	await test_pause_menu()
 	await test_main_menu()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
 	quit(failures)
+
+func esc_key() -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_ESCAPE
+	ev.keycode = KEY_ESCAPE
+	ev.pressed = true
+	return ev
+
+## Release MUST 2: the pause menu.
+func test_pause_menu() -> void:
+	section("Pause menu")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	var pm = home.get_node_or_null("PauseMenu")
+	check(pm != null and pm.get_index() == 0 and pm.process_mode == Node.PROCESS_MODE_ALWAYS and not pm.visible, "the world has a pause menu (first child, always processing, closed)")
+	if pm == null:
+		return
+	var labels: Array = pm._buttons.map(func(b): return b.text)
+	check(labels.slice(0, 1) == ["Resume"] and labels[-1] == "Quit", "Resume ... Quit %s" % str(labels))
+	root.push_input(esc_key())
+	await process_frame
+	check(pm.visible and paused, "Esc opens it and pauses the game")
+	check(pm.resume_button.has_focus(), "Resume has focus (keyboard/controller)")
+	check(player.can_process() == false and pm.can_process(), "the world stops; the menu keeps running")
+	root.push_input(esc_key())
+	await process_frame
+	check(not pm.visible and not paused, "Esc again resumes")
+	var start := InputEventJoypadButton.new()
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	root.push_input(start)
+	await process_frame
+	check(pm.visible and paused, "Start on a controller opens it too")
+	pm.resume_button.pressed.emit()
+	check(not pm.visible and not paused, "Resume closes it")
+	# It never fights the NotePanel: Esc closes the note first.
+	var note_panel = home.get_tree().get_first_node_in_group("note_panel")
+	var some_note = load("res://resources/lore/zone_b_back_soon_sign.tres")
+	note_panel.open(some_note)
+	check(not pm.can_pause(), "no pausing while a note is open")
+	root.push_input(esc_key())
+	await process_frame
+	check(not note_panel.visible and not pm.visible and not paused, "Esc closes the note, and only the note")
+	# Nor the end screens or a handoff.
+	var es = home.end_screen
+	var saved_mode = es.mode
+	es.mode = es.Mode.DEATH
+	check(not pm.can_pause(), "not over the death screen")
+	pm.open()
+	check(not pm.visible and not paused, "open() refuses there too")
+	es.mode = es.Mode.COLLAPSE
+	check(not pm.can_pause(), "nor over the collapse")
+	es.mode = saved_mode
+	sm.handoff_in_progress = true
+	check(not pm.can_pause(), "nor mid-handoff")
+	sm.handoff_in_progress = false
+	check(pm.can_pause(), "(and otherwise it can)")
+	# Quit saves first (the normal atomic save), then leaves.
+	clear_test_saves()
+	var tm = root.get_node("TimeManager")
+	var saved_hour: float = tm.time_of_day
+	tm.time_of_day = 15.5
+	var left := [0]
+	var saved_on_leave := [false]
+	pm.leave_callable = func():
+		left[0] += 1
+		saved_on_leave[0] = FileAccess.file_exists(TEST_SAVE)
+	pm.open()
+	pm.quit_button.pressed.emit()
+	check(left[0] == 1 and saved_on_leave[0] and pm.last_quit_saved, "Quit saves, then leaves")
+	check(not pm.visible and not paused, "unpaused on the way out")
+	var data = JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE))
+	check(data is Dictionary and is_equal_approx(float(data["world"]["time"]["time_of_day"]), 15.5) and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "the save has the current state, written atomically (no .tmp left)")
+	tm.time_of_day = saved_hour
+	pm.leave_callable = func(): pass
 
 ## Release MUST 1: the main menu. Last in the suite: New Game really wipes.
 func test_main_menu() -> void:
