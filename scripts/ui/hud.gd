@@ -221,10 +221,26 @@ func _on_time_changed(time_of_day: float, day: int) -> void:
 
 func _update_critical_overlay() -> void:
 	var worst: float = min(min(hunger_bar.value, thirst_bar.value), min(fatigue_bar.value, health_bar.value))
+	_update_stat_icons()
 	_critical_level = 0.0
 	if worst < CRITICAL_THRESHOLD:
 		_critical_level = clamp(1.0 - (worst / CRITICAL_THRESHOLD), 0.0, 1.0)
 	_apply_critical_alpha()
+
+## Stat glyphs (style guide P1): 9x9, the bar's colour; a stat below
+## CRITICAL_THRESHOLD swaps to the danger-red variant.
+const STAT_ICONS := {
+	"Hunger": "food", "Thirst": "water", "Fatigue": "energy", "Health": "health",
+}
+
+func _update_stat_icons() -> void:
+	var bars := {"Hunger": hunger_bar, "Thirst": thirst_bar, "Fatigue": fatigue_bar, "Health": health_bar}
+	for stat in STAT_ICONS:
+		var icon := get_node("StatsPanel/VBox/Bars/%sIcon" % stat) as TextureRect
+		var critical: bool = bars[stat].value < CRITICAL_THRESHOLD
+		var path := "res://assets/sprites/ui/hud_%s%s.png" % [STAT_ICONS[stat], "_critical" if critical else ""]
+		if icon.texture == null or icon.texture.resource_path != path:
+			icon.texture = load(path)
 
 ## 0..1: how far below CRITICAL_THRESHOLD the worst stat is.
 var _critical_level := 0.0

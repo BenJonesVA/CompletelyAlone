@@ -79,6 +79,7 @@ func _initialize() -> void:
 	await test_clock_paused_on_end_screen()
 	await test_critical_overlay()
 	await test_edge_fog()
+	await test_hud_icons()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -704,6 +705,62 @@ func test_edge_fog() -> void:
 	check(near_night.is_equal_approx(fog.NIGHT_NEAR) and far_night.is_equal_approx(fog.NIGHT_FAR), "night mist: near #10192B, far #080B14")
 	check(home.DAY_FOG_COLOR.is_equal_approx(fog.DAY_FAR) and home.NIGHT_FOG_COLOR.is_equal_approx(fog.NIGHT_FAR), "the clear colour is the far mist")
 	home._update_lighting()
+
+## Colours within one 8-bit step (scene files round to 4 decimals).
+func same_colour(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.004 and absf(a.g - b.g) < 0.004 and absf(a.b - b.b) < 0.004
+
+## Style guide P1: 9x9 stat icons replace the Food/Water/Energy/Health
+## text; 6 px bars with a 1 px border.
+func test_hud_icons() -> void:
+	section("HUD icons")
+	reset_player()
+	await process_frame
+	var bars_box = hud.get_node("StatsPanel/VBox/Bars")
+	var texts := []
+	for child in bars_box.get_children():
+		if child is Label:
+			texts.append(child.text)
+	check(texts.is_empty(), "no stat text labels left %s" % str(texts))
+	var colours := {"Hunger": Color("C9984C"), "Thirst": Color("6D9CC3"), "Fatigue": Color("8E86B8"), "Health": Color("BC5B55")}
+	for stat in colours:
+		var icon = bars_box.get_node_or_null("%sIcon" % stat)
+		var bar = bars_box.get_node("%sBar" % stat)
+		check(icon is TextureRect and icon.texture != null and icon.texture.get_size() == Vector2(9, 9), "%s: a 9x9 icon" % stat)
+		if not (icon is TextureRect) or icon.texture == null:
+			continue
+		var img: Image = icon.texture.get_image()
+		var fills := {}
+		var outline := 0
+		for y in 9:
+			for x in 9:
+				var c: Color = img.get_pixel(x, y)
+				if c.a < 0.5:
+					continue
+				if same_colour(c, Color("0B0E12")):
+					outline += 1
+				else:
+					fills[c.to_html(false)] = true
+		var fill_colour: Color = bar.get_theme_stylebox("fill").bg_color
+		check(fills.size() == 1 and same_colour(Color(fills.keys()[0]), colours[stat]) and same_colour(fill_colour, colours[stat]) and outline > 8,
+				"%s: one flat fill, the bar's colour, with a dark outline" % stat)
+		var bg = bar.get_theme_stylebox("background")
+		check(bar.custom_minimum_size.y == 6.0 and same_colour(bg.bg_color, Color("0B0E12")) and same_colour(bg.border_color, Color("2E3740")) and bg.border_width_top == 1,
+				"%s: 6 px bar, 1 px #2E3740 border on #0B0E12" % stat)
+	var panel = hud.get_node("StatsPanel")
+	check(panel.size.x >= 104.0 and panel.size.x <= 124.0 and panel.size.y <= 84.0, "the panel stays about 114 x 78 (%.0f x %.0f)" % [panel.size.x, panel.size.y])
+	# Critical: that stat's icon goes danger red; the others don't.
+	stats.thirst = 5.0
+	stats._emit_stat("thirst", 5.0, true)
+	await process_frame
+	var thirst_icon = bars_box.get_node("ThirstIcon")
+	check(thirst_icon.texture.resource_path.ends_with("hud_water_critical.png"), "a critical stat's icon turns danger red")
+	check(bars_box.get_node("HungerIcon").texture.resource_path.ends_with("hud_food.png"), "the others stay as they are")
+	stats.thirst = 100.0
+	stats._emit_stat("thirst", 100.0, true)
+	await process_frame
+	check(thirst_icon.texture.resource_path.ends_with("hud_water.png"), "and back when it recovers")
+	reset_player()
 
 func test_end_screen() -> void:
 	section("End screen")

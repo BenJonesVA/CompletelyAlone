@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/ui/loot_window.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/ui/context_menu.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/note_panel.gd" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud_food.png" id="icon_food"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud_water.png" id="icon_water"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud_energy.png" id="icon_energy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/hud_health.png" id="icon_health"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_journal"]
 content_margin_left = 6.0
@@ -23,6 +27,14 @@ corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.0431, 0.0549, 0.0706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1804, 0.2157, 0.251, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hunger"]
 bg_color = Color(0.7882, 0.5961, 0.298, 1)
@@ -49,8 +61,8 @@ color = Color(0.4, 0, 0, 0)
 [node name="StatsPanel" type="PanelContainer" parent="."]
 offset_left = 4.0
 offset_top = 4.0
-offset_right = 104.0
-offset_bottom = 70.0
+offset_right = 118.0
+offset_bottom = 82.0
 mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="StatsPanel"]
@@ -65,65 +77,93 @@ text = "Day 1 — 07:00"
 [node name="Bars" type="GridContainer" parent="StatsPanel/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 4
 columns = 2
 
-[node name="HungerLabel" type="Label" parent="StatsPanel/VBox/Bars"]
+[node name="HungerIcon" type="TextureRect" parent="StatsPanel/VBox/Bars"]
+texture_filter = 1
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-text = "Food"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("icon_food")
+stretch_mode = 3
+tooltip_text = "Food"
 
 [node name="HungerBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(64, 6)
+custom_minimum_size = Vector2(86, 6)
 mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_hunger")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="ThirstLabel" type="Label" parent="StatsPanel/VBox/Bars"]
+[node name="ThirstIcon" type="TextureRect" parent="StatsPanel/VBox/Bars"]
+texture_filter = 1
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-text = "Water"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("icon_water")
+stretch_mode = 3
+tooltip_text = "Water"
 
 [node name="ThirstBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(64, 6)
+custom_minimum_size = Vector2(86, 6)
 mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_thirst")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="FatigueLabel" type="Label" parent="StatsPanel/VBox/Bars"]
+[node name="FatigueIcon" type="TextureRect" parent="StatsPanel/VBox/Bars"]
+texture_filter = 1
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-text = "Energy"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("icon_energy")
+stretch_mode = 3
+tooltip_text = "Energy"
 
 [node name="FatigueBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(64, 6)
+custom_minimum_size = Vector2(86, 6)
 mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_fatigue")
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="HealthLabel" type="Label" parent="StatsPanel/VBox/Bars"]
+[node name="HealthIcon" type="TextureRect" parent="StatsPanel/VBox/Bars"]
+texture_filter = 1
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-text = "Health"
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("icon_health")
+stretch_mode = 3
+tooltip_text = "Health"
 
 [node name="HealthBar" type="ProgressBar" parent="StatsPanel/VBox/Bars"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-custom_minimum_size = Vector2(64, 6)
+custom_minimum_size = Vector2(86, 6)
 mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_health")
 max_value = 100.0
 value = 100.0
