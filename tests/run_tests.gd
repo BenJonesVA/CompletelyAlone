@@ -68,6 +68,7 @@ func _initialize() -> void:
 		home.get_node("World/" + stray).process_mode = Node.PROCESS_MODE_DISABLED
 
 	await test_collapse_edge_cases()
+	await test_collapse_vs_death()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -137,6 +138,8 @@ func reset_player() -> void:
 	stats.hunger = 100.0
 	stats.thirst = 100.0
 	stats.fatigue = 100.0
+	# Every test's collapse is the life's first (permadeath: the second kills).
+	home.get_node("LifeState").collapses = 0
 	player.global_position = Vector2(160, 112)
 	for i in inv.slots.size():
 		inv.slots[i] = null
@@ -217,6 +220,70 @@ func test_collapse_edge_cases() -> void:
 	check(not runner.is_active, "collapsing ends the procedure")
 	check(not hud.get_node("ProcedurePanel").visible, "procedure panel hides after a collapse")
 	check(count_of("Bandage") == 1, "collapse keeps the bandage")
+
+func test_collapse_vs_death() -> void:
+	section("First collapse vs death")
+	reset_player()
+	var life = home.get_node("LifeState")
+	var tm = root.get_node("TimeManager")
+	var ended := []
+	var on_end := func(cause): ended.append(cause)
+	home.life_ended.connect(on_end)
+	# First time at zero: collapse, wake at this life's home, counted.
+	player.global_position = Vector2(200, 600)
+	var before_hours = tm.get_total_hours()
+	stats.drain_health(500.0)
+	await process_frame
+	check(life.collapses == 1 and ended.is_empty(), "the first zero-health in a life is a collapse, and counted")
+	check(stats.health == 100.0 and player.global_position == life.get_home_place().spawn_point(), "you wake at home")
+	check(tm.get_total_hours() - before_hours >= home.KNOCKED_OUT_HOURS - 0.01, "8 hours later")
+	# Second time: death, with the cause taken before cleanup.
+	injuries.start_bleeding()
+	stats.drain_health(500.0)
+	await process_frame
+	check(ended.size() == 1 and ended[0]["id"] == "bleeding" and ended[0]["text"] == "The bleeding didn't stop.", "the second is death, cause recorded (%s)" % str(ended))
+	check(stats.health > 0.0, "(until the handoff exists, nobody is left at 0 health)")
+	# The count is per life and saved with it.
+	var sm = root.get_node("SaveManager")
+	clear_test_saves()
+	life.collapses = 1
+	sm.save_game()
+	life.collapses = 0
+	sm.load_game()
+	check(life.collapses == 1, "collapses are saved with the life")
+	clear_test_saves()
+	# Recovery goes to the current life's home, not a fixed point.
+	reset_player()
+	life.apply_life_meta({"id": 2, "name": "Ines", "home_place_id": "house_1", "zone_id": "zone_a", "started_at_hours": 0.0, "collapses": 0, "tint": [1, 1, 1]})
+	stats.drain_health(500.0)
+	await process_frame
+	var h1 = home.get_node("World/House1/Place")
+	check(player.global_position == h1.spawn_point() and h1.contains(player.global_position), "a later life wakes at its own home")
+	life.reset_to_first_life()
+	home.life_ended.disconnect(on_end)
+	# Cause priority.
+	reset_player()
+	var DC = load("res://scripts/life/death_cause.gd")
+	illness.severity = illness.Severity.SEVERE
+	injuries.start_bleeding()
+	check(DC.compute(player)["id"] == "infection", "a severe illness is a fever, before bleeding")
+	illness.clear_all()
+	injuries.infection_severity = 3
+	check(DC.compute(player)["id"] == "infection", "so is an untreated severe wound infection")
+	injuries.infection_treated = true
+	check(DC.compute(player)["id"] == "bleeding", "a treated one isn't; bleeding is next")
+	injuries.clear_all()
+	stats.thirst = 0.0
+	stats.hunger = 0.0
+	check(DC.compute(player)["id"] == "thirst", "thirst beats hunger when both are empty")
+	stats.thirst = 20.0
+	check(DC.compute(player)["id"] == "hunger", "hunger")
+	stats.hunger = 50.0
+	player.set_meta(DC.BITTEN_AT_META, Time.get_ticks_msec())
+	check(DC.compute(player)["id"] == "dog" and DC.compute(player)["text"] == "The dog was faster.", "just bitten (not bleeding): the dog")
+	player.remove_meta(DC.BITTEN_AT_META)
+	check(DC.compute(player)["id"] == "body", "otherwise the body had nothing left")
+	reset_player()
 
 func test_food_still_instant() -> void:
 	section("Instant items")

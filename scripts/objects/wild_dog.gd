@@ -520,6 +520,7 @@ func _process_chase(player: Player) -> void:
 		# Bleed first: if the bite collapses the player, the collapse clears
 		# injuries and they shouldn't wake up still bleeding.
 		player.injury_state.start_bleeding()
+		player.set_meta(DeathCause.BITTEN_AT_META, Time.get_ticks_msec())
 		player.survival_stats.damage_health(tuning.bite_damage)
 		bite_timer = tuning.bite_cooldown
 		Notifier.send("The dog bites you! You're bleeding.")

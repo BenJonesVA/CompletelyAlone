@@ -12,6 +12,9 @@ class_name Place
 @export var is_home := false
 @export var purpose := 3.0
 @export var reminder_lore_ids: PackedStringArray = []
+## Where a survivor whose home this is wakes up, from the Place's centre.
+## Keep it clear of furniture.
+@export var spawn_offset := Vector2.ZERO
 
 func _ready() -> void:
 	monitorable = false
@@ -29,6 +32,9 @@ func set_home(value: bool) -> void:
 		add_to_group("home_place")
 	elif is_in_group("home_place"):
 		remove_from_group("home_place")
+
+func spawn_point() -> Vector2:
+	return global_position + spawn_offset
 
 ## True if a logical (global) point lies inside this place's shape.
 func contains(point: Vector2) -> bool:
