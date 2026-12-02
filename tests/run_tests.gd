@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Headless regression suite. Run from the project root:
 ##   godot --headless --script res://tests/run_tests.gd
 ## Exits with the number of failed checks (0 = all passed). Uses its own save
@@ -9,7 +11,7 @@ extends SceneTree
 ## compiled before autoloads exist, so naming SurvivalStats etc. here would
 ## fail on their TimeManager/Notifier references.
 
-const TEST_SAVE := "user://test_save.json"
+const TEST_SAVE := "user://dev/run_tests/test_save.json"
 
 var failures := 0
 var home: Node
@@ -38,6 +40,8 @@ func section(name: String) -> void:
 	print(name)
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "run_tests"):
+		return
 	seed(1234)
 	rng = root.get_node("Rng")
 	rng.seed_with(1234)
@@ -69,6 +73,7 @@ func _initialize() -> void:
 	for stray in ["StrayDogA", "StrayDogB"]:
 		home.get_node("World/" + stray).process_mode = Node.PROCESS_MODE_DISABLED
 
+	test_dev_save_guard()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -142,6 +147,55 @@ func _initialize() -> void:
 	clear_test_saves()
 	print("FAILURES: ", failures)
 	quit(failures)
+
+## Tools and tests never touch the real save (PM, after the stray tool run
+## that overwrote it): every script starts with DevSaveGuard.
+func test_dev_save_guard() -> void:
+	section("Dev save isolation")
+	var sm = root.get_node("SaveManager")
+	var st = root.get_node("Settings")
+	var guard = load("res://scripts/dev_save_guard.gd")
+	check(sm.save_dir_override == "user://dev/run_tests" and sm.save_path.begins_with("user://dev/run_tests/") and TEST_SAVE.begins_with("user://dev/run_tests/"), "the suite saves under user://dev/run_tests/ (%s)" % sm.save_path)
+	check(st.path.begins_with("user://dev/run_tests/"), "and keeps its settings there (%s)" % st.path)
+	check(not sm.is_real_save_path(sm.save_path) and not sm.script_run_on_real_save(), "not the real save")
+	for real in ["user://save.json", "user://./save.json", "user://dev/../save.json", ProjectSettings.globalize_path("user://save.json")]:
+		check(sm.is_real_save_path(real), "%s counts as the real save" % real)
+	check(not sm.is_real_save_path("user://dev/x/save.json") and not sm.is_real_save_path("user://save.json.bak.x"), "dev paths don't")
+	var before: String = sm.save_path
+	check(not sm.use_save_dir("user://") and not sm.use_save_dir("user://dev/..") and not sm.use_save_dir("") and sm.save_path == before, "use_save_dir refuses the real save's folder (and changes nothing)")
+	check(sm.resolve_save_dir_override(PackedStringArray(["--foo", "--save-dir=/tmp/ca_x"]), "/tmp/env") == "/tmp/ca_x", "--save-dir=<dir> wins")
+	check(sm.resolve_save_dir_override(PackedStringArray(["--foo"]), "/tmp/env") == "/tmp/env" and sm.resolve_save_dir_override(PackedStringArray(), "") == "", "else CA_SAVE_DIR, else nothing")
+	check(sm.SAVE_DIR_ENV == "CA_SAVE_DIR", "the env var is CA_SAVE_DIR")
+	check(guard.check_paths("user://save.json", "") != "" and guard.check_paths("user://other.json", "") != "" and guard.check_paths("user://dev/a/save.json", "user://settings.cfg") != "", "the guard rejects the real save, non-dev paths and the real settings")
+	check(guard.check_paths("user://dev/a/save.json", "user://dev/a/settings.cfg") == "", "and accepts dev paths")
+	# A --script run pointed at the real save refuses to save or load (checked
+	# by the predicate only: the suite never aims a write at the real file).
+	var saved_path: String = sm.save_path
+	sm.save_path = sm.REAL_SAVE_PATH
+	var refused: bool = sm.script_run_on_real_save()
+	sm.save_path = saved_path
+	check(refused, "a --script run on the real save is refused by save_game/load_game")
+	# Every script in tools/ and tests/ must start with the guard.
+	var missing := []
+	for dir in ["res://tools", "res://tests"]:
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".gd"):
+				continue
+			var text := FileAccess.get_file_as_string(dir.path_join(file))
+			var name := file.get_basename()
+			var lines := text.split("\n")
+			var ok := text.contains('const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")')
+			var init_at := -1
+			for i in lines.size():
+				if lines[i].begins_with("func _initialize()") or lines[i].begins_with("func _init()"):
+					init_at = i
+					break
+			ok = ok and init_at >= 0 and init_at + 2 < lines.size() and lines[init_at + 1].strip_edges() == 'if not DevSaveGuard.apply(self, "%s"):' % name and lines[init_at + 2].strip_edges() == "return"
+			ok = ok and not lines[init_at].begins_with("func _init()")
+			if not ok:
+				missing.append(dir.path_join(file))
+	check(missing.is_empty(), "every tools/*.gd and tests/*.gd starts _initialize with DevSaveGuard.apply %s" % str(missing))
+	check(FileAccess.file_exists("res://tools/backup_saves.sh"), "tools/backup_saves.sh backs the user data up before manual runs")
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()
@@ -225,9 +279,9 @@ func test_settings() -> void:
 	for bus in ["Master", "Music", "SFX"]:
 		check(AudioServer.get_bus_index(bus) >= 0, "the %s bus exists" % bus)
 	check(AudioServer.get_bus_send(AudioServer.get_bus_index("Music")) == &"Master" and AudioServer.get_bus_send(AudioServer.get_bus_index("SFX")) == &"Master", "Music and SFX feed Master")
-	check(st.path == "user://settings.cfg", "kept in user://settings.cfg")
+	check(st.REAL_PATH == "user://settings.cfg" and st.path == "user://dev/run_tests/settings.cfg", "kept in user://settings.cfg (the suite uses its dev copy)")
 	var real_path: String = st.path
-	st.path = "user://test_settings.cfg"
+	st.path = "user://dev/run_tests/test_settings.cfg"
 	if FileAccess.file_exists(st.path):
 		DirAccess.remove_absolute(st.path)
 	# Missing: defaults, no file written by reading.
@@ -1539,7 +1593,7 @@ func test_handoff() -> void:
 	check(not sm.save_game(), "autosave does nothing during a handoff")
 	sm.handoff_in_progress = false
 	var real_path = sm.save_path
-	sm.save_path = "user://no_such_dir/save.json"
+	sm.save_path = "user://dev/run_tests/no_such_dir/save.json"
 	life.collapses = 1
 	check(not home.handoff(load("res://scripts/life/death_cause.gd").make("body")) and sm.autosave_blocked, "a failed handoff write blocks autosave")
 	sm.save_path = real_path
@@ -2076,10 +2130,10 @@ func clear_test_saves() -> int:
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(TEST_SAVE + suffix):
 			DirAccess.remove_absolute(TEST_SAVE + suffix)
-	for file in DirAccess.get_files_at("user://"):
+	for file in DirAccess.get_files_at(TEST_SAVE.get_base_dir()):
 		if file.begins_with(TEST_SAVE.get_file() + ".corrupt-"):
 			preserved += 1
-			DirAccess.remove_absolute("user://" + file)
+			DirAccess.remove_absolute(TEST_SAVE.get_base_dir().path_join(file))
 	return preserved
 
 func write_test_save(text: String, path := TEST_SAVE) -> void:

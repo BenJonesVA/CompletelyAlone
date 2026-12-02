@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Renders the world scene in a real window and saves screenshots, so visual
 ## changes can be checked without a manual playtest. Run from the project root:
 ##   godot --path . --script res://tools/capture_screenshots.gd
@@ -8,9 +10,11 @@ extends SceneTree
 ## points compile before autoloads exist).
 
 func _initialize() -> void:
-	var out_dir := OS.get_user_data_dir().path_join("screenshots")
+	if not DevSaveGuard.apply(self, "capture_screenshots"):
+		return
+	var out_dir := OS.get_user_data_dir().path_join("dev/capture_screenshots/screenshots")
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.get_node("SaveManager").save_path = "user://screenshot_save.json"
+	root.get_node("SaveManager").save_path = "user://dev/capture_screenshots/screenshot_save.json"
 	root.get_node("TimeManager").reset()
 	var game = load("res://scenes/world/world.tscn").instantiate()
 	root.add_child(game)
@@ -201,8 +205,8 @@ func _initialize() -> void:
 	yard_dog.state = yard_dog._idle_state()
 
 	for suffix in ["", ".bak", ".tmp"]:
-		if FileAccess.file_exists("user://screenshot_save.json" + suffix):
-			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("screenshot_save.json" + suffix))
+		if FileAccess.file_exists("user://dev/capture_screenshots/screenshot_save.json" + suffix):
+			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("dev/capture_screenshots/screenshot_save.json" + suffix))
 	print("Screenshots saved to ", out_dir)
 	quit()
 

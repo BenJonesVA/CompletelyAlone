@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Writes the 9x9 HUD stat glyphs (Visual Style Guide v1: 1 px dark outline,
 ## one flat colour from the bar), plus a danger-red variant for critical:
 ##   godot --headless --path . --script res://tools/make_hud_icons.gd
@@ -56,6 +58,8 @@ const ICONS := {
 }
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "make_hud_icons"):
+		return
 	for icon in ICONS:
 		var fill := Color(ICONS[icon][0])
 		_write("res://assets/sprites/ui/hud_%s.png" % icon, ICONS[icon][1], fill)

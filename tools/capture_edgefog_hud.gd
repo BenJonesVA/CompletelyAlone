@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Edge fog (day and night, both zones), HUD icons at normal and critical
 ## stats, and the critical overlay, at the native 352x472:
 ##   xvfb-run -a godot --path . --resolution 352x472 --script res://tools/capture_edgefog_hud.gd -- <out_dir>
@@ -12,13 +14,15 @@ var tm
 var hud
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "capture_edgefog_hud"):
+		return
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else "/tmp/ca_edgefog_hud"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var sm = root.get_node("SaveManager")
-	sm.save_path = "user://edgefog_shots_save.json"
+	sm.save_path = "user://dev/capture_edgefog_hud/edgefog_shots_save.json"
 	for suffix in ["", ".bak", ".tmp"]:
-		var p = OS.get_user_data_dir().path_join("edgefog_shots_save.json" + suffix)
+		var p = OS.get_user_data_dir().path_join("dev/capture_edgefog_hud/edgefog_shots_save.json" + suffix)
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	tm = root.get_node("TimeManager")

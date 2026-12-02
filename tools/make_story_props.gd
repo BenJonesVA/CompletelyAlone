@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Writes the two Zone B doorstep story props (PM: a wilted bouquet and a
 ## "Back soon" sign). PLACEHOLDER ART for the art director to replace; drawn
 ## in the house style (1 px dark outline, flat muted fills):
@@ -51,6 +53,8 @@ const PROPS := {
 }
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "make_story_props"):
+		return
 	for prop in PROPS:
 		var rows: Array = PROPS[prop]
 		var image := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)

@@ -24,8 +24,10 @@ const BUSES := {"master_volume": "Master", "music_volume": "Music", "sfx_volume"
 const AUDIO := "audio"
 const VIDEO := "video"
 
-## A var so the tests can point it at a throwaway file.
-var path := "user://settings.cfg"
+const REAL_PATH := "user://settings.cfg"
+## A var so the tests can point it at a throwaway file. With a save-dir
+## override (see SaveManager) it lives beside that save instead.
+var path := REAL_PATH
 var master_volume: float = DEFAULTS["master_volume"]
 var music_volume: float = DEFAULTS["music_volume"]
 var sfx_volume: float = DEFAULTS["sfx_volume"]
@@ -35,6 +37,8 @@ var fullscreen: bool = DEFAULTS["fullscreen"]
 var last_load_problem := ""
 
 func _ready() -> void:
+	if SaveManager.save_dir_override != "":
+		path = SaveManager.save_dir_override.path_join("settings.cfg")
 	load_settings()
 	apply_audio()
 	apply_window.call_deferred()

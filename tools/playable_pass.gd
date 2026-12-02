@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Permadeath playable pass (spec task 9), driven in real time with the real
 ## end screen: load a v1 save, collapse, die, walk back from zone B with
 ## real movement input, find the dog and loot Sam, save and reload.
@@ -19,17 +21,23 @@ func ok(cond: bool, what: String) -> void:
 		failures += 1
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "playable_pass"):
+		return
 	var args := OS.get_cmdline_user_args()
+	if args.size() < 1 or not FileAccess.file_exists(args[0]):
+		push_error("playable_pass: pass a v1 save to start from: -- <v1_save.json> [out_dir]")
+		quit(2)
+		return
 	var v1_path: String = args[0]
 	out_dir = args[1] if args.size() > 1 else "/tmp/ca_playable_pass"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	sm = root.get_node("SaveManager")
-	sm.save_path = "user://playable_pass_save.json"
+	sm.save_path = "user://dev/playable_pass/playable_pass_save.json"
 	for suffix in ["", ".bak", ".tmp"]:
-		var p = OS.get_user_data_dir().path_join("playable_pass_save.json" + suffix)
+		var p = OS.get_user_data_dir().path_join("dev/playable_pass/playable_pass_save.json" + suffix)
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
-	DirAccess.copy_absolute(v1_path, OS.get_user_data_dir().path_join("playable_pass_save.json"))
+	DirAccess.copy_absolute(v1_path, OS.get_user_data_dir().path_join("dev/playable_pass/playable_pass_save.json"))
 	tm = root.get_node("TimeManager")
 	game = load("res://scenes/world/world.tscn").instantiate()
 	root.add_child(game)

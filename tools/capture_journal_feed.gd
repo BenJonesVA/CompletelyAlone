@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Journal-feed shots at the native 352x472:
 ##   xvfb-run -a godot --path . --resolution 352x472 --script res://tools/capture_journal_feed.gd -- <out_dir>
 ## Uses its own throwaway save. Untyped on purpose (see lessonslearned.md).
@@ -10,13 +12,15 @@ var player
 var tm
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "capture_journal_feed"):
+		return
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else "/tmp/ca_journal"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var sm = root.get_node("SaveManager")
-	sm.save_path = "user://journal_shots_save.json"
+	sm.save_path = "user://dev/capture_journal_feed/journal_shots_save.json"
 	for suffix in ["", ".bak", ".tmp"]:
-		var p = OS.get_user_data_dir().path_join("journal_shots_save.json" + suffix)
+		var p = OS.get_user_data_dir().path_join("dev/capture_journal_feed/journal_shots_save.json" + suffix)
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	tm = root.get_node("TimeManager")

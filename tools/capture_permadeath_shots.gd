@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Permadeath captures at the native 352x472: the death sequence beats, the
 ## wake-up, and the previous self's remains. Run from the project root:
 ##   xvfb-run -a godot --path . --resolution 352x472 --script res://tools/capture_permadeath_shots.gd -- <out_dir>
@@ -12,14 +14,16 @@ var tm
 var es
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "capture_permadeath_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else "/tmp/ca_permadeath_shots"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var sm = root.get_node("SaveManager")
-	sm.save_path = "user://permadeath_shots_save.json"
+	sm.save_path = "user://dev/capture_permadeath_shots/permadeath_shots_save.json"
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(sm.save_path + suffix):
-			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("permadeath_shots_save.json" + suffix))
+			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("dev/capture_permadeath_shots/permadeath_shots_save.json" + suffix))
 	tm = root.get_node("TimeManager")
 	tm.reset()
 	game = load("res://scenes/world/world.tscn").instantiate()

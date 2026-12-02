@@ -44,8 +44,18 @@ const WORLD := "world"
 const LIFE := "life"
 const AUTOSAVE_INTERVAL_SECONDS := 60.0
 
+## The player's real save. Tools and tests never touch it: they go through
+## DevSaveGuard (scripts/dev_save_guard.gd), which points everything at
+## user://dev/<script>/ before anything else runs.
+const REAL_SAVE_PATH := "user://save.json"
+## Override for manual runs: --save-dir=<dir> (after --) or CA_SAVE_DIR.
+const SAVE_DIR_ARG := "--save-dir="
+const SAVE_DIR_ENV := "CA_SAVE_DIR"
+
 ## A var so the test suite can point it at a throwaway file.
-var save_path := "user://save.json"
+var save_path := REAL_SAVE_PATH
+## The directory from --save-dir / CA_SAVE_DIR / use_save_dir(), or "".
+var save_dir_override := ""
 ## Set after a load that must not be overwritten. save_game() refuses while set.
 var autosave_blocked := false
 ## Set while a life is ending (end screen, handoff): autosave and the quit
@@ -55,6 +65,47 @@ var last_load_result: LoadResult = LoadResult.NO_SAVE
 ## Life metadata and bodies as last loaded, for when no node owns them.
 var _life_meta: Dictionary = Survivors.first_life()
 var _bodies: Array = []
+
+## Runs before _ready (and so before the autosave timer exists).
+func _init() -> void:
+	var dir := resolve_save_dir_override(OS.get_cmdline_user_args(), OS.get_environment(SAVE_DIR_ENV))
+	if dir != "" and not use_save_dir(dir):
+		push_error("SaveManager: the save-dir override %s could not be used; refusing to save this session." % dir)
+		autosave_blocked = true
+
+## The override from user args (--save-dir=<dir>) or else the environment.
+static func resolve_save_dir_override(args: PackedStringArray, env_value: String) -> String:
+	for arg in args:
+		if arg.begins_with(SAVE_DIR_ARG):
+			return arg.substr(SAVE_DIR_ARG.length())
+	return env_value
+
+## Points every save at <dir>/save.json (+ .bak, .tmp). Refuses, and changes
+## nothing, if that is the real save or the directory can't be made.
+func use_save_dir(dir: String) -> bool:
+	if dir.strip_edges() == "":
+		return false
+	var path := dir.path_join("save.json")
+	if is_real_save_path(path):
+		push_error("SaveManager: %s is the real save; not using it as an override." % path)
+		return false
+	if not DirAccess.dir_exists_absolute(dir):
+		DirAccess.make_dir_recursive_absolute(dir)
+	if not DirAccess.dir_exists_absolute(dir):
+		push_error("SaveManager: couldn't create the save dir %s." % dir)
+		return false
+	save_path = path
+	save_dir_override = dir
+	return true
+
+## Whether `path` (user://, res:// or absolute) is the player's real save.
+static func is_real_save_path(path: String) -> bool:
+	var real := ProjectSettings.globalize_path(REAL_SAVE_PATH).simplify_path()
+	return ProjectSettings.globalize_path(path).simplify_path() == real
+
+## Running a --script (a tool or the tests) against the real save: refused.
+func script_run_on_real_save() -> bool:
+	return "--script" in OS.get_cmdline_args() and is_real_save_path(save_path)
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
@@ -137,6 +188,9 @@ func world_loaded() -> bool:
 func save_game(force := false) -> bool:
 	if not world_loaded():
 		return false
+	if script_run_on_real_save():
+		push_error("SaveManager: a --script run tried to write the real save %s; refused." % save_path)
+		return false
 	if autosave_blocked:
 		push_warning("SaveManager: autosave is blocked after a failed load; not overwriting %s." % save_path)
 		return false
@@ -197,6 +251,11 @@ func get_bodies() -> Array:
 	return owner.get_bodies() if owner != null else _bodies
 
 func load_game() -> LoadResult:
+	if script_run_on_real_save():
+		push_error("SaveManager: a --script run tried to load the real save %s; refused (autosave blocked)." % save_path)
+		autosave_blocked = true
+		last_load_result = LoadResult.NO_SAVE
+		return last_load_result
 	last_load_result = _load()
 	match last_load_result:
 		LoadResult.FAILED, LoadResult.FUTURE_VERSION:

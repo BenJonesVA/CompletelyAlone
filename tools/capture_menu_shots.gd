@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## Screenshots for the menus batch: the main menu with and without a save,
 ## the New Game warning, Settings (both ways in), the pause menu, the Zone B
 ## doorstep (bouquet and sign) and a body on a bed, at the native 352x472:
@@ -11,13 +13,15 @@ var sm
 var tm
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "capture_menu_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else "/tmp/ca_menu_shots"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	sm = root.get_node("SaveManager")
-	sm.save_path = "user://menu_shots_save.json"
+	sm.save_path = "user://dev/capture_menu_shots/menu_shots_save.json"
 	var st = root.get_node("Settings")
-	st.path = "user://menu_shots_settings.cfg"
+	st.path = "user://dev/capture_menu_shots/menu_shots_settings.cfg"
 	for p in [sm.save_path, sm.backup_path(), sm.temp_path(), st.path]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)

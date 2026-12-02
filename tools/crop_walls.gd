@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## One-off: shortens the four 40x60 wall cubes to 40x44 by dropping 16 rows
 ## out of the shaft (rows 20..35); the top diamond (0..19) and bottom diamond
 ## and lower shaft (36..59) are kept. Style guide v1 P0 (walls).
@@ -8,7 +10,9 @@ const FILES := ["wall_iso", "wall_blue_iso", "wall_brick_iso", "wall_cream_iso"]
 const CUT_FROM := 20
 const CUT_ROWS := 16
 
-func _init() -> void:
+func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "crop_walls"):
+		return
 	for name in FILES:
 		var path := "res://assets/sprites/iso/%s.png" % name
 		var src := Image.load_from_file(ProjectSettings.globalize_path(path))

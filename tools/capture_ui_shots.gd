@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DevSaveGuard := preload("res://scripts/dev_save_guard.gd")
+
 ## UI / presentation captures at the native 352x472, for before/after
 ## comparisons of HUD, theme, grading and lighting. Run from the project root:
 ##   xvfb-run -a godot --path . --resolution 352x472 --script res://tools/capture_ui_shots.gd -- <out_dir>
@@ -12,14 +14,16 @@ var tm
 var hud
 
 func _initialize() -> void:
+	if not DevSaveGuard.apply(self, "capture_ui_shots"):
+		return
 	var args := OS.get_cmdline_user_args()
 	out_dir = args[0] if args.size() > 0 else "/tmp/ca_ui_shots"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var sm = root.get_node("SaveManager")
-	sm.save_path = "user://ui_shots_save.json"
+	sm.save_path = "user://dev/capture_ui_shots/ui_shots_save.json"
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(sm.save_path + suffix):
-			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("ui_shots_save.json" + suffix))
+			DirAccess.remove_absolute(OS.get_user_data_dir().path_join("dev/capture_ui_shots/ui_shots_save.json" + suffix))
 	root.get_node("TimeManager").reset()
 	game = load("res://scenes/world/world.tscn").instantiate()
 	root.add_child(game)
