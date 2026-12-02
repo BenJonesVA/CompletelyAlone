@@ -20,9 +20,6 @@ const ROTTEN_SEVERE_CHANCE := 0.5
 const TABLE_COMFORT_FACTOR := 2.0
 const NO_APPETITE_MESSAGE := "You pick at it. You're not hungry, not really."
 
-## Tests set this to 0..1 to fix the food-poisoning roll; -1 rolls for real.
-static var forced_roll := -1.0
-
 func use(player: Player, stage: int = 0) -> bool:
 	var stats: SurvivalStats = player.survival_stats
 	var illness: IllnessState = player.illness_state
@@ -31,7 +28,7 @@ func use(player: Player, stage: int = 0) -> bool:
 		return true
 	var factor: float = Freshness.NUTRITION_FACTOR[stage]
 	var hope: HopeState = player.hope_state
-	var hunger := hunger_restore + randf_range(-hunger_variance, hunger_variance)
+	var hunger := hunger_restore + Rng.randf_range(-hunger_variance, hunger_variance)
 	if hunger > 0.0:
 		var appetite := hope.get_appetite_factor() if hope != null else 1.0
 		if appetite < 1.0:
@@ -51,10 +48,10 @@ func use(player: Player, stage: int = 0) -> bool:
 		if comfort > 0.0 and stage != Freshness.Stage.ROTTEN:
 			var at_table := hope.is_at_table()
 			hope.feel("meal_hot", comfort * (TABLE_COMFORT_FACTOR if at_table else 1.0) * factor, 0.5, 4.0)
-	var roll := forced_roll if forced_roll >= 0.0 else randf()
+	var roll := Rng.roll("food_poisoning")
 	if illness != null and roll < Freshness.POISON_CHANCE[stage]:
 		var severity := IllnessState.Severity.MILD
 		if stage == Freshness.Stage.ROTTEN:
-			severity = IllnessState.Severity.SEVERE if randf() < ROTTEN_SEVERE_CHANCE else IllnessState.Severity.MODERATE
+			severity = IllnessState.Severity.SEVERE if Rng.randf() < ROTTEN_SEVERE_CHANCE else IllnessState.Severity.MODERATE
 		illness.contract(severity)
 	return true

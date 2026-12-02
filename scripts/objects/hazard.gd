@@ -37,7 +37,7 @@ func step_on(player: Player, roll: float = -1.0) -> bool:
 	if _cooldown > 0.0:
 		return false
 	_cooldown = COOLDOWN
-	if (roll if roll >= 0.0 else randf()) >= get_chance():
+	if (roll if roll >= 0.0 else Rng.roll("hazard")) >= get_chance():
 		return false
 	var injuries: InjuryState = player.injury_state
 	var stats: SurvivalStats = player.survival_stats

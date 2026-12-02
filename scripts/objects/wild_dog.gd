@@ -209,10 +209,10 @@ func scare(player: Player) -> void:
 	if global_position.distance_to(player.global_position) > tuning.scare_range:
 		return
 	scare_click_cooldown = tuning.scare_click_cooldown
-	if randf() <= tuning.scare_chance:
+	if Rng.roll("dog_scare") <= tuning.scare_chance:
 		_scare_off(player.global_position)
 		Notifier.send("The dog yelps and backs off!")
-		if randf() <= tuning.sprain_chance:
+		if Rng.roll("dog_sprain") <= tuning.sprain_chance:
 			player.injury_state.start_sprain()
 			Notifier.send("You twist your ankle lunging at it!")
 	else:
@@ -339,11 +339,11 @@ func _process_idle(player: Player) -> void:
 
 func _pick_new_wander_target() -> void:
 	if state == State.REST:
-		wander_target = home_position + Vector2(randf_range(-tuning.rest_radius, tuning.rest_radius),
-				randf_range(-tuning.rest_radius, tuning.rest_radius))
+		wander_target = home_position + Vector2(Rng.randf_range(-tuning.rest_radius, tuning.rest_radius),
+				Rng.randf_range(-tuning.rest_radius, tuning.rest_radius))
 	elif roam_rect.has_area():
-		wander_target = Vector2(randf_range(roam_rect.position.x, roam_rect.end.x),
-				randf_range(roam_rect.position.y, roam_rect.end.y))
+		wander_target = Vector2(Rng.randf_range(roam_rect.position.x, roam_rect.end.x),
+				Rng.randf_range(roam_rect.position.y, roam_rect.end.y))
 	else:
-		wander_target = home_position + Vector2(randf_range(-tuning.wander_radius, tuning.wander_radius),
-				randf_range(-tuning.wander_radius, tuning.wander_radius))
+		wander_target = home_position + Vector2(Rng.randf_range(-tuning.wander_radius, tuning.wander_radius),
+				Rng.randf_range(-tuning.wander_radius, tuning.wander_radius))

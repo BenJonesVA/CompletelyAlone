@@ -22,11 +22,11 @@ func roll() -> Array:
 	var counts := {}
 	var order: Array[ItemData] = []
 	for entry in guaranteed:
-		_add(counts, order, entry.item, randi_range(entry.min_count, entry.max_count))
-	if not entries.is_empty() and randf() >= empty_chance:
-		for i in randi_range(rolls_min, rolls_max):
+		_add(counts, order, entry.item, Rng.randi_range(entry.min_count, entry.max_count))
+	if not entries.is_empty() and Rng.randf() >= empty_chance:
+		for i in Rng.randi_range(rolls_min, rolls_max):
 			var entry := _pick()
-			_add(counts, order, entry.item, randi_range(entry.min_count, entry.max_count))
+			_add(counts, order, entry.item, Rng.randi_range(entry.min_count, entry.max_count))
 	var result: Array = []
 	for item in order:
 		result.append({"item": item, "count": counts[item]})
@@ -44,7 +44,7 @@ func _pick() -> LootEntry:
 	var total := 0.0
 	for entry in entries:
 		total += entry.weight
-	var roll_value := randf() * total
+	var roll_value := Rng.randf() * total
 	for entry in entries:
 		roll_value -= entry.weight
 		if roll_value <= 0.0:

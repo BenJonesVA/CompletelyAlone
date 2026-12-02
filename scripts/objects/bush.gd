@@ -20,14 +20,14 @@ func interact(player: Player) -> void:
 	if hope != null:
 		success_chance += hope.get_skill_modifier()
 		hope.note_activity("forage")
-	var success: bool = randf() <= success_chance
+	var success: bool = Rng.roll("forage") <= success_chance
 	skills.gain_experience(SKILL_NAME, success)
 	if success:
 		if player.inventory.add_item(granted_item):
 			Notifier.send("You found something to eat.")
 		else:
 			Notifier.send("Your inventory is full.")
-	elif randf() <= THORN_CHANCE:
+	elif Rng.randf() <= THORN_CHANCE:
 		player.survival_stats.damage_health(THORN_DAMAGE)
 		Notifier.send("Thorns! That stung.")
 	else:

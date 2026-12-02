@@ -133,9 +133,6 @@ var visited: Array[String] = []
 var day_swing := 0.0
 var last_daylight_hour := 0.0
 
-## Tests set this to 0..1 to fix every roll; -1 rolls for real.
-var forced_roll := -1.0
-
 var _stage: int = Stage.STEADY
 var _last_total_hours := 0.0
 var _next_thought_hour := 0.0
@@ -233,7 +230,7 @@ func feel(id: String, amount: float, onset := 0.5, fade := 4.0) -> float:
 		felt *= ANHEDONIA[stage()] * pow(REPEAT_DECAY, _recent_count(id, now))
 		feel_counts[id] = {"count": _recent_count(id, now) + 1.0, "last": now}
 		if felt >= GOOD_THOUGHT_MIN:
-			Notifier.send(GOOD_THOUGHTS[randi() % GOOD_THOUGHTS.size()])
+			Notifier.send(Rng.pick(GOOD_THOUGHTS))
 	if absf(felt) < 0.01:
 		return 0.0
 	effects.append({"id": id, "total": felt, "onset": maxf(onset, 0.01), "fade": maxf(fade, 0.01), "start": now})
@@ -367,7 +364,7 @@ func _advance_at(hours: float, asleep: bool, now: float) -> void:
 		var s := stage()
 		if s > Stage.STEADY:
 			var pool: Array = LOW_THOUGHTS[s - 1]
-			Notifier.send(pool[randi() % pool.size()])
+			Notifier.send(Rng.pick(pool))
 
 ## Hope per hour from your situation right now, before mood effects.
 func get_drift(asleep: bool) -> float:
@@ -477,10 +474,10 @@ func _check_stage() -> void:
 	hope_changed.emit(s)
 
 func _schedule_thought() -> void:
-	_next_thought_hour = TimeManager.get_total_hours() + randf_range(THOUGHT_MIN_HOURS, THOUGHT_MAX_HOURS)
+	_next_thought_hour = TimeManager.get_total_hours() + Rng.randf_range(THOUGHT_MIN_HOURS, THOUGHT_MAX_HOURS)
 
 func _roll() -> float:
-	return forced_roll if forced_roll >= 0.0 else randf()
+	return Rng.roll("hope")
 
 ## Tests: put hope somewhere without the thoughts and effects firing.
 func set_hope(value: float) -> void:

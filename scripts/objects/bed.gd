@@ -19,9 +19,6 @@ const GOOD_SLEEP_HOURS := 6.0
 const GOOD_SLEEP_HOPE := 2.0
 const BAD_SLEEP_HOPE := -3.0
 
-## Tests set this to 0..1 to fix the oversleep roll; -1 rolls for real.
-static var forced_roll := -1.0
-
 func interact(player: Player) -> void:
 	var injuries: InjuryState = player.injury_state
 	if injuries.is_bleeding:
@@ -37,7 +34,7 @@ func interact(player: Player) -> void:
 	var oversleep := false
 	var insomnia := false
 	if stage == HopeState.Stage.HOPELESS:
-		var roll := forced_roll if forced_roll >= 0.0 else randf()
+		var roll := Rng.roll("bed")
 		oversleep = roll < HOPELESS_OVERSLEEP_CHANCE
 		insomnia = not oversleep
 	elif stage == HopeState.Stage.DESPONDENT:

@@ -38,7 +38,7 @@ func resolve_procedure(player: Player) -> bool:
 	var hope: HopeState = player.hope_state
 	if hope != null:
 		success_chance += hope.get_skill_modifier()
-	var success: bool = randf() <= success_chance
+	var success: bool = Rng.roll("treatment") <= success_chance
 	skills.gain_experience(SKILL_NAME, success)
 	if success:
 		player.injury_state.treat(treats_injury)

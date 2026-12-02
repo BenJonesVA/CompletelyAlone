@@ -44,7 +44,7 @@ func _on_search_done(player: Player) -> void:
 		hope.note_activity("search")
 	contents = loot_table.roll() if loot_table != null else []
 	for entry in contents:
-		Freshness.set_age(entry, randf_range(start_age_min_hours, start_age_max_hours))
+		Freshness.set_age(entry, Rng.randf_range(start_age_min_hours, start_age_max_hours))
 	if contents.is_empty():
 		Notifier.send("You search the %s. Nothing useful." % container_name)
 	contents_changed.emit(contents)

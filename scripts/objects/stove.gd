@@ -11,9 +11,6 @@ const SKILL_SUCCESS_BONUS := 0.4
 
 @export var recipes: Array[Recipe] = []
 
-## Tests set this to 0..1 to fix the burn roll; -1 rolls for real.
-static var forced_roll := -1.0
-
 func get_actions(player: Player) -> Array:
 	var actions: Array = []
 	var inventory: Inventory = player.inventory
@@ -52,7 +49,7 @@ func _on_cooked(recipe: Recipe, player: Player) -> void:
 	if hope != null:
 		chance += hope.get_skill_modifier()
 		hope.note_activity("cook")
-	var roll := forced_roll if forced_roll >= 0.0 else randf()
+	var roll := Rng.roll("stove")
 	var success := roll <= chance
 	skills.gain_experience(SKILL_NAME, success)
 	var made: ItemData = recipe.output if success else recipe.burnt_output

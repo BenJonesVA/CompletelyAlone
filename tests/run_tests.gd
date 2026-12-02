@@ -25,6 +25,7 @@ var actions
 var inv
 var hud: Node
 var dog: Node
+var rng
 
 func check(cond: bool, label: String) -> void:
 	if cond:
@@ -38,6 +39,8 @@ func section(name: String) -> void:
 
 func _initialize() -> void:
 	seed(1234)
+	rng = root.get_node("Rng")
+	rng.seed_with(1234)
 	var save_manager = root.get_node("SaveManager")
 	save_manager.save_path = TEST_SAVE
 	# Including any .bak: a lone .bak is loaded as an interrupted save.
@@ -95,6 +98,7 @@ func _initialize() -> void:
 	test_save_round_trip()
 	test_save_robustness()
 	test_dog_save()
+	test_rng()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -108,12 +112,9 @@ func reset_player() -> void:
 	hud.get_node("LootWindow").close()
 	injuries.clear_all()
 	illness.clear_all()
-	illness.forced_roll = -1.0
+	rng.clear_forced()
 	hope.clear_all()
-	hope.forced_roll = -1.0
 	hope._places.clear()
-	load("res://scripts/objects/stove.gd").forced_roll = -1.0
-	load("res://scripts/objects/bed.gd").forced_roll = -1.0
 	keepsakes.cancel()
 	for placed in keepsakes.get_placed():
 		placed.queue_free()
@@ -679,6 +680,31 @@ func test_dog_save() -> void:
 	clear_test_saves()
 	reset_player()
 
+func test_rng() -> void:
+	section("Randomness seam")
+	reset_player()
+	rng.seed_with(99)
+	var first := [rng.randf(), rng.randi_range(0, 1000), rng.randf_range(-5.0, 5.0)]
+	rng.seed_with(99)
+	var again := [rng.randf(), rng.randi_range(0, 1000), rng.randf_range(-5.0, 5.0)]
+	check(first == again, "the same seed gives the same rolls")
+	rng.force("dog_scare", 0.0)
+	rng.force("dog_sprain", 0.99)
+	var stray = home.get_node("World/StrayDogA")
+	player.global_position = stray.global_position + Vector2(30, 0)
+	stray.scare_click_cooldown = 0.0
+	stray.scare(player)
+	check(stray.state == stray.State.FLEE and injuries.sprain_severity == 0, "a forced roll scares the dog off, no sprain")
+	stray._set_state(stray._idle_state())
+	stray.scare_click_cooldown = 0.0
+	rng.force("dog_scare", 0.99)
+	stray.scare(player)
+	check(stray.state != stray.State.FLEE, "and a forced miss doesn't")
+	rng.clear_forced()
+	check(rng.roll("dog_scare") != 0.99, "clearing goes back to real rolls")
+	rng.seed_with(1234)
+	reset_player()
+
 func test_action_runner() -> void:
 	section("Timed actions")
 	reset_player()
@@ -896,7 +922,7 @@ func test_eating() -> void:
 	section("Eating food that's gone off")
 	reset_player()
 	var consumable = load("res://scripts/items/consumable_item.gd")
-	consumable.forced_roll = 0.99
+	rng.force("food_poisoning", 0.99)
 	var bread = item("bread")
 	stats.hunger = 20.0
 	inv.add_item(bread, 1, 0.0)
@@ -914,7 +940,7 @@ func test_eating() -> void:
 	check(count_of("Bread") == 0 and is_equal_approx(stats.hunger, 30.0), "clicking again eats it, for little (%.1f)" % stats.hunger)
 	check(illness.pending_severity == 0, "a lucky roll: no food poisoning")
 
-	consumable.forced_roll = 0.0
+	rng.force("food_poisoning", 0.0)
 	inv.add_item(bread, 1, 100.0)
 	inv.use_item(slot_of("Bread"), player)
 	check(illness.pending_severity == illness.Severity.MILD and not illness.is_ill(), "stale food can poison you, but not right away")
@@ -922,7 +948,7 @@ func test_eating() -> void:
 	illness.clear_all()
 	inv.use_item(slot_of("Bread"), player)
 	check(illness.pending_severity == 0, "fresh food never poisons you")
-	consumable.forced_roll = -1.0
+	rng.clear_forced("food_poisoning")
 
 func test_illness() -> void:
 	section("Food poisoning")
@@ -933,7 +959,7 @@ func test_illness() -> void:
 		illness.hourly_tick(false)
 	check(illness.is_ill() and illness.severity == illness.Severity.MODERATE, "then it hits")
 	check(is_equal_approx(player.illness_state.get_speed_multiplier(), 0.85), "being ill slows you")
-	illness.forced_roll = 0.99
+	rng.force("illness", 0.99)
 	var recovery = illness.recovery_hours
 	stats.hunger = 100.0
 	stats.thirst = 100.0
@@ -947,7 +973,7 @@ func test_illness() -> void:
 	illness.hourly_tick(false)
 	check(is_equal_approx(illness.recovery_hours, recovery), "no recovery without enough water")
 	stats.thirst = 10.0
-	illness.forced_roll = 0.0
+	rng.force("illness", 0.0)
 	stats.hunger = 100.0
 	illness.hourly_tick(false)
 	check(illness.severity == illness.Severity.SEVERE, "dehydrated, it gets worse")
@@ -959,7 +985,7 @@ func test_illness() -> void:
 	stats.hunger = 100.0
 	stats._apply_body_effects(4.0, false)
 	check(is_equal_approx(stats.health, 50.0), "no natural healing while ill")
-	illness.forced_roll = 0.99
+	rng.force("illness", 0.99)
 	illness.recovery_hours = 1.0
 	illness.hourly_tick(false)
 	check(not illness.is_ill(), "it passes")
@@ -1071,7 +1097,7 @@ func test_hope_core() -> void:
 	check(is_equal_approx(hope.get_appetite_factor(), 0.85), "despondent: appetite drops")
 	check(hope.mood_line() == "It's hard to care about anything.", "mood line follows the stage")
 
-	hope.forced_roll = 0.0
+	rng.force("hope", 0.0)
 	hope.set_hope(70.0)
 	check(not hope.refuses(), "steady: never refuses")
 	hope.set_hope(10.0)
@@ -1080,9 +1106,9 @@ func test_hope_core() -> void:
 	check(not actions.start("Searching", 1.0, func(): done[0] = true, true), "a refusable action can be refused")
 	check(actions.start("Eating", 0.0, func(): done[0] = true), "a non-refusable action never is")
 	check(done[0], "and it runs")
-	hope.forced_roll = 0.99
+	rng.force("hope", 0.99)
 	check(actions.start("Searching", 0.0, func(): pass, true), "hopeless but the roll passes: you go ahead")
-	hope.forced_roll = 0.0
+	rng.force("hope", 0.0)
 	var bush = home.get_node("World/Yard/BushA")
 	var uses_before: int = bush.uses_remaining
 	bush.interact(player)
@@ -1230,7 +1256,7 @@ func test_hope_effects() -> void:
 	check(slept_days.size() == 1, "sleeping in your own bed counts toward routine")
 	reset_player()
 	hope.set_hope(10.0)
-	bed.forced_roll = 0.0
+	rng.force("bed", 0.0)
 	stats.fatigue = 0.0
 	before = tm.get_total_hours()
 	bed.interact(player)
@@ -1274,23 +1300,23 @@ func test_comforts() -> void:
 	inv.add_item(item("bread"))
 	inv.add_item(item("sliced_ham"))
 	check(stove.get_actions(player).size() == 2, "a recipe for what you carry")
-	stove.forced_roll = 0.0
+	rng.force("stove", 0.0)
 	check(stove.cook(stove.recipes[0], player), "cooking starts")
 	actions._process(100.0)
 	check(count_of("Hot Stew") == 1 and count_of("Canned Food") == 0, "the can becomes hot stew")
 	check(player.get_node("Skills").get_level("cooking") > 0.0, "cooking is learned by doing")
-	stove.forced_roll = 0.99
+	rng.force("stove", 0.99)
 	stove.cook(stove.recipes[2], player)
 	actions._process(100.0)
 	check(count_of("Burnt Sandwich") == 1 and count_of("Bread") == 0 and count_of("Sliced Ham") == 0, "early on, you burn things")
 	inv.add_item(item("sliced_ham"), 1, 200.0)
 	inv.add_item(item("bread"))
-	stove.forced_roll = 0.0
+	rng.force("stove", 0.0)
 	stove.cook(stove.recipes[2], player)
 	actions._process(100.0)
 	check(inv.get_stage(slot_of("Toasted Sandwich")) == 2, "cooking doesn't save rotten ham")
 	hope.set_hope(10.0)
-	hope.forced_roll = 0.0
+	rng.force("hope", 0.0)
 	inv.add_item(item("canned_food"))
 	check(not stove.cook(stove.recipes[0], player), "hopeless: you may not bother cooking")
 
@@ -1303,7 +1329,7 @@ func test_comforts() -> void:
 	check(hope.effects.filter(func(e): return e["id"] == "book_mystery").size() == 1, "a book takes you somewhere else")
 	check(count_of("Paperback Mystery") == 1, "and you keep it")
 	hope.set_hope(10.0)
-	hope.forced_roll = 0.0
+	rng.force("hope", 0.0)
 	inv.use_item(slot_of("Paperback Mystery"), player)
 	check(actions.is_active, "comforts are never refused")
 	actions.cancel()

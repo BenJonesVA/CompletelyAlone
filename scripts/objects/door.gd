@@ -88,12 +88,12 @@ func _on_forced(player: Player) -> void:
 	# Poor focus when you're low makes it easier to get hurt.
 	var hope: HopeState = player.hope_state
 	var injury_chance := FORCE_INJURY_CHANCE - (hope.get_skill_modifier() if hope != null else 0.0)
-	if randf() >= injury_chance:
+	if Rng.roll("door_injury") >= injury_chance:
 		Notifier.send("The frame splinters and the %s gives way." % door_name)
 		return
 	var injuries: InjuryState = player.injury_state
 	var stats: SurvivalStats = player.survival_stats
-	if randf() < GLASS_CUT_SHARE:
+	if Rng.randf() < GLASS_CUT_SHARE:
 		# Bleeding first: damage_health can collapse you, and a collapse
 		# clears injuries -- see wild_dog.gd.
 		injuries.start_bleeding()

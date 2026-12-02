@@ -47,7 +47,7 @@ func start_procedure(item: TreatmentItem, slot_index: int, inventory: Inventory,
 	is_active = true
 	var shuffled: Array[String] = []
 	shuffled.assign(item.get_procedure_steps())
-	shuffled.shuffle()
+	Rng.shuffle(shuffled)
 	procedure_started.emit(item, shuffled)
 
 func is_step_in_progress() -> bool:

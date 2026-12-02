@@ -38,9 +38,6 @@ var recovery_hours := 0.0
 var pending_severity: int = Severity.NONE
 var incubation_hours := 0.0
 
-## Tests set this to 0..1 to fix every roll; -1 rolls for real.
-var forced_roll := -1.0
-
 var _last_total_hours := 0.0
 var _hour_accumulator := 0.0
 
@@ -81,7 +78,7 @@ func contract(new_severity: int) -> void:
 			illness_changed.emit()
 		return
 	if pending_severity == Severity.NONE:
-		incubation_hours = randf_range(INCUBATION_MIN_HOURS, INCUBATION_MAX_HOURS)
+		incubation_hours = Rng.randf_range(INCUBATION_MIN_HOURS, INCUBATION_MAX_HOURS)
 	pending_severity = maxi(pending_severity, new_severity)
 
 func is_ill() -> bool:
@@ -112,7 +109,7 @@ func describe() -> String:
 	return "Food poisoning (%s)" % SEVERITY_NAMES[severity]
 
 func _roll() -> float:
-	return forced_roll if forced_roll >= 0.0 else randf()
+	return Rng.roll("illness")
 
 func _on_time_changed(_time_of_day: float, _day: int) -> void:
 	var total := TimeManager.get_total_hours()

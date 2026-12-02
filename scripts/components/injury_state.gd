@@ -132,7 +132,7 @@ func _hourly_tick() -> void:
 				infection_treated = false
 				Notifier.send("The infection has cleared up.")
 				changed = true
-		elif infection_severity < INFECTION_MAX_SEVERITY and randf() <= INFECTION_ESCALATE_CHANCE_PER_HOUR:
+		elif infection_severity < INFECTION_MAX_SEVERITY and Rng.randf() <= INFECTION_ESCALATE_CHANCE_PER_HOUR:
 			infection_severity += 1
 			Notifier.send(_infection_worsened_text())
 			changed = true
@@ -144,7 +144,7 @@ func _hourly_tick() -> void:
 				sprain_treated = false
 				Notifier.send("Your ankle feels strong again.")
 				changed = true
-		elif walked and sprain_severity < SPRAIN_MAX_SEVERITY and randf() <= SPRAIN_ESCALATE_CHANCE_PER_HOUR:
+		elif walked and sprain_severity < SPRAIN_MAX_SEVERITY and Rng.randf() <= SPRAIN_ESCALATE_CHANCE_PER_HOUR:
 			sprain_severity += 1
 			Notifier.send("Walking on that ankle is making it worse.")
 			changed = true
@@ -163,7 +163,7 @@ func _infection_worsened_text() -> String:
 func _bleeding_stopped_untreated() -> void:
 	is_bleeding = false
 	bleed_timer = 0.0
-	if infection_severity == 0 and randf() <= INFECTION_FROM_BLEED_CHANCE:
+	if infection_severity == 0 and Rng.randf() <= INFECTION_FROM_BLEED_CHANCE:
 		infection_severity = 1
 		infection_treated = false
 		Notifier.send("The bleeding stopped, but the wound looks red and swollen.")
