@@ -75,6 +75,7 @@ func _initialize() -> void:
 	await test_end_screen()
 	await test_zone_b()
 	await test_handoff_round_trip()
+	await test_dog_waits()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -158,6 +159,7 @@ func reset_player() -> void:
 		stray_dog.last_fed_day = 0
 		stray_dog.hanging_back = false
 		stray_dog.returned = false
+		stray_dog.waiting_den = null
 		if stray_dog.dead:
 			stray_dog.dead = false
 			stray_dog.get_node("CollisionShape2D").disabled = false
@@ -427,6 +429,93 @@ func test_handoff_round_trip() -> void:
 	check(place_by_id("zone_b_home").contains(player.global_position), "standing in the new home")
 	check(holder.get_remains().size() == 1, "with one body in the world")
 	pantry.searched = false
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
+
+## Simulated dog seconds without waiting for real frames.
+func run_dog(d, seconds: float) -> float:
+	var furthest := 0.0
+	for i in int(seconds * 60.0):
+		d._physics_process(1.0 / 60.0)
+		if d.waiting_den is Vector2:
+			furthest = maxf(furthest, d.global_position.distance_to(d.waiting_den))
+	return furthest
+
+## Fix (a)1: the body becomes the companion's den until the new survivor
+## meets it.
+func test_dog_waits() -> void:
+	section("The dog waits by the body")
+	var sm = root.get_node("SaveManager")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var DC = load("res://scripts/life/death_cause.gd")
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	var street := Vector2(300, 590)
+	player.global_position = street
+	dog.calm_feedings = dog.feedings_needed()
+	dog.companion = true
+	dog.state = dog.State.FOLLOW
+	dog.global_position = street + Vector2(20, 0)
+	home.handoff(DC.make("thirst"))
+	check(dog.is_waiting() and dog.waiting_den.distance_to(street) < home.COMPANION_WAIT_DISTANCE + 1.0, "its den is now beside the body")
+	# The new survivor is far away (zone B); day and night it stays close.
+	dog._set_state(dog.State.REST)
+	var by_day: float = run_dog(dog, 20.0)
+	dog._set_state(dog.State.ROAM)
+	dog._pick_new_wander_target()
+	var by_night: float = run_dog(dog, 20.0)
+	check(dog.is_waiting() and by_day <= dog.tuning.rest_radius * 1.5 + 4.0 and by_night <= dog.tuning.rest_radius * 1.5 + 4.0,
+			"it doesn't drift: at most %.0f px (rest) / %.0f px (roam) from its den" % [by_day, by_night])
+	check(dog.home_position != dog.waiting_den, "its old den is kept for later")
+	# Saved through SaveUtil, and back.
+	var den: Vector2 = dog.waiting_den
+	var data: Dictionary = dog.get_save_data()
+	check(data["waiting_den"] is Array and data["waiting_den"].size() == 2, "the waiting den is saved")
+	var on_disk = read_test_save()["world"]["nodes"][sm._key_for(dog)]
+	check(on_disk.has("waiting_den") and on_disk["waiting_den"] != null, "and is in the handoff's save")
+	dog.waiting_den = null
+	dog.apply_save_data(JSON.parse_string(JSON.stringify(data)))
+	check(dog.is_waiting() and dog.waiting_den.distance_to(den) < 0.01, "and comes back on load")
+	var bad := data.duplicate()
+	bad["waiting_den"] = "by the body"
+	dog.apply_save_data(bad)
+	check(not dog.is_waiting(), "a bad den value is ignored")
+	var old := data.duplicate()
+	old.erase("waiting_den")
+	dog.apply_save_data(old)
+	check(not dog.is_waiting(), "saves from before this have no waiting dog")
+	var with_null := data.duplicate()
+	with_null["waiting_den"] = null
+	dog.apply_save_data(with_null)
+	check(not dog.is_waiting(), "null means not waiting")
+	dog.apply_save_data(data)
+	# Meeting it ends the wait; it's a wild dog again.
+	player.global_position = dog.global_position + Vector2(dog.get_detect_range() - 10.0, 0)
+	dog._set_state(dog.State.ROAM)
+	dog._physics_process(1.0 / 60.0)
+	check(not dog.is_waiting() and dog.state == dog.State.CHASE, "the new survivor meets it: normal behaviour (it gives chase)")
+	dog._set_state(dog.State.REST)
+	dog._pick_new_wander_target()
+	check(dog.wander_target.distance_to(dog.home_position) <= dog.tuning.rest_radius * 1.5, "and rests at its own den again")
+	check(dog.get_save_data()["waiting_den"] == null, "saved as not waiting")
+	# Offering food or shooing it also counts as meeting.
+	dog.waiting_den = den
+	dog.scare(player)
+	check(not dog.is_waiting(), "shooing it counts as meeting")
+	dog.waiting_den = den
+	dog.offer_food(player)
+	check(not dog.is_waiting(), "so does offering food")
+	# A dog that wasn't with you doesn't wait.
+	reset_player()
+	life.collapses = 1
+	player.global_position = street
+	home.handoff(DC.make("thirst"))
+	check(not dog.is_waiting(), "a dog that wasn't your companion doesn't wait")
 	holder.apply_bodies([])
 	life.reset_to_first_life()
 	reset_player()

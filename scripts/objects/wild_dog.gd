@@ -37,6 +37,10 @@ const DEFAULT_TUNING: DogTuning = preload("res://resources/tuning/dog_tuning.tre
 
 var state: State = State.ROAM
 var home_position := Vector2.ZERO
+## Set when its person died: the spot by their body is its den until the
+## next survivor meets it (comes within detect range, offers food or shoos
+## it). Then it's home_position again. null when not waiting.
+var waiting_den: Variant = null
 ## Calm feedings taken from your hand. A stray trusts you at 3, the yard dog at 2.
 var calm_feedings := 0
 var companion := false
@@ -98,6 +102,7 @@ func get_save_data() -> Dictionary:
 		"dead": dead,
 		"last_bedded_hours": last_bedded_hours if is_finite(last_bedded_hours) else -1.0,
 		"position": SaveUtil.vector2_to_save(global_position),
+		"waiting_den": SaveUtil.vector2_to_save(waiting_den) if waiting_den is Vector2 else null,
 	}
 
 func apply_save_data(data: Dictionary) -> void:
@@ -112,6 +117,11 @@ func apply_save_data(data: Dictionary) -> void:
 	last_bedded_hours = SaveUtil.get_float(data, "last_bedded_hours", -1.0)
 	if last_bedded_hours < 0.0:
 		last_bedded_hours = -INF
+	waiting_den = null
+	if data.get("waiting_den") != null and not companion:
+		var den := SaveUtil.get_vector2(data, "waiting_den", Vector2.INF)
+		if den.is_finite():
+			waiting_den = den
 	if SaveUtil.get_bool(data, "dead", false):
 		_set_dead()
 		return
@@ -233,6 +243,7 @@ func _leave() -> void:
 		player.hope_state.feel("dog_left", tuning.left_hope, 2.0, 72.0)
 
 func offer_food(player: Player) -> bool:
+	_met()
 	if companion or _another_companion():
 		Notifier.send("One dog is already with you.")
 		return false
@@ -300,6 +311,7 @@ func _become_companion(player: Player) -> void:
 func scare(player: Player) -> void:
 	if companion:
 		return
+	_met()
 	if scare_click_cooldown > 0.0:
 		Notifier.send("It's still rattled.")
 		return
@@ -368,14 +380,17 @@ func reset_for_new_survivor(wait_at: Variant = null) -> void:
 	bite_timer = 0.0
 	_offering = false
 	velocity = Vector2.ZERO
+	waiting_den = null
 	if was_companion and wait_at is Vector2:
 		global_position = wait_at
+		waiting_den = wait_at
 	state = State.FOLLOW # force _set_state to re-pick a wander target
 	_set_state(_idle_state())
 
 ## Dead for good: no collision, no thinking, the body stays where it fell.
 func _set_dead() -> void:
 	dead = true
+	waiting_den = null
 	companion = false
 	hanging_back = false
 	_offering = false
@@ -558,6 +573,7 @@ func _process_idle(player: Player) -> void:
 	if idle != state:
 		_set_state(idle)
 	if player != null and global_position.distance_to(player.global_position) <= get_detect_range():
+		_met()
 		if state == State.REST:
 			Notifier.send("A dog lifts its head and growls.")
 		_set_state(State.CHASE)
@@ -569,8 +585,21 @@ func _process_idle(player: Player) -> void:
 	var speed := tuning.speed * tuning.roam_speed_factor * (0.5 if state == State.REST else 1.0)
 	velocity = Vector2.ZERO if to_target.length() < tuning.arrive_distance else to_target.normalized() * speed
 
+func is_waiting() -> bool:
+	return waiting_den is Vector2
+
+## The new survivor has met it: back to its own den and normal behaviour.
+func _met() -> void:
+	if waiting_den != null:
+		waiting_den = null
+		_pick_new_wander_target()
+
 func _pick_new_wander_target() -> void:
-	if state == State.REST:
+	if waiting_den is Vector2:
+		# Waiting by the body: it stays close, day and night.
+		wander_target = waiting_den + Vector2(Rng.randf_range(-tuning.rest_radius, tuning.rest_radius),
+				Rng.randf_range(-tuning.rest_radius, tuning.rest_radius))
+	elif state == State.REST:
 		wander_target = home_position + Vector2(Rng.randf_range(-tuning.rest_radius, tuning.rest_radius),
 				Rng.randf_range(-tuning.rest_radius, tuning.rest_radius))
 	elif roam_rect.has_area():
