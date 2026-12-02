@@ -40,8 +40,8 @@ func _initialize() -> void:
 	seed(1234)
 	var save_manager = root.get_node("SaveManager")
 	save_manager.save_path = TEST_SAVE
-	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(TEST_SAVE)
+	# Including any .bak: a lone .bak is loaded as an interrupted save.
+	clear_test_saves()
 	root.get_node("TimeManager").reset()
 	home = load("res://scenes/world/world.tscn").instantiate()
 	root.add_child(home)
@@ -93,9 +93,9 @@ func _initialize() -> void:
 	test_hope_feedback()
 	test_companion()
 	test_save_round_trip()
+	test_save_robustness()
 
-	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(TEST_SAVE)
+	clear_test_saves()
 	print("FAILURES: ", failures)
 	quit(failures)
 
@@ -495,6 +495,146 @@ func test_save_round_trip() -> void:
 	check(is_equal_approx(hope.hope, 42.0) and hope.effects.filter(func(e): return e["id"] == "save_test").size() == 1, "hope and its mood effects survive a save")
 	check(photo.taken and not photo.visible, "a taken keepsake stays taken")
 	check(keepsakes.get_placed().size() == 1 and hope.keepsakes_at_home() == 1, "placed keepsakes survive a save")
+
+## Removes the test save, its .bak/.tmp and any preserved copies. Returns
+## how many preserved (.corrupt-*) copies there were.
+func clear_test_saves() -> int:
+	var preserved := 0
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(TEST_SAVE + suffix):
+			DirAccess.remove_absolute(TEST_SAVE + suffix)
+	for file in DirAccess.get_files_at("user://"):
+		if file.begins_with(TEST_SAVE.get_file() + ".corrupt-"):
+			preserved += 1
+			DirAccess.remove_absolute("user://" + file)
+	return preserved
+
+func write_test_save(text: String, path := TEST_SAVE) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func read_test_save(path := TEST_SAVE):
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+func test_save_robustness() -> void:
+	section("Save robustness")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	var R = sm.LoadResult
+	clear_test_saves()
+	check(sm.load_game() == R.NO_SAVE and not sm.autosave_blocked, "no save on disk is a new game")
+
+	# Atomic write: the previous save is kept as .bak, no temp file left over.
+	stats.hunger = 55.0
+	check(sm.save_game(), "a save reaches disk")
+	stats.hunger = 66.0
+	sm.save_game()
+	var main = read_test_save()
+	var bak = read_test_save(TEST_SAVE + ".bak")
+	var stats_key = sm._key_for(stats)
+	check(main["nodes"][stats_key]["hunger"] == 66.0 and bak["nodes"][stats_key]["hunger"] == 55.0,
+			"the previous save is kept as .bak")
+	check(not FileAccess.file_exists(TEST_SAVE + ".tmp"), "no temp file is left behind")
+	check(main["version"] == sm.SAVE_VERSION, "saves carry the version")
+
+	# Corrupt main save: fall back to the .bak, keep the bad file aside.
+	write_test_save("{\"version\": 1, \"nodes\": {")
+	stats.hunger = 10.0
+	check(sm.load_game() == R.FROM_BACKUP and stats.hunger == 55.0, "a corrupt save falls back to the .bak")
+	check(not sm.autosave_blocked and not FileAccess.file_exists(TEST_SAVE), "the corrupt file is moved out of the way")
+	sm.save_game()
+	check(read_test_save(TEST_SAVE + ".bak")["nodes"][stats_key]["hunger"] == 55.0,
+			"the next autosave doesn't rotate the corrupt file over the good .bak")
+	check(clear_test_saves() == 1, "the corrupt file is preserved as .corrupt-<time>")
+
+	# Interrupted save: main gone, .bak still there.
+	stats.hunger = 44.0
+	sm.save_game()
+	DirAccess.rename_absolute(TEST_SAVE, TEST_SAVE + ".bak")
+	stats.hunger = 10.0
+	check(sm.load_game() == R.FROM_BACKUP and stats.hunger == 44.0, "a missing save with a .bak loads the .bak")
+	clear_test_saves()
+
+	# Corrupt with nothing to fall back on: nothing gets overwritten.
+	write_test_save("not json at all")
+	check(sm.load_game() == R.FAILED and sm.autosave_blocked, "an unreadable save with no .bak blocks autosave")
+	check(not sm.save_game() and not FileAccess.file_exists(TEST_SAVE), "and saving is refused")
+	check(clear_test_saves() == 1, "the unreadable file is preserved")
+
+	# Wrong top-level structure.
+	for bad in ["[1, 2, 3]", "{\"version\": 1, \"nodes\": [1, 2]}", "{\"version\": \"one\", \"nodes\": {}}", "{\"version\": 1}"]:
+		write_test_save(bad)
+		check(sm.load_game() == R.FAILED, "rejected without throwing: %s" % bad)
+		clear_test_saves()
+
+	# A save from a newer build is refused and left exactly as it was.
+	var future_text := JSON.stringify({"version": sm.SAVE_VERSION + 1, "nodes": {stats_key: {"hunger": 1.0}}})
+	write_test_save(future_text)
+	stats.hunger = 77.0
+	check(sm.load_game() == R.FUTURE_VERSION and sm.autosave_blocked and stats.hunger == 77.0, "a future-version save is refused")
+	check(not sm.save_game() and FileAccess.get_file_as_string(TEST_SAVE) == future_text, "and not overwritten")
+	check(clear_test_saves() == 1, "with a backup copy kept")
+	sm.autosave_blocked = false
+
+	# A malformed entry is skipped; everything else still loads.
+	reset_player()
+	stats.thirst = 33.0
+	sm.save_game()
+	var data = read_test_save()
+	data["nodes"][sm._key_for(player)] = "not a dict"
+	write_test_save(JSON.stringify(data))
+	stats.thirst = 100.0
+	player.global_position = Vector2(150, 100)
+	check(sm.load_game() == R.PARTIAL and stats.thirst == 33.0 and player.global_position == Vector2(150, 100),
+			"a bad entry is skipped, the rest loads")
+	check(not sm.autosave_blocked and FileAccess.file_exists(TEST_SAVE) and clear_test_saves() == 1,
+			"a partial load keeps a copy of the original")
+
+	# Missing keys: every saveable gets an empty entry and keeps its state.
+	reset_player()
+	stats.hunger = 61.0
+	inv.add_item(item("bandage"), 2)
+	var empties := {}
+	for node in get_nodes_in_group("saveable"):
+		empties[sm._key_for(node)] = {}
+	write_test_save(JSON.stringify({"version": 1, "nodes": empties}))
+	check(sm.load_game() == R.OK and stats.hunger == 61.0 and player.global_position == Vector2(160, 112),
+			"missing keys keep the current values")
+	clear_test_saves()
+
+	# Wrong types: each bad value falls back, the good ones beside it still apply.
+	reset_player()
+	var fridge = home.get_node("World/PlayerHouse/Fridge")
+	var bandage_path = item("bandage").resource_path
+	var nodes := {
+		sm._key_for(player): {"position": "here"},
+		stats_key: {"hunger": "lots", "health": [1], "thirst": 33.0},
+		sm._key_for(hope): {"hope": "x", "effects": "y", "feel_counts": [1],
+				"days": [5, {"day": "a"}, {"day": 2.0, "meals": "many", "variety": "z"}],
+				"visited": [1, "home"], "reminders": 4, "day_swing": 1.5},
+		sm._key_for(inv): {"slots": [5, {"path": 7}, {"path": "user://evil.tres", "count": 1},
+				{"path": bandage_path, "count": "two"}, {"path": bandage_path, "count": 3.0},
+				{"path": "res://resources/items/no_such_item.tres", "count": 1}]},
+		sm._key_for(fridge): {"searched": "yes", "contents": [null, "x", {"path": bandage_path, "count": 1}]},
+		sm._key_for(keepsakes): {"placed": [{"path": bandage_path, "x": 1, "y": 2}, {"x": 1}, "q"]},
+		sm._key_for(injuries): {"is_bleeding": "no", "sprain_severity": 1},
+	}
+	write_test_save(JSON.stringify({"version": 1, "nodes": nodes}))
+	check(sm.load_game() == R.OK, "a save full of wrong types still loads")
+	check(player.global_position == Vector2(160, 112), "a bad position is ignored")
+	check(stats.hunger == 100.0 and stats.health == 100.0 and stats.thirst == 33.0, "bad stats fall back, good ones apply")
+	check(is_equal_approx(hope.hope, hope.START_HOPE) and hope.effects.is_empty() and is_equal_approx(hope.day_swing, 1.5),
+			"bad hope values fall back")
+	check(hope.days[0]["day"] == 2 and hope.days[0]["meals"] == 0 and hope.days[0]["variety"].is_empty() and hope.visited == ["home"],
+			"bad day entries are cleaned up")
+	var filled = inv.slots.filter(func(s): return s != null)
+	check(filled.size() == 1 and inv.slots[4]["count"] == 3, "bad inventory slots are dropped, user:// paths refused")
+	check(not fridge.searched and fridge.contents.size() == 1, "bad container entries are dropped")
+	check(keepsakes.get_placed().is_empty(), "a non-keepsake or broken keepsake entry is dropped")
+	check(not injuries.is_bleeding and injuries.sprain_severity == 1, "bad injury values fall back")
+	clear_test_saves()
+	reset_player()
 
 func test_action_runner() -> void:
 	section("Timed actions")

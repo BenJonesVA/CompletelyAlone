@@ -170,3 +170,12 @@ the sprite in `_exit_tree` when queued for deletion -- and when removing it your
 ## Unset shader parameters read back as null
 `ShaderMaterial.get_shader_parameter()` returns null until the parameter is set, not the uniform's
 default -- `float(null)` is a script error. Read through a helper that treats null as the default.
+
+## Saves are outside data -- read them tolerantly
+A save can be old, hand-edited or half-written. `apply_save_data()` reads through `SaveUtil`
+(typed getters with defaults, `load_resource()` that only accepts `res://` paths of the expected
+class), so one bad value costs that value, not the whole load: GDScript has no try/catch, and a
+script error mid-apply leaves a node half-loaded. `SaveManager` writes atomically (`.tmp` ->
+rename, previous file kept as `.bak`), refuses saves from a newer version, and moves an unusable
+file aside as `.corrupt-<time>` before falling back to the `.bak`. Anything that clears a save
+(tests, tools) must clear the `.bak` too: a lone `.bak` is loaded as an interrupted save.
