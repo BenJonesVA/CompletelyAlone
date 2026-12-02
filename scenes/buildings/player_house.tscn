@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/iso_floor.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/floor_tile_iso.png" id="2"]
@@ -27,6 +27,8 @@
 [ext_resource type="Script" path="res://scripts/objects/record_player.gd" id="25"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/record_player_iso.png" id="26"]
 [ext_resource type="Script" path="res://scripts/world/place.gd" id="27"]
+[ext_resource type="Script" path="res://scripts/objects/radio.gd" id="28"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/radio_iso.png" id="29"]
 
 [sub_resource type="RectangleShape2D" id="Rect_352x16"]
 size = Vector2(352, 16)
@@ -210,6 +212,19 @@ shape = SubResource("Rect_20x20")
 texture = ExtResource("26")
 script = ExtResource("8")
 visual_offset = Vector2(0, -5)
+
+[node name="Radio" type="Area2D" parent="."]
+input_pickable = false
+position = Vector2(296, 92)
+script = ExtResource("28")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Radio"]
+shape = SubResource("Rect_20x20")
+
+[node name="Sprite2D" type="Sprite2D" parent="Radio"]
+texture = ExtResource("29")
+script = ExtResource("8")
+visual_offset = Vector2(0, -6)
 
 [node name="Home" type="Area2D" parent="."]
 input_pickable = false
