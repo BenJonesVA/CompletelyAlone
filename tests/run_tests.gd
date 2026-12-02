@@ -107,6 +107,7 @@ func _initialize() -> void:
 	test_lighting()
 	test_legibility()
 	test_night_lights()
+	test_short_walls()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -967,6 +968,25 @@ func test_lighting() -> void:
 	tm.time_of_day = saved_time
 	home._update_lighting()
 	hud._update_grade()
+
+func test_short_walls() -> void:
+	section("Short walls")
+	for name in ["wall_iso", "wall_blue_iso", "wall_brick_iso", "wall_cream_iso"]:
+		var tex: Texture2D = load("res://assets/sprites/iso/%s.png" % name)
+		check(tex.get_size() == Vector2(40, 44), "%s is 40x44" % name)
+	var fence: Texture2D = load("res://assets/sprites/iso/fence_iso.png")
+	check(fence.get_size() == Vector2(30, 32), "the fence is untouched")
+	var art = home.find_children("*", "Node2D", true, false).filter(func(n): return n.get_script() == load("res://scripts/world/iso_walls.gd"))
+	var wall_sprites := 0
+	var misplaced := 0
+	for walls in art:
+		if walls.wall_texture == null or walls.wall_texture.get_size() != Vector2(40, 44):
+			continue
+		for sprite in walls._sprites:
+			wall_sprites += 1
+			if sprite.offset != Vector2(0, 8):
+				misplaced += 1
+	check(wall_sprites > 0 and misplaced == 0, "every short wall sprite sits at offset (0,8): %d sprites" % wall_sprites)
 
 func test_night_lights() -> void:
 	section("Night lights")

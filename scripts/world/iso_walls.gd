@@ -20,6 +20,12 @@ const FADE_HALF_WIDTH := 56.0
 const FADE_DEPTH := 72.0
 const FADED_ALPHA := 0.3
 const FADE_SPEED := 8.0
+## The wall cubes are 40x44 (cropped from 40x60: Visual Style Guide v1). The
+## sprite is centred on the projected ground point, so the shorter art is
+## pushed down by half the 16 px that was cut to keep the bottom diamond on
+## the ground. Textures of any other size (the fence) are left as drawn.
+const WALL_ART_SIZE := Vector2(40, 44)
+const WALL_ART_OFFSET := Vector2(0, 8)
 ## Beyond the fade box plus this much, a building's walls are left alone.
 const FADE_SKIP_MARGIN := 48.0
 
@@ -75,6 +81,8 @@ func _tile_wall(rect: Rect2, parent: Node) -> void:
 			logical = Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y + t * rect.size.y)
 		var sprite := Sprite2D.new()
 		sprite.texture = wall_texture
+		if wall_texture.get_size() == WALL_ART_SIZE:
+			sprite.offset = WALL_ART_OFFSET
 		parent.add_child(sprite)
 		sprite.global_position = IsoProjection.project(logical)
 		_sprites.append(sprite)
