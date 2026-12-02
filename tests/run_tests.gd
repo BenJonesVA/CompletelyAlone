@@ -136,6 +136,7 @@ func _initialize() -> void:
 	test_wall_fade_rules()
 	test_occlusion_outline_and_focus()
 	await test_pause_menu()
+	await test_settings()
 	await test_main_menu()
 
 	clear_test_saves()
@@ -159,7 +160,7 @@ func test_pause_menu() -> void:
 	if pm == null:
 		return
 	var labels: Array = pm._buttons.map(func(b): return b.text)
-	check(labels.slice(0, 1) == ["Resume"] and labels[-1] == "Quit", "Resume ... Quit %s" % str(labels))
+	check(labels == ["Resume", "Settings", "Quit"], "Resume, Settings, Quit %s" % str(labels))
 	root.push_input(esc_key())
 	await process_frame
 	check(pm.visible and paused, "Esc opens it and pauses the game")
@@ -216,6 +217,87 @@ func test_pause_menu() -> void:
 	check(data is Dictionary and is_equal_approx(float(data["world"]["time"]["time_of_day"]), 15.5) and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "the save has the current state, written atomically (no .tmp left)")
 	tm.time_of_day = saved_hour
 	pm.leave_callable = func(): pass
+
+## Release MUST 3: settings (volume buses, window), saved to a ConfigFile.
+func test_settings() -> void:
+	section("Settings")
+	var st = root.get_node("Settings")
+	for bus in ["Master", "Music", "SFX"]:
+		check(AudioServer.get_bus_index(bus) >= 0, "the %s bus exists" % bus)
+	check(AudioServer.get_bus_send(AudioServer.get_bus_index("Music")) == &"Master" and AudioServer.get_bus_send(AudioServer.get_bus_index("SFX")) == &"Master", "Music and SFX feed Master")
+	check(st.path == "user://settings.cfg", "kept in user://settings.cfg")
+	var real_path: String = st.path
+	st.path = "user://test_settings.cfg"
+	if FileAccess.file_exists(st.path):
+		DirAccess.remove_absolute(st.path)
+	# Missing: defaults, no file written by reading.
+	check(not st.load_settings() and st.last_load_problem == "missing" and st.master_volume == 1.0 and st.window_scale == 2 and not st.fullscreen and not FileAccess.file_exists(st.path), "missing file: the defaults, nothing written")
+	# Round trip.
+	st.set_volume("master_volume", 0.8)
+	st.set_volume("music_volume", 0.5)
+	st.set_volume("sfx_volume", 0.25)
+	st.set_window_scale(3)
+	st.set_fullscreen(true)
+	check(FileAccess.file_exists(st.path), "a change is saved at once")
+	check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), linear_to_db(0.5)) and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")), linear_to_db(0.25)), "the sliders drive the Music and SFX buses")
+	st.reset_to_defaults()
+	check(st.load_settings() and st.last_load_problem == "", "it reads back")
+	check(is_equal_approx(st.master_volume, 0.8) and is_equal_approx(st.music_volume, 0.5) and is_equal_approx(st.sfx_volume, 0.25) and st.window_scale == 3 and st.fullscreen, "round trip: 0.8 / 0.5 / 0.25, 3x, fullscreen")
+	st.set_volume("master_volume", 0.0)
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")), "zero mutes the bus")
+	# Corrupt: garbage in the file.
+	var f = FileAccess.open(st.path, FileAccess.WRITE)
+	f.store_string("this is [not a config\n= = =")
+	f.close()
+	check(not st.load_settings() and st.last_load_problem != "" and st.master_volume == 1.0 and st.music_volume == 1.0 and st.window_scale == 2 and not st.fullscreen, "a corrupt file: the defaults, no crash (%s)" % st.last_load_problem)
+	# Hand-edited: wrong types and out-of-range values.
+	f = FileAccess.open(st.path, FileAccess.WRITE)
+	f.store_string("[audio]\nmaster_volume=\"loud\"\nmusic_volume=7.5\nsfx_volume=-3\n[video]\nwindow_scale=99\nfullscreen=\"yes\"\n")
+	f.close()
+	check(st.load_settings(), "(a hand-edited file still parses)")
+	check(st.master_volume == 1.0 and st.music_volume == 1.0 and st.sfx_volume == 0.0 and st.window_scale == st.MAX_SCALE and not st.fullscreen, "wrong types fall back, out-of-range values clamp")
+	# Reachable from the pause menu, with focus, and the panel drives Settings.
+	st.reset_to_defaults()
+	var pm = home.get_node("PauseMenu")
+	pm.open()
+	pm.settings_button.pressed.emit()
+	await process_frame
+	var panel = pm.settings_panel
+	check(panel.visible and not pm.menu_panel.visible and panel.sliders["master_volume"].has_focus(), "pause > Settings opens it, the first slider focused")
+	check(panel.sliders["master_volume"].get_node(panel.sliders["master_volume"].focus_neighbor_top) == panel.back_button, "rows wrap for up/down")
+	panel.sliders["music_volume"].value = 40
+	check(is_equal_approx(st.music_volume, 0.4) and panel.value_labels["music_volume"].text == "40%", "moving a slider changes the setting (40%)")
+	var cfg := ConfigFile.new()
+	cfg.load(st.path)
+	check(is_equal_approx(float(cfg.get_value("audio", "music_volume", -1.0)), 0.4), "and saves it")
+	panel.fullscreen_toggle.button_pressed = true
+	check(st.fullscreen and not panel.scale_slider.editable, "fullscreen toggles (and the scale waits for windowed)")
+	panel.fullscreen_toggle.button_pressed = false
+	root.push_input(esc_key())
+	await process_frame
+	check(not panel.visible and pm.menu_panel.visible and pm.visible and paused, "Esc backs out of Settings to the pause menu")
+	await process_frame
+	check(pm.settings_button.has_focus(), "focus returns to Settings")
+	root.push_input(esc_key())
+	await process_frame
+	check(not pm.visible and not paused, "and Esc again resumes")
+	# And from the main menu.
+	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
+	menu.start_callable = func(): pass
+	root.add_child(menu)
+	await process_frame
+	menu.settings_button.pressed.emit()
+	await process_frame
+	check(menu.settings_panel.visible and not menu.menu_panel.visible and menu.settings_panel.sliders["master_volume"].has_focus(), "main menu > Settings opens it")
+	menu.settings_panel.back_button.pressed.emit()
+	await process_frame
+	check(not menu.settings_panel.visible and menu.menu_panel.visible and menu.settings_button.has_focus(), "Back returns to the menu")
+	menu.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(st.path)
+	st.path = real_path
+	st.reset_to_defaults()
+	st.apply_audio()
 
 ## Release MUST 1: the main menu. Last in the suite: New Game really wipes.
 func test_main_menu() -> void:

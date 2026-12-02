@@ -6,6 +6,7 @@ extends Control
 ## mouse all work: the first button takes focus and up/down wrap.
 
 const MenuUtil := preload("res://scripts/ui/menu_util.gd")
+const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 const WORLD_SCENE := "res://scenes/world/world.tscn"
 const CONFIRM_TEXT := "Start a new world?\n\nThis erases the one you have: everyone who lived in it, everything they left behind. It can't be undone."
 
@@ -16,7 +17,9 @@ var quit_callable: Callable = func(): get_tree().quit()
 
 var continue_button: Button
 var new_game_button: Button
+var settings_button: Button
 var quit_button: Button
+var settings_panel: PanelContainer
 var menu_panel: PanelContainer
 var confirm_panel: PanelContainer
 var confirm_cancel: Button
@@ -49,11 +52,19 @@ func _ready() -> void:
 	var box: VBoxContainer = built[1]
 	continue_button = MenuUtil.button("Continue", _on_continue)
 	new_game_button = MenuUtil.button("New Game", _on_new_game)
+	settings_button = MenuUtil.button("Settings", open_settings)
 	quit_button = MenuUtil.button("Quit", func(): quit_callable.call())
-	_buttons = [continue_button, new_game_button, quit_button]
+	_buttons = [continue_button, new_game_button, settings_button, quit_button]
 	for b in _buttons:
 		box.add_child(b)
 	_build_confirm(holder)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	settings_panel = SettingsPanel.new()
+	center.add_child(settings_panel)
+	settings_panel.closed.connect(_on_settings_closed)
 	refresh()
 
 func _build_confirm(holder: Control) -> void:
@@ -88,6 +99,14 @@ func refresh() -> void:
 	MenuUtil.chain_focus(_buttons)
 	if menu_panel.visible:
 		(continue_button if continue_button.visible else new_game_button).grab_focus.call_deferred()
+
+func open_settings() -> void:
+	menu_panel.visible = false
+	settings_panel.open()
+
+func _on_settings_closed() -> void:
+	menu_panel.visible = true
+	settings_button.grab_focus.call_deferred()
 
 func _on_continue() -> void:
 	if SaveManager.has_valid_save():

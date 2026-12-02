@@ -21,6 +21,7 @@ TimeManager="*res://scripts/autoload/time_manager.gd"
 InputSetup="*res://scripts/autoload/input_setup.gd"
 Notifier="*res://scripts/autoload/notifier.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
+Settings="*res://scripts/autoload/settings.gd"
 
 [display]
 
