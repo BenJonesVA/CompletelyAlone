@@ -20,12 +20,17 @@ const ROTTEN_SEVERE_CHANCE := 0.5
 const TABLE_COMFORT_FACTOR := 2.0
 const NO_APPETITE_MESSAGE := "You pick at it. You're not hungry, not really."
 
+## Water, milk: mostly thirst. Picks the swallow over the crunch.
+func is_drink() -> bool:
+	return thirst_restore > hunger_restore
+
 func use(player: Player, stage: int = 0) -> bool:
 	var stats: SurvivalStats = player.survival_stats
 	var illness: IllnessState = player.illness_state
 	if illness != null and illness.vomits_on_eating():
 		Notifier.send("You can't keep it down.")
 		return true
+	Audio.play("drink" if is_drink() else "eat")
 	var factor: float = Freshness.NUTRITION_FACTOR[stage]
 	var hope: HopeState = player.hope_state
 	var hunger := hunger_restore + Rng.randf_range(-hunger_variance, hunger_variance)

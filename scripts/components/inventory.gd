@@ -52,6 +52,7 @@ func add_count(item: ItemData, count: int, age: float = 0.0) -> int:
 			remaining -= added
 	if remaining != count:
 		inventory_changed.emit(slots)
+		Audio.play("pickup")
 	return remaining
 
 ## Removes up to count from a slot (storing it somewhere else).

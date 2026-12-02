@@ -50,6 +50,8 @@ const RADIO_FADE_SECONDS := 2.0
 ## Sounds from the world (a dog) fade with distance and stop at this range.
 const HEAR_RANGE := 700.0
 const POOL_SIZE := 8
+## "Take all" moves several things in one frame: one sound, not a pile-up.
+const MIN_GAP_MSEC := {"pickup": 120, "eat": 200, "drink": 200}
 
 ## name -> how many times it was played (tests read this).
 var plays := {}
@@ -67,6 +69,7 @@ var _ambient_day: AudioStreamPlayer
 var _ambient_night: AudioStreamPlayer
 var _radio: Array[AudioStreamPlayer] = []
 var _radio_tween: Tween
+var _last_msec := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -84,6 +87,16 @@ func _ready() -> void:
 		add_child(p)
 		_radio.append(p)
 
+## Quitting with a sound still going leaks its playback; stop them first.
+func _exit_tree() -> void:
+	stop_all()
+
+func stop_all() -> void:
+	for p in _pool + _radio + [_ambient_day, _ambient_night]:
+		if p != null:
+			p.stop()
+			p.stream = null
+
 func stream(rel: String) -> AudioStream:
 	if not _streams.has(rel):
 		_streams[rel] = load(DIR + rel)
@@ -94,6 +107,10 @@ func play(sound: String, volume_offset_db := 0.0) -> AudioStreamPlayer:
 	if not SOUNDS.has(sound):
 		push_warning("Audio: no sound called %s" % sound)
 		return null
+	var now := Time.get_ticks_msec()
+	if MIN_GAP_MSEC.has(sound) and _last_msec.has(sound) and now - int(_last_msec[sound]) < int(MIN_GAP_MSEC[sound]):
+		return null
+	_last_msec[sound] = now
 	var files: Array = SOUNDS[sound]
 	var p := _free_player()
 	p.stop()
@@ -113,6 +130,10 @@ func play_at(sound: String, at: Vector2) -> AudioStreamPlayer:
 	if distance > HEAR_RANGE:
 		return null
 	return play(sound, -18.0 * distance / HEAR_RANGE)
+
+## Tests: forget the pile-up guard so back-to-back calls each sound.
+func clear_gaps() -> void:
+	_last_msec.clear()
 
 func count(sound: String) -> int:
 	return int(plays.get(sound, 0))

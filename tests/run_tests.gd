@@ -77,6 +77,7 @@ func _initialize() -> void:
 	test_audio_credits()
 	test_audio_buses()
 	await test_audio_footsteps()
+	test_audio_pickup_and_meals()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -148,6 +149,9 @@ func _initialize() -> void:
 	await test_main_menu()
 
 	clear_test_saves()
+	# Let the audio thread drop any sound still playing, or it leaks at exit.
+	root.get_node("Audio").stop_all()
+	await create_timer(0.2).timeout
 	print("FAILURES: ", failures)
 	quit(failures)
 
@@ -288,6 +292,43 @@ func test_audio_footsteps() -> void:
 	check(audio.count("footstep") == n, "standing still is silent")
 	player.global_position = was
 	await physics_frame
+
+func test_audio_pickup_and_meals() -> void:
+	section("Audio: pickup, eat, drink")
+	var audio = root.get_node("Audio")
+	reset_player()
+	audio.clear_gaps()
+	var n: int = audio.count("pickup")
+	inv.add_item(item("bread"), 1, 0.0)
+	check(audio.count("pickup") == n + 1, "taking something plays the pickup")
+	audio.clear_gaps()
+	n = audio.count("pickup")
+	inv.add_count(item("crackers"), 1)
+	inv.add_count(item("apple"), 1)
+	check(audio.count("pickup") == n + 1, "taking two things in one go (Take all) plays it once, not a pile-up")
+	audio.clear_gaps()
+	n = audio.count("pickup")
+	for i in inv.slots.size():
+		inv.slots[i] = null
+	for i in inv.slots.size():
+		inv.slots[i] = {"item": item("bottled_water"), "count": item("bottled_water").max_stack}
+	audio.clear_gaps()
+	inv.add_item(item("bread"), 1, 0.0)
+	check(audio.count("pickup") == n, "no room, no pickup sound")
+	reset_player()
+	stats.hunger = 20.0
+	stats.thirst = 20.0
+	inv.add_item(item("bread"), 1, 0.0)
+	inv.add_item(item("bottled_water"), 1, 0.0)
+	audio.clear_gaps()
+	var eats: int = audio.count("eat")
+	var drinks: int = audio.count("drink")
+	inv.use_item(slot_of("Bread"), player)
+	check(audio.count("eat") == eats + 1 and audio.count("drink") == drinks, "eating plays the eat sound")
+	audio.clear_gaps()
+	inv.use_item(slot_of(item("bottled_water").display_name), player)
+	check(audio.count("drink") == drinks + 1 and audio.count("eat") == eats + 1, "drinking water plays the drink sound")
+	reset_player()
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()
