@@ -37,7 +37,7 @@ script = ExtResource("14")
 [node name="Lantern" type="PointLight2D" parent="Sprite2D"]
 position = Vector2(0, 8)
 scale = Vector2(1, 0.6)
-color = Color(0.91, 0.71, 0.42, 1)
+color = Color(0.95, 0.64, 0.29, 1)
 energy = 0.0
 shadow_enabled = false
 script = ExtResource("13")

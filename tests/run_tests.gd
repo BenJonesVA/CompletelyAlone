@@ -2513,6 +2513,20 @@ func test_night_lights() -> void:
 	lantern._update(0.0)
 	check(lantern.energy < lantern.energy_at_night, "dusk is dimmer than midnight")
 	check(lantern.texture == glow.texture, "one gradient texture is shared")
+	check(lantern.color.is_equal_approx(Color(0.95, 0.64, 0.29)) and lantern.energy_at_night == 0.85 and lantern.radius == 72.0, "the lantern is amber #F2A24A (0.95, 0.64, 0.29), energy 0.85, radius 72")
+	check(lantern.color.b < Color("E8B56A").b and lantern.color.g < Color("E8B56A").g, "more amber than the paler old #E8B56A")
+	var NL = load("res://scripts/world/night_light.gd")
+	var peak_night := 0.0
+	var peak_dusk := 0.0
+	var peak_noon := 0.0
+	for i in 400:
+		var ph := i * 0.05
+		peak_night = maxf(peak_night, absf(NL.wobble_at(ph, 1.0, 0.04)))
+		peak_dusk = maxf(peak_dusk, absf(NL.wobble_at(ph, 0.1, 0.04)))
+		peak_noon = maxf(peak_noon, absf(NL.wobble_at(ph, 0.0, 0.04)))
+	check(peak_night > 0.03 and peak_night <= 0.04 + 0.0001, "it flickers by +/-0.04 at full night (%.3f)" % peak_night)
+	check(peak_dusk <= 0.04 * 0.3 + 0.0001 and peak_dusk > 0.0, "scaled by clamp(darkness x 3, 0, 1): +/-%.4f at darkness 0.1" % peak_dusk)
+	check(peak_noon == 0.0 and NL.wobble_at(1.0, 0.34, 0.04) == NL.wobble_at(1.0, 1.0, 0.04), "none by day, full from darkness 1/3")
 	tm.time_of_day = saved_time
 	lantern._update(0.0)
 	glow._update(0.0)

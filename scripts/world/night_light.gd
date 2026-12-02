@@ -14,6 +14,7 @@ extends PointLight2D
 ## One soft radial gradient shared by every light: white centre, clear edge.
 const TEXTURE_SIZE := 256
 const ENERGY_FLOOR := 0.01
+const DUSK_SCALE := 3.0
 
 @export var energy_at_night := 0.5
 ## +/- this much energy, as a flicker.
@@ -59,5 +60,10 @@ func _update(phase: float) -> void:
 	enabled = darkness > ENERGY_FLOOR
 	if not enabled:
 		return
-	var wobble := (sin(phase) * 0.6 + sin(phase * 1.7 + 1.3) * 0.4) * flicker_amount
-	energy = maxf(energy_at_night * darkness + wobble, 0.0)
+	energy = maxf(energy_at_night * darkness + wobble_at(phase, darkness, flicker_amount), 0.0)
+
+## The flicker as energy: two sines at unrelated rates, scaled by
+## clampf(darkness * DUSK_SCALE, 0, 1) so dusk and dawn don't pump (at
+## darkness 0.1 the light is 0.085 and a flat +/-0.04 would be 47% of it).
+static func wobble_at(phase: float, darkness: float, amount: float) -> float:
+	return (sin(phase) * 0.6 + sin(phase * 1.7 + 1.3) * 0.4) * amount * clampf(darkness * DUSK_SCALE, 0.0, 1.0)
