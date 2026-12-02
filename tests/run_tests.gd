@@ -977,6 +977,18 @@ func test_zone_b_floors() -> void:
 	check(home.get_node("World/Street/Road").tile_modulate == Color(1, 1, 1, 1), "zone A road untouched")
 
 ## Zone B P1: an evacuation fridge on the south sidewalk.
+## The projected sprite that draws a logical owner (null if none).
+func sprite_of(owner_node: Node):
+	for node in home.get_node("VisualLayer").get_children():
+		if node is IsoSprite2D and node._logical_owner == owner_node:
+			return node
+	return null
+
+## Where a sprite is on screen, in canvas px.
+func sprite_rect(spr) -> Rect2:
+	var size: Vector2 = spr.texture.get_size()
+	return Rect2(spr.global_position + spr.offset - size * 0.5, size)
+
 func test_zone_b_fridge() -> void:
 	section("Zone B sidewalk fridge")
 	var fridge = home.get_node_or_null("World/ZoneB/Street/SidewalkFridge")
@@ -990,10 +1002,19 @@ func test_zone_b_fridge() -> void:
 	var sign_at: Vector2 = home.get_node("World/ZoneB/Home/BackSoonSign").global_position
 	var fridge_screen: Vector2 = IsoProjection.project(fridge.global_position)
 	check(fridge.global_position.distance_to(sign_at) > 96.0 and absf(fridge_screen.x - IsoProjection.project(sign_at).x) > 40.0 and absf(fridge_screen.x - IsoProjection.project(Vector2(1640, 720)).x) > 40.0, "and it hides neither the sign nor the door on screen (fridge %s, sign %s)" % [str(fridge.global_position), str(sign_at)])
-	var sprite = null
-	for node in home.get_node("VisualLayer").get_children():
-		if node is IsoSprite2D and node._logical_owner == fridge:
-			sprite = node
+	var sprite = sprite_of(fridge)
+	# The art's sign and bouquet (226,-24 / 206,-20 from the home): nothing of
+	# the fridge may cover them or the door, on screen or on the ground.
+	var hb = home.get_node("World/ZoneB/Home")
+	var fridge_rect: Rect2 = sprite_rect(sprite)
+	var clash: Array = []
+	for other in [hb.get_node("BackSoonSign"), hb.get_node("WiltedBouquet"), hb.get_node("FrontDoor")]:
+		var spr = sprite_of(other)
+		if spr == null or sprite_rect(spr).grow(2.0).intersects(fridge_rect):
+			clash.append(other.name)
+		if other.global_position.distance_to(fridge.global_position) < 64.0:
+			clash.append(other.name + " (ground)")
+	check(clash.is_empty(), "the fridge's sprite and footprint clear the sign, bouquet and door %s" % str(clash))
 	check(sprite != null and sprite.texture.resource_path.ends_with("fridge_iso.png") and sprite.visual_offset == Vector2(0, -17), "drawn with fridge_iso, offset like the house fridges")
 	check(fridge.is_in_group("saveable") and not fridge.searched, "saved with the rest, unsearched")
 	var keys := {}
@@ -1072,7 +1093,7 @@ func test_zone_b_layout() -> void:
 	check(box_passes(Vector2(2150, 536), Vector2(2300, 536)) and box_passes(Vector2(2150, 616), Vector2(2300, 616)), "both lanes past it stay open")
 	check(not box_passes(Vector2(2150, 572), Vector2(2300, 572)), "but not through it")
 	# The doorstep.
-	var props := {"Doormat": Vector2(240, -26), "WiltedBouquet": Vector2(236, -54), "BackSoonSign": Vector2(160, -44)}
+	var props := {"Doormat": Vector2(240, -26), "WiltedBouquet": Vector2(226, -24), "BackSoonSign": Vector2(206, -20)}
 	for n in props:
 		check(hb.get_node_or_null(n) != null and hb.get_node(n).position == props[n], "%s at the home's door" % n)
 	check(hb.get_node_or_null("PackedBags") == null, "no packed bags on the doorstep any more")
@@ -1096,6 +1117,9 @@ func test_zone_b_layout() -> void:
 	for n in ["BackSoonSign", "WiltedBouquet"]:
 		check(hb.get_node(n).find_children("*", "StaticBody2D", true, false).is_empty() and hb.get_node(n) is Area2D, "%s blocks nothing" % n)
 	check(box_passes(Vector2(1640, 650), Vector2(1640, 700)), "and they leave the door clear")
+	for pair in [["WiltedBouquet", "wilted_bouquet_iso.png", Vector2(0, -7)], ["BackSoonSign", "back_soon_sign_iso.png", Vector2(0, -9)]]:
+		var spr = sprite_of(hb.get_node(pair[0]))
+		check(spr != null and spr.texture.resource_path.ends_with(pair[1]) and spr.texture.get_size() == (Vector2(16, 14) if pair[0] == "WiltedBouquet" else Vector2(16, 18)) and spr.visual_offset == pair[2], "%s uses art's sprite, standing on its ground point" % pair[0])
 
 func test_zone_b() -> void:
 	section("Zone B")
@@ -1554,6 +1578,7 @@ func test_edge_fog() -> void:
 	var saved_t: float = tm.time_of_day
 	var saved_x: float = home.player.global_position.x
 	check(fog.ZONE_B_DAY_FAR.is_equal_approx(home.ZONE_B_DAY_FOG) and fog.ZONE_B_NIGHT_FAR.is_equal_approx(home.ZONE_B_NIGHT_FOG), "zone B's far mist is the world's zone B fog colour")
+	check(fog.ZONE_B_NIGHT_NEAR.is_equal_approx(Color("0D202C")), "zone B night near mist is #0D202C")
 	check(fog.ZONE_B_DAY_FAR.is_equal_approx(Color("3F4C59")) and fog.ZONE_B_NIGHT_FAR.is_equal_approx(Color("070D18")), "zone B far mist #3F4C59 day, #070D18 night")
 	check(fog.far_color(0.0, 0.0).is_equal_approx(fog.DAY_FAR) and fog.far_color(1.0, 0.0).is_equal_approx(fog.NIGHT_FAR), "zone A mist unchanged at mix 0")
 	for phase in [["day", 12.0, 0.0], ["night", 23.0, 1.0]]:
@@ -3177,17 +3202,30 @@ func test_night_lights() -> void:
 			beacon = node.get_node_or_null("Glow")
 	check(beacon != null and beacon.get_script() == load("res://scripts/world/night_light.gd"), "the beacon is a NightLight riding a projected sprite")
 	if beacon != null:
-		check(beacon.color.is_equal_approx(Color(0.95, 0.64, 0.29)) and beacon.energy_at_night == 0.5 and beacon.radius == 48.0 and beacon.flicker_amount == 0.04, "beacon: #F2A24A, energy 0.5 x darkness, radius 48, flicker 0.04")
+		var head = beacon.get_parent().get_node_or_null("Head")
+		var beacon_sprite = beacon.get_parent()
+		check(beacon_sprite.texture != null and beacon_sprite.texture.resource_path.ends_with("lamp_post_iso.png") and beacon_sprite.visual_offset == Vector2(0, -18), "the beacon is art's lamp post, visual_offset (0, -18)")
+		check(beacon.position == Vector2(0, 2) and beacon.scale.is_equal_approx(Vector2(1.0, 0.6)), "the pool sits at (0, 2), squashed to (1, 0.6)")
+		check(beacon.color.is_equal_approx(Color("F2A24A")) and beacon.energy_at_night == 0.8 and beacon.radius == 64.0 and beacon.flicker_amount == 0.04, "pool: #F2A24A, energy 0.80 x darkness, radius 64, flicker 0.04")
+		check(head != null and head.get_script() == load("res://scripts/world/night_light.gd") and head.position == Vector2(0, -32), "a head light at (0, -32)")
+		check(head != null and head.color.is_equal_approx(Color("F2A24A")) and head.energy_at_night == 0.6 and head.radius == 14.0 and head.flicker_amount == 0.03, "head: energy 0.60, radius 14, flicker 0.03")
 		check(not beacon.shadow_enabled and beacon.texture == lantern.texture, "no shadows, the shared gradient")
 		tm.time_of_day = 12.0
 		beacon._update(0.0)
-		check(not beacon.enabled, "the beacon is off by day")
+		head._update(0.0)
+		check(not beacon.enabled and not head.enabled, "the lamp is off by day")
 		tm.time_of_day = 23.0
 		beacon._update(0.0)
-		check(beacon.enabled and absf(beacon.energy - 0.5) <= 0.041, "and at 0.5 +/- 0.04 at night (%.2f)" % beacon.energy)
+		head._update(0.0)
+		check(beacon.enabled and absf(beacon.energy - 0.8) <= 0.041 and head.enabled and absf(head.energy - 0.6) <= 0.031, "and at night the pool is 0.80 +/- 0.04, the head 0.60 +/- 0.03 (%.2f, %.2f)" % [beacon.energy, head.energy])
 		tm.time_of_day = 19.5
 		beacon._update(0.0)
-		check(beacon.energy < 0.5, "dimmer at dusk (%.2f)" % beacon.energy)
+		head._update(0.0)
+		check(beacon.energy < 0.8 and head.energy < 0.6, "dimmer at dusk (%.2f, %.2f)" % [beacon.energy, head.energy])
+		var peak_head := 0.0
+		for i in 400:
+			peak_head = maxf(peak_head, absf(NL.wobble_at(i * 0.05, 1.0, head.flicker_amount)))
+		check(peak_head > 0.02 and peak_head <= 0.03 + 0.0001 and NL.wobble_at(1.0, 0.1, 0.03) <= 0.03 * 0.3 + 0.0001, "the head flickers +/-0.03 x clamp(darkness x 3, 0, 1)")
 	tm.time_of_day = saved_time
 	lantern._update(0.0)
 	glow._update(0.0)

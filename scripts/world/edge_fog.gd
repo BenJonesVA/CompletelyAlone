@@ -20,7 +20,7 @@ const NIGHT_FAR := Color("080B14")
 ## ((58, 56, 54) by day, (8, 14, 23) at night) on top of the Zone B far.
 const ZONE_B_DAY_NEAR := Color("79848F")
 const ZONE_B_DAY_FAR := Color("3F4C59")
-const ZONE_B_NIGHT_NEAR := Color("0F1B2F")
+const ZONE_B_NIGHT_NEAR := Color("0D202C")
 const ZONE_B_NIGHT_FAR := Color("070D18")
 
 ## Logical px per mask texel.

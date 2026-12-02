@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/objects/loot_container.gd" id="loot"]
 [ext_resource type="Resource" path="res://resources/loot/fridge.tres" id="fridge_loot"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/fridge_iso.png" id="fridge_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/lamp_post_iso.png" id="lamp_post"]
 
 [sub_resource type="RectangleShape2D" id="Rect_32x32"]
 size = Vector2(32, 32)
@@ -114,19 +115,30 @@ fades = false
 position = Vector2(1200, 536)
 
 [node name="Sprite2D" type="Sprite2D" parent="Connector/Beacon"]
+texture = ExtResource("lamp_post")
 script = ExtResource("iso_sprite")
 visual_offset = Vector2(0, -18)
 
 [node name="Glow" type="PointLight2D" parent="Connector/Beacon/Sprite2D"]
-position = Vector2(0, -18)
+position = Vector2(0, 2)
 scale = Vector2(1, 0.6)
-color = Color(0.95, 0.64, 0.29, 1)
+color = Color(0.9490196, 0.6352941, 0.2901961, 1)
 energy = 0.0
 shadow_enabled = false
 script = ExtResource("night_light")
-energy_at_night = 0.5
+energy_at_night = 0.8
 flicker_amount = 0.04
-radius = 48.0
+radius = 64.0
+
+[node name="Head" type="PointLight2D" parent="Connector/Beacon/Sprite2D"]
+position = Vector2(0, -32)
+color = Color(0.9490196, 0.6352941, 0.2901961, 1)
+energy = 0.0
+shadow_enabled = false
+script = ExtResource("night_light")
+energy_at_night = 0.6
+flicker_amount = 0.03
+radius = 14.0
 
 [node name="Place" type="Area2D" parent="Connector"]
 input_pickable = false
