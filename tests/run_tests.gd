@@ -100,6 +100,7 @@ func _initialize() -> void:
 	test_dog_save()
 	test_rng()
 	test_cheap_frames()
+	test_lighting()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -739,6 +740,24 @@ func test_cheap_frames() -> void:
 	placed.pick_up(player)
 	check(hope.keepsakes_at_home() == 0, "and refreshed when one is picked up")
 	reset_player()
+
+func test_lighting() -> void:
+	section("Lighting")
+	var tm = root.get_node("TimeManager")
+	var saved_time = tm.time_of_day
+	tm.time_of_day = 23.0
+	home._update_lighting()
+	var ambient: Color = home.get_node("CanvasModulate").color
+	check(ambient.is_equal_approx(home.NIGHT_COLOR) and ambient.b > ambient.r, "full night is the moonlit ambient")
+	check(RenderingServer.get_default_clear_color().is_equal_approx(home.NIGHT_FOG_COLOR), "and the void is night fog")
+	check(home.NIGHT_FOG_COLOR.get_luminance() < (home.NIGHT_COLOR * Color(0.24, 0.24, 0.27)).get_luminance(),
+			"night fog stays darker than the lit road")
+	tm.time_of_day = 12.0
+	home._update_lighting()
+	check(home.get_node("CanvasModulate").color.is_equal_approx(home.DAY_COLOR)
+			and RenderingServer.get_default_clear_color().is_equal_approx(home.DAY_FOG_COLOR), "noon: no tint, day fog")
+	tm.time_of_day = saved_time
+	home._update_lighting()
 
 func IsoProjection_project(v: Vector2) -> Vector2:
 	return load("res://scripts/world/iso_projection.gd").project(v)

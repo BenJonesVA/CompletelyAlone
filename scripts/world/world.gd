@@ -4,8 +4,18 @@ extends Node2D
 ## and the neighbours' houses (each its own scene under World). Owns lighting
 ## and what happens when the player collapses.
 
+## Lighting (Visual Style Guide v1, P0 #1). The CanvasModulate ambient lerps
+## from DAY_COLOR to NIGHT_COLOR by TimeManager.get_darkness(). Night is
+## moonlit blue: dark, but you can still see yourself, a dog and a room.
+## The guide paint-over said (0.36, 0.46, 0.74); nudged up in-engine so the
+## grey strays separate from the road at 23:00. Lights stay off for now.
 const DAY_COLOR := Color(1, 1, 1, 1)
-const NIGHT_COLOR := Color(0.15, 0.15, 0.35, 1)
+const NIGHT_COLOR := Color(0.42, 0.52, 0.80, 1)
+## The clear colour shows past the map edge (the camera has no limits). It
+## follows the same lerp as fog -- never pure black, and never lighter than
+## the lit ground at night.
+const DAY_FOG_COLOR := Color(0.263, 0.294, 0.322, 1) # #434B52
+const NIGHT_FOG_COLOR := Color(0.031, 0.043, 0.078, 1) # #080B14
 const KNOCKED_OUT_STAT_PENALTY := 20.0
 const KNOCKED_OUT_HOURS := 8.0
 
@@ -26,7 +36,9 @@ func _on_time_changed(_time_of_day: float, _day: int) -> void:
 	_update_lighting()
 
 func _update_lighting() -> void:
-	canvas_modulate.color = DAY_COLOR.lerp(NIGHT_COLOR, TimeManager.get_darkness())
+	var darkness := TimeManager.get_darkness()
+	canvas_modulate.color = DAY_COLOR.lerp(NIGHT_COLOR, darkness)
+	RenderingServer.set_default_clear_color(DAY_FOG_COLOR.lerp(NIGHT_FOG_COLOR, darkness))
 
 ## Deferred: a collapse can happen in the middle of a TimeManager.sleep()
 ## (an infection killing you in your sleep), and recovering itself sleeps.
