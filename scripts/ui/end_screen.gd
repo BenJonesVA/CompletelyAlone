@@ -6,12 +6,13 @@ extends CanvasLayer
 ## function of the elapsed time, so skipping just moves the clock and the
 ## beats (events) fire in order exactly once.
 ##
-## Death (~10 s to the new survivor):
+## Death (~11 s to the new survivor; style guide End-screen review P1 holds
+## the epitaph 2.4 s and the prompt 3.0 s):
 ##   0.0  input off, "Your legs give way.", the world greys, HUD to 45%
 ##   1.6  fade to black            2.6  handoff (body, new life, save)
-##   2.6  name / 3.2 survived / 4.0 cause, out 6.0-6.6
-##   6.6  "Somewhere else, someone wakes up."   8.6 "Space to continue"
-##   9.6  fade in (2.5 s), input back, name card 10.6-13.9
+##   2.6  name / 3.2 survived / 4.0 cause (all three on 4.6-7.0), out 7.0-7.6
+##   7.6  "Somewhere else, someone wakes up."   8.2 "Space to continue"
+##   11.2 fade in (2.5 s), input back, name card 12.2-15.5, second line 12.6
 ## Any key skips to the next beat once the epitaph is up (3.2 s).
 ## Collapse (style guide "Collapse, death and handoff"): no grey, no HUD dim;
 ## the world eases into warm black #0C0A09 over 1.0 s, "Everything goes
@@ -42,15 +43,15 @@ const D_HANDOFF := 2.6
 const D_NAME := 2.6
 const D_SURVIVED := 3.2
 const D_CAUSE := 4.0
-const D_EPITAPH_OUT := 6.0
-const D_CONTINUE := 6.6
-const D_HINT := 8.6
-const D_FADE_IN := 9.6
+const D_EPITAPH_OUT := 7.0
+const D_CONTINUE := 7.6
+const D_HINT := 8.2
+const D_FADE_IN := 11.2
 const D_FADE_IN_SECONDS := 2.5
-const D_CARD_IN := 10.6
-const D_CARD_OUT := 13.6
-const D_SECOND_LINE := 11.0
-const D_END := 14.0
+const D_CARD_IN := 12.2
+const D_CARD_OUT := 15.2
+const D_SECOND_LINE := 12.6
+const D_END := 15.6
 const TEXT_FADE := 0.6
 
 const C_BLACK_END := 1.0

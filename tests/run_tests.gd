@@ -1000,6 +1000,23 @@ func test_end_screen() -> void:
 	check(FileAccess.file_exists(TEST_SAVE), "and commits the new life")
 	check(not sm.save_game(), "autosave stays off while the screen plays")
 	check(player.process_mode == Node.PROCESS_MODE_DISABLED, "input stays off")
+	# Alphas are a pure function of t: look at the holds without moving on.
+	var real_t: float = es.t
+	var alphas_at := func(at: float) -> Array:
+		es.t = at
+		es._apply()
+		return [es._name.modulate.a, es._survived.modulate.a, es._cause.modulate.a, es._continue.modulate.a, es._hint.modulate.a]
+	var a46: Array = alphas_at.call(4.7)
+	var a69: Array = alphas_at.call(6.9)
+	check(a46[0] > 0.99 and a46[1] > 0.99 and a46[2] > 0.99 and a69[0] > 0.99 and a69[1] > 0.99 and a69[2] > 0.99, "name, time and cause all show together from 4.6 s to 7.0 s")
+	var a73: Array = alphas_at.call(7.3)
+	check(a73[0] < 0.8 and a73[0] > 0.2, "and fade out between 7.0 s and 7.6 s")
+	var a85: Array = alphas_at.call(8.5)
+	var a110: Array = alphas_at.call(11.0)
+	var a81: Array = alphas_at.call(8.1)
+	check(a81[4] == 0.0 and a85[4] > 0.99 and a110[4] > 0.99 and a85[3] > 0.99, "the prompt is up from 8.2 s and stays until the fade-in at 11.2 s")
+	es.t = real_t
+	es._apply()
 	es.advance(es.SKIP_AFTER - es.t + 0.01)
 	es.skip()
 	check(is_equal_approx(es.t, es.D_CONTINUE), "a key skips the epitaph")
@@ -1010,6 +1027,9 @@ func test_end_screen() -> void:
 	check(is_equal_approx(hud.get_hope_desaturation(), es.AFTER_DEATH_DESATURATION), "the colour starts drained and comes back")
 	check(hud.get_node("StatsPanel").modulate.a == 1.0, "the HUD is back")
 	check(player.journal.entries.back()["text"] == "A room you don't know.", "the new journal opens")
+	check(es.D_EPITAPH_OUT == 7.0 and es.D_CONTINUE == 7.6 and es.D_HINT == 8.2 and es.D_FADE_IN == 11.2 and es.D_CARD_IN == 12.2
+			and es.D_SECOND_LINE == 12.6 and es.D_CARD_OUT == 15.2 and es.D_END == 15.6, "the guide's epitaph-hold timings")
+	check(es.D_FADE_IN - es.D_HINT == 3.0, "'Space to continue' shows for 3.0 s before the screen moves on")
 	es.advance(es.D_SECOND_LINE - es.t + 0.01)
 	check(player.journal.entries.back()["text"] == "Somewhere in this town, someone didn't make it.", "and notes the death")
 	es.advance(es.D_END)
