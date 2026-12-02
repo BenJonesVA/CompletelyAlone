@@ -754,6 +754,9 @@ func test_zone_b_fridge() -> void:
 	var sidewalk = Rect2(1360, 648, 960, 64)
 	check(sidewalk.has_point(fridge.position), "it stands on the south sidewalk %s" % str(fridge.position))
 	check(fridge.position.distance_to(Vector2(1640, 720)) > 64.0 and fridge.position.distance_to(Vector2(1360, 680)) > 64.0, "clear of the home's door and the road in")
+	var sign_at: Vector2 = home.get_node("World/ZoneB/Home/BackSoonSign").global_position
+	var fridge_screen: Vector2 = IsoProjection.project(fridge.global_position)
+	check(fridge.global_position.distance_to(sign_at) > 96.0 and absf(fridge_screen.x - IsoProjection.project(sign_at).x) > 40.0 and absf(fridge_screen.x - IsoProjection.project(Vector2(1640, 720)).x) > 40.0, "and it hides neither the sign nor the door on screen (fridge %s, sign %s)" % [str(fridge.global_position), str(sign_at)])
 	var sprite = null
 	for node in home.get_node("VisualLayer").get_children():
 		if node is IsoSprite2D and node._logical_owner == fridge:

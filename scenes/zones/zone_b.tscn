@@ -216,7 +216,7 @@ visual_offset = Vector2(0, -7)
 
 [node name="SidewalkFridge" type="Area2D" parent="Street"]
 input_pickable = false
-position = Vector2(1560, 686)
+position = Vector2(1440, 686)
 script = ExtResource("loot")
 container_name = "fridge"
 loot_table = ExtResource("fridge_loot")
