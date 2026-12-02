@@ -135,10 +135,89 @@ func _initialize() -> void:
 	test_short_walls()
 	test_wall_fade_rules()
 	test_occlusion_outline_and_focus()
+	await test_main_menu()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
 	quit(failures)
+
+## Release MUST 1: the main menu. Last in the suite: New Game really wipes.
+func test_main_menu() -> void:
+	section("Main menu")
+	var sm = root.get_node("SaveManager")
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/ui/main_menu.tscn", "the game boots to the main menu")
+	clear_test_saves()
+	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
+	var started := [0]
+	menu.start_callable = func(): started[0] += 1
+	menu.quit_callable = func(): pass
+	root.add_child(menu)
+	await process_frame
+	check(not menu.continue_button.visible and menu.new_game_button.visible and menu.quit_button.visible, "no save: New Game and Quit, no Continue")
+	await process_frame
+	check(menu.new_game_button.has_focus(), "New Game takes keyboard/controller focus")
+	check(sm.save_game(), "(a world save is written)")
+	menu.refresh()
+	await process_frame
+	check(menu.continue_button.visible and menu.continue_button.has_focus(), "with a save: Continue shows, focused first")
+	check(menu.continue_button.focus_neighbor_top != NodePath() and menu.quit_button.get_node(menu.quit_button.focus_neighbor_bottom) == menu.continue_button, "up/down wrap through the buttons")
+	check(menu.continue_button.theme_type_variation == "MenuItem" and menu.continue_button.get_theme_stylebox("focus") is StyleBoxFlat, "MenuItem buttons with a visible focus ring")
+	var theme: Theme = load("res://resources/ui/game_theme.tres")
+	var panel_style: StyleBoxFlat = theme.get_stylebox("panel", "PanelContainer")
+	check(panel_style.bg_color.is_equal_approx(Color(0.0706, 0.0863, 0.1059, 0.92)) and panel_style.border_color.is_equal_approx(Color(0.2314, 0.2745, 0.3137, 1.0)) and panel_style.border_width_top == 1 and panel_style.content_margin_left == 8.0, "the style guide panel: #12161B 92%, 1 px #3B4650, 8 px padding")
+	check(menu.continue_button.get_theme_font("font").resource_path.ends_with("Jersey10-Regular.ttf"), "in Jersey 10")
+	menu.continue_button.pressed.emit()
+	check(started[0] == 1, "Continue starts the world")
+	# A corrupt save, no backup: no Continue (it would not load), but New Game still asks.
+	var f = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	f.store_string("{ not json")
+	f.close()
+	menu.refresh()
+	check(not menu.continue_button.visible, "a corrupt save: no Continue")
+	check(sm.has_world_save() and not sm.has_valid_save(), "(it is a world save, just not a valid one)")
+	# A corrupt main save with a good backup: the world would load the backup.
+	clear_test_saves()
+	sm.save_game()
+	DirAccess.copy_absolute(TEST_SAVE, sm.backup_path())
+	f = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	f.store_string("[]")
+	f.close()
+	menu.refresh()
+	check(menu.continue_button.visible, "a corrupt save with a good backup: Continue (the backup loads)")
+	check(FileAccess.file_exists(TEST_SAVE) and FileAccess.get_file_as_string(TEST_SAVE) == "[]", "checking moves nothing aside")
+	# The overwrite warning.
+	clear_test_saves()
+	sm.save_game()
+	started[0] = 0
+	menu.new_game_button.pressed.emit()
+	await process_frame
+	check(menu.confirm_panel.visible and not menu.menu_panel.visible and started[0] == 0, "New Game over a save asks first")
+	check(menu.confirm_panel.get_node("Box/Warning").text.contains("erases") and menu.confirm_cancel.has_focus(), "a warning, with Cancel focused (the safe default)")
+	check(FileAccess.file_exists(TEST_SAVE), "nothing erased while it asks")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	root.push_input(esc)
+	await process_frame
+	check(not menu.confirm_panel.visible and menu.menu_panel.visible and FileAccess.file_exists(TEST_SAVE) and started[0] == 0, "Esc cancels: the save is kept")
+	menu.new_game_button.pressed.emit()
+	menu.confirm_cancel.pressed.emit()
+	check(FileAccess.file_exists(TEST_SAVE) and started[0] == 0, "so does Cancel")
+	menu.new_game_button.pressed.emit()
+	menu.confirm_erase.pressed.emit()
+	check(started[0] == 1 and not sm.has_world_save(), "Erase and start: the old world is gone and a new one starts")
+	check(root.get_node("TimeManager").day == 1 and home.get_node("LifeState").survivor_name == "Sam", "from the first morning, as Sam")
+	started[0] = 0
+	menu.refresh()
+	menu.new_game_button.pressed.emit()
+	check(started[0] == 1 and not menu.confirm_panel.visible, "with no save, New Game just starts")
+	# No world loaded: nothing may be written (the menu's autosave timer, closing the window).
+	menu.queue_free()
+	await process_frame
+	var lifenode = home.get_node("LifeState")
+	lifenode.remove_from_group("life_state")
+	check(not sm.save_game() and not FileAccess.file_exists(TEST_SAVE), "with no world loaded, saving writes nothing")
+	lifenode.add_to_group("life_state")
 
 func reset_player() -> void:
 	if runner.is_active:

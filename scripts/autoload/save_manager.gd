@@ -91,10 +91,20 @@ func temp_path() -> String:
 	return save_path + ".tmp"
 
 func new_game() -> void:
+	wipe_save()
+	print("[DEBUG] New game: save cleared, reloading scene.")
+	get_tree().reload_current_scene()
+
+## Deletes the world save (and its backup and temp) and resets everything
+## that outlives a scene, for a fresh world. The main menu's New Game asks
+## first; corrupt-* copies are left alone.
+func wipe_save() -> void:
 	for path in [save_path, backup_path(), temp_path()]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 	autosave_blocked = false
+	handoff_in_progress = false
+	last_load_result = LoadResult.NO_SAVE
 	_life_meta = Survivors.first_life()
 	_bodies = []
 	var life := get_tree().get_first_node_in_group("life_state")
@@ -102,12 +112,31 @@ func new_game() -> void:
 		life.reset_to_first_life()
 	TimeManager.reset()
 	Notifier.reset()
-	print("[DEBUG] New game: save cleared, reloading scene.")
-	get_tree().reload_current_scene()
+
+## A save the world would load: save.json, or failing that the .bak (the
+## same fallback load_game uses). Reads only; nothing is moved or changed.
+func has_valid_save() -> bool:
+	for path in [save_path, backup_path()]:
+		if FileAccess.file_exists(path) and _parse_save(path)["ok"]:
+			return true
+	return false
+
+## Any world save on disk, usable or not (a corrupt or newer-version file
+## still counts: New Game must not erase it without asking).
+func has_world_save() -> bool:
+	return FileAccess.file_exists(save_path) or FileAccess.file_exists(backup_path())
+
+## True while a world is loaded. Saves are refused without one, so the main
+## menu (or its autosave timer, or closing the window there) can never
+## write an empty world over the real one.
+func world_loaded() -> bool:
+	return is_inside_tree() and get_tree().get_first_node_in_group("life_state") != null
 
 ## Returns true when the save reached disk.
 ## force: the handoff's own commit, written while handoff_in_progress.
 func save_game(force := false) -> bool:
+	if not world_loaded():
+		return false
 	if autosave_blocked:
 		push_warning("SaveManager: autosave is blocked after a failed load; not overwriting %s." % save_path)
 		return false

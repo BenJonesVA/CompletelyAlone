@@ -111,6 +111,22 @@ bg_color = Color(0.8510, 0.7098, 0.4235, 1.0)
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
+[sub_resource type="StyleBoxFlat" id="menu_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+expand_margin_left = 1.0
+expand_margin_top = 1.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+
 [resource]
 default_font = ExtResource("font")
 default_font_size = 14
@@ -132,6 +148,12 @@ Label/constants/shadow_offset_y = 1
 JournalFeed/base_type = "Label"
 JournalFeed/constants/line_spacing = 0
 JournalFeed/font_sizes/font_size = 14
+MenuItem/base_type = "Button"
+MenuItem/colors/font_focus_color = Color(0.8510, 0.7098, 0.4235, 1.0)
+MenuItem/font_sizes/font_size = 16
+MenuItem/styles/focus = SubResource("menu_focus")
+MenuTitle/base_type = "Label"
+MenuTitle/font_sizes/font_size = 32
 PanelContainer/styles/panel = SubResource("panel")
 PopupMenu/colors/font_color = Color(0.8941, 0.8784, 0.8235, 1.0)
 PopupMenu/colors/font_hover_color = Color(0.8510, 0.7098, 0.4235, 1.0)
