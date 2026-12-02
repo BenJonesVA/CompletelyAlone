@@ -99,6 +99,7 @@ func _initialize() -> void:
 	test_save_robustness()
 	test_dog_save()
 	test_rng()
+	test_cheap_frames()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -704,6 +705,43 @@ func test_rng() -> void:
 	check(rng.roll("dog_scare") != 0.99, "clearing goes back to real rolls")
 	rng.seed_with(1234)
 	reset_player()
+
+func test_cheap_frames() -> void:
+	section("Per-frame costs")
+	reset_player()
+	var moving := 0
+	var still_ok := 0
+	var still := 0
+	for sprite in home.get_node("VisualLayer").get_children():
+		if not (sprite is Sprite2D) or not ("_logical_owner" in sprite) or not is_instance_valid(sprite._logical_owner):
+			continue
+		if sprite._logical_owner is CharacterBody2D:
+			moving += 1 if sprite.is_processing() else 0
+		else:
+			still += 1
+			if not sprite.is_processing() and sprite.global_position.distance_to(IsoProjection_project(sprite._logical_owner.global_position)) < 0.5:
+				still_ok += 1
+	check(moving == 4, "player and dog sprites follow every frame (%d)" % moving)
+	check(still > 0 and still_ok == still, "static sprites are projected once and stop processing (%d/%d)" % [still_ok, still])
+	var emitted := [0]
+	var counter := func(_n, _v): emitted[0] += 1
+	stats.stat_changed.connect(counter)
+	stats._process(0.001)
+	check(emitted[0] == 0, "a tiny per-frame drain doesn't ping the HUD")
+	stats._process(10.0)
+	check(emitted[0] == 3, "a visible drain does (%d)" % emitted[0])
+	stats.stat_changed.disconnect(counter)
+	inv.add_item(item("keepsake_family_photo"), 1)
+	player.global_position = Vector2(200, 100)
+	inv.use_item(slot_of("Family Photo"), player)
+	var placed = keepsakes.place_at(Vector2(220, 90))
+	check(hope.keepsakes_at_home() == 1 and hope.keepsakes_at_home() == 1, "the home keepsake count is cached")
+	placed.pick_up(player)
+	check(hope.keepsakes_at_home() == 0, "and refreshed when one is picked up")
+	reset_player()
+
+func IsoProjection_project(v: Vector2) -> Vector2:
+	return load("res://scripts/world/iso_projection.gd").project(v)
 
 func test_action_runner() -> void:
 	section("Timed actions")

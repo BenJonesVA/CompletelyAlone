@@ -5,7 +5,9 @@ extends Sprite2D
 ## against every other entity's sprite (and the walls), then every frame
 ## projects its logical owner's position into isometric screen space.
 ## Logical/physics position (on the owner CharacterBody2D/Area2D) is never
-## touched.
+## touched. Only owners that move (CharacterBody2D) are re-projected every
+## frame; anything else is projected once and stops processing -- call
+## refresh() after moving one by hand.
 ##
 ## The node's position is the owner's projected *ground point* and the art is
 ## shifted by visual_offset via Sprite2D.offset -- so Y-sort compares where
@@ -20,6 +22,9 @@ var _logical_owner: Node2D
 func _ready() -> void:
 	_logical_owner = get_parent() as Node2D
 	offset = visual_offset
+	if not (_logical_owner is CharacterBody2D):
+		set_process(false)
+		refresh.call_deferred()
 	if flat:
 		return
 	# The scene tree is still being built while every node's _ready() runs;
@@ -35,7 +40,12 @@ func _reparent_to_visual_layer() -> void:
 		return
 	get_parent().remove_child(self)
 	layer.add_child(self)
+	refresh()
+
+## Re-projects from the owner's logical position.
+func refresh() -> void:
+	if is_instance_valid(_logical_owner) and is_inside_tree():
+		global_position = IsoProjection.project(_logical_owner.global_position)
 
 func _process(_delta: float) -> void:
-	if is_instance_valid(_logical_owner):
-		global_position = IsoProjection.project(_logical_owner.global_position)
+	refresh()

@@ -4,6 +4,10 @@ class_name PlacedKeepsake
 ## A keepsake set down in the world (see Keepsakes). Look at it, or pick it
 ## back up.
 
+## Bumped whenever a keepsake is set down or taken away, so counts of them
+## (HopeState.keepsakes_at_home) can be cached until something changes.
+static var generation := 0
+
 var item: KeepsakeItem
 ## Lives in VisualLayer once IsoSprite2D reparents it, so it's freed here.
 var _sprite: Sprite2D
@@ -21,6 +25,9 @@ func setup(keepsake: KeepsakeItem) -> void:
 		_sprite.texture = keepsake.placed_texture
 		_sprite.set("visual_offset", keepsake.placed_offset)
 		add_child(_sprite)
+
+func _enter_tree() -> void:
+	generation += 1
 
 func _ready() -> void:
 	add_to_group("placed_keepsake")
@@ -41,9 +48,11 @@ func pick_up(player: Player) -> bool:
 		Notifier.send("There's no room in your bag.")
 		return false
 	remove_from_group("placed_keepsake")
+	generation += 1
 	queue_free()
 	return true
 
 func _exit_tree() -> void:
+	generation += 1
 	if is_queued_for_deletion() and is_instance_valid(_sprite):
 		_sprite.queue_free()

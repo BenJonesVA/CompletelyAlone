@@ -9,6 +9,8 @@ signal knocked_out()
 signal damaged(amount: float)
 
 const MAX_VALUE := 100.0
+## Smallest per-frame change worth telling the HUD about (bars are ~50px).
+const STAT_EMIT_STEP := 0.1
 
 ## Running on empty hurts. Dehydration kills far faster than hunger, as in life.
 const STARVATION_HEALTH_PER_HOUR := 2.0
@@ -34,6 +36,7 @@ var hunger := MAX_VALUE
 var thirst := MAX_VALUE
 var fatigue := MAX_VALUE
 var health := MAX_VALUE
+var _last_emitted: Dictionary = {}
 
 @onready var _injuries: InjuryState = get_parent().get_node_or_null("InjuryState")
 @onready var _illness: IllnessState = get_parent().get_node_or_null("IllnessState")
@@ -55,10 +58,10 @@ func apply_save_data(data: Dictionary) -> void:
 	thirst = clampf(SaveUtil.get_float(data, "thirst", thirst), 0.0, MAX_VALUE)
 	fatigue = clampf(SaveUtil.get_float(data, "fatigue", fatigue), 0.0, MAX_VALUE)
 	health = clampf(SaveUtil.get_float(data, "health", health), 0.0, MAX_VALUE)
-	stat_changed.emit("hunger", hunger)
-	stat_changed.emit("thirst", thirst)
-	stat_changed.emit("fatigue", fatigue)
-	stat_changed.emit("health", health)
+	_emit_stat("hunger", hunger, true)
+	_emit_stat("thirst", thirst, true)
+	_emit_stat("fatigue", fatigue, true)
+	_emit_stat("health", health, true)
 
 func _process(delta: float) -> void:
 	var hours := TimeManager.HOURS_PER_SECOND * delta
@@ -108,7 +111,17 @@ func hours_to_rest() -> float:
 func _deplete(stat_name: String, amount: float) -> void:
 	var value: float = clamp(get(stat_name) - amount, 0.0, MAX_VALUE)
 	set(stat_name, value)
-	stat_changed.emit(stat_name, value)
+	_emit_stat(stat_name, value, false)
+
+## Per-frame drains only notify once the value has moved a visible step (or
+## hit an end); one-off changes always notify.
+func _emit_stat(stat_name: String, value: float, force: bool) -> void:
+	var last: float = _last_emitted.get(stat_name, -INF)
+	if force or absf(value - last) >= STAT_EMIT_STEP or value <= 0.0 or value >= MAX_VALUE:
+		if not force and value == last:
+			return
+		_last_emitted[stat_name] = value
+		stat_changed.emit(stat_name, value)
 
 func drain_hunger(amount: float) -> void:
 	_deplete("hunger", amount)
@@ -118,15 +131,15 @@ func drain_thirst(amount: float) -> void:
 
 func restore_hunger(amount: float) -> void:
 	hunger = clamp(hunger + amount, 0.0, MAX_VALUE)
-	stat_changed.emit("hunger", hunger)
+	_emit_stat("hunger", hunger, true)
 
 func restore_thirst(amount: float) -> void:
 	thirst = clamp(thirst + amount, 0.0, MAX_VALUE)
-	stat_changed.emit("thirst", thirst)
+	_emit_stat("thirst", thirst, true)
 
 func restore_fatigue(amount: float) -> void:
 	fatigue = clamp(fatigue + amount, 0.0, MAX_VALUE)
-	stat_changed.emit("fatigue", fatigue)
+	_emit_stat("fatigue", fatigue, true)
 
 func damage_health(amount: float) -> void:
 	damaged.emit(amount)
@@ -136,7 +149,7 @@ func drain_health(amount: float) -> void:
 	if health <= 0.0:
 		return
 	health = clamp(health - amount, 0.0, MAX_VALUE)
-	stat_changed.emit("health", health)
+	_emit_stat("health", health, false)
 	if health <= 0.0:
 		knocked_out.emit()
 
@@ -144,7 +157,7 @@ func restore_health(amount: float) -> void:
 	if amount <= 0.0:
 		return
 	health = clamp(health + amount, 0.0, MAX_VALUE)
-	stat_changed.emit("health", health)
+	_emit_stat("health", health, true)
 
 func is_critical() -> bool:
 	return hunger <= critical_threshold or thirst <= critical_threshold or fatigue <= critical_threshold or health <= critical_threshold

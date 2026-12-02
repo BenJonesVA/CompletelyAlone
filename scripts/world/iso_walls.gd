@@ -20,8 +20,15 @@ const FADE_HALF_WIDTH := 56.0
 const FADE_DEPTH := 72.0
 const FADED_ALPHA := 0.3
 const FADE_SPEED := 8.0
+## Beyond the fade box plus this much, a building's walls are left alone.
+const FADE_SKIP_MARGIN := 48.0
 
 var _sprites: Array[Sprite2D] = []
+var _player: Node2D
+## Screen-space bounds of the sprites, grown by the fade box: a player
+## outside it can't fade any of them.
+var _fade_bounds := Rect2()
+var _all_opaque := true
 
 func _ready() -> void:
 	# Deferred: global transforms are settled and VisualLayer can take
@@ -48,6 +55,12 @@ func _build() -> void:
 	var layer := get_tree().current_scene.get_node_or_null("VisualLayer")
 	for rect in get_wall_rects():
 		_tile_wall(rect, layer if layer != null else self)
+	if not _sprites.is_empty():
+		_fade_bounds = Rect2(_sprites[0].global_position, Vector2.ZERO)
+		for sprite in _sprites:
+			_fade_bounds = _fade_bounds.expand(sprite.global_position)
+		_fade_bounds = _fade_bounds.grow_individual(FADE_HALF_WIDTH + FADE_SKIP_MARGIN, FADE_SKIP_MARGIN,
+				FADE_HALF_WIDTH + FADE_SKIP_MARGIN, FADE_DEPTH + FADE_SKIP_MARGIN)
 
 func _tile_wall(rect: Rect2, parent: Node) -> void:
 	var horizontal := rect.size.x >= rect.size.y
@@ -69,10 +82,19 @@ func _tile_wall(rect: Rect2, parent: Node) -> void:
 func _process(delta: float) -> void:
 	if not fades:
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node2D
+		if _player == null:
+			return
+	var player_screen := IsoProjection.project(_player.global_position)
+	if not _fade_bounds.has_point(player_screen):
+		# Far away: settle back to opaque once, then skip this building.
+		if not _all_opaque:
+			for sprite in _sprites:
+				sprite.modulate.a = 1.0
+			_all_opaque = true
 		return
-	var player_screen := IsoProjection.project(player.global_position)
+	_all_opaque = false
 	var blend: float = clamp(FADE_SPEED * delta, 0.0, 1.0)
 	for sprite in _sprites:
 		var d := sprite.global_position - player_screen

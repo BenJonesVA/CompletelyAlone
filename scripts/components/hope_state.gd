@@ -137,6 +137,9 @@ var _stage: int = Stage.STEADY
 var _last_total_hours := 0.0
 var _next_thought_hour := 0.0
 var _reminder_hours: Dictionary = {}
+## keepsakes_at_home() cache, valid while PlacedKeepsake.generation matches.
+var _keepsake_generation := -1
+var _keepsake_count := 0
 var _active_time := 0.0
 var _total_time := 0.0
 var _places: Array = []
@@ -210,11 +213,15 @@ func is_indoors() -> bool:
 
 ## Keepsakes you've set out somewhere inside your home.
 func keepsakes_at_home() -> int:
+	if _keepsake_generation == PlacedKeepsake.generation:
+		return _keepsake_count
 	var count := 0
 	for home in get_tree().get_nodes_in_group("home_place"):
 		for keepsake in get_tree().get_nodes_in_group("placed_keepsake"):
 			if home.contains(keepsake.global_position):
 				count += 1
+	_keepsake_generation = PlacedKeepsake.generation
+	_keepsake_count = count
 	return count
 
 # ---------------------------------------------------------------- events
