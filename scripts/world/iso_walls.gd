@@ -20,6 +20,10 @@ extends Node2D
 ## cupboard on the near wall isn't hidden behind it.
 
 @export var wall_texture: Texture2D
+## Recolours this building's (or fence's) wall sprites; components above 1.0
+## brighten (style guide "Zone B: somewhere else"). Alpha is ignored: the fade
+## only ever writes modulate.a, so the colour survives it.
+@export var wall_tint := Color(1, 1, 1, 1)
 ## The StaticBody2D whose RectangleShape2D children are the walls.
 @export var walls_path: NodePath = ^"../Walls"
 @export var spacing := 32.0
@@ -73,6 +77,9 @@ func _ready() -> void:
 	call_deferred("_build")
 
 ## Logical-space rectangles of every wall shape.
+func get_sprites() -> Array[Sprite2D]:
+	return _sprites
+
 func get_wall_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	var body := get_node_or_null(walls_path)
@@ -113,6 +120,7 @@ func _tile_wall(rect: Rect2, parent: Node) -> void:
 			logical = Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y + t * rect.size.y)
 		var sprite := Sprite2D.new()
 		sprite.texture = wall_texture
+		sprite.modulate = Color(wall_tint.r, wall_tint.g, wall_tint.b, 1.0)
 		if wall_texture.get_size() == WALL_ART_SIZE:
 			sprite.offset = WALL_ART_OFFSET
 		parent.add_child(sprite)

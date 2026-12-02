@@ -75,6 +75,7 @@ func _initialize() -> void:
 	await test_end_screen()
 	await test_zone_b()
 	await test_zone_grade()
+	test_zone_b_walls()
 	await test_handoff_round_trip()
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
@@ -340,6 +341,32 @@ func test_zone_grade() -> void:
 	await physics_frame
 	await physics_frame
 	check(home.get_node("CanvasModulate").color.is_equal_approx(W.ambient_at(tm.get_darkness(), 0.0)), "and back in zone A")
+
+## Zone B P0: material recolours through wall_tint (style guide table).
+func test_zone_b_walls() -> void:
+	section("Zone B walls")
+	var cases := {
+		"World/ZoneB/Home/WallArt": Color(0.78, 0.94, 0.84),
+		"World/ZoneB/House/WallArt": Color(1.45, 1.10, 0.60),
+		"World/ZoneB/Street/FenceArt": Color(0.80, 1.10, 1.75),
+		"World/ZoneB/Connector/FenceArt": Color(0.90, 1.05, 1.375),
+	}
+	for path in cases:
+		var art = home.get_node(path)
+		var want: Color = cases[path]
+		var sprites: Array = art.get_sprites()
+		var ok: bool = not sprites.is_empty() and art.wall_tint.is_equal_approx(want)
+		for sprite in sprites:
+			ok = ok and is_equal_approx(sprite.modulate.r, want.r) and is_equal_approx(sprite.modulate.g, want.g) and is_equal_approx(sprite.modulate.b, want.b)
+		check(ok, "%s tinted %s on all %d sprites" % [path.get_file() if path.ends_with("Art") else path, want, sprites.size()])
+	check(home.get_node("World/ZoneB/House/WallArt").wall_texture.resource_path.ends_with("wall_iso.png"), "the second house is the grey wall, tinted ochre")
+	var zone_a = home.get_node("World/PlayerHouse/WallArt")
+	check(zone_a.wall_tint == Color(1, 1, 1, 1) and zone_a.get_sprites()[0].modulate == Color(1, 1, 1, 1), "zone A walls are untouched")
+	# The fade keeps the colour: only alpha moves.
+	var s0: Sprite2D = home.get_node("World/ZoneB/Home/WallArt").get_sprites()[0]
+	s0.modulate.a = 0.2
+	check(is_equal_approx(s0.modulate.g, 0.94), "a faded wall keeps its tint")
+	s0.modulate.a = 1.0
 
 func test_zone_b() -> void:
 	section("Zone B")

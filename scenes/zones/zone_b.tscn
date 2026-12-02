@@ -57,6 +57,7 @@ shape = SubResource("Rect_320x16")
 [node name="FenceArt" type="Node2D" parent="Connector"]
 script = ExtResource("walls")
 wall_texture = ExtResource("fence")
+wall_tint = Color(0.9, 1.05, 1.375, 1)
 fades = false
 
 [node name="Place" type="Area2D" parent="Connector"]
@@ -126,6 +127,7 @@ shape = SubResource("Rect_48x16")
 [node name="FenceArt" type="Node2D" parent="Street"]
 script = ExtResource("walls")
 wall_texture = ExtResource("fence")
+wall_tint = Color(0.8, 1.1, 1.75, 1)
 fades = false
 
 [node name="Place" type="Area2D" parent="Street"]

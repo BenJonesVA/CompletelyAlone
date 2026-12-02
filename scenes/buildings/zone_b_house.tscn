@@ -6,7 +6,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="3"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/wall_brick_iso.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/iso/wall_iso.png" id="4"]
 
 [ext_resource type="Script" path="res://scripts/objects/door.gd" id="5"]
 
@@ -111,6 +111,7 @@ shape = SubResource("Rect_16x104")
 [node name="WallArt" type="Node2D" parent="."]
 script = ExtResource("3")
 wall_texture = ExtResource("4")
+wall_tint = Color(1.45, 1.1, 0.6, 1)
 fades = true
 
 [node name="FrontDoor" type="Area2D" parent="."]

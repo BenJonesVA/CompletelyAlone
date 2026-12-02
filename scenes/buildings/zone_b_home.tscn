@@ -131,6 +131,7 @@ shape = SubResource("Rect_16x104")
 [node name="WallArt" type="Node2D" parent="."]
 script = ExtResource("3")
 wall_texture = ExtResource("4")
+wall_tint = Color(0.78, 0.94, 0.84, 1)
 fades = true
 
 [node name="FrontDoor" type="Area2D" parent="."]
