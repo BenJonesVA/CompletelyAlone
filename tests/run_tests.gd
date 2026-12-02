@@ -47,6 +47,8 @@ func _initialize() -> void:
 	clear_test_saves()
 	root.get_node("TimeManager").reset()
 	home = load("res://scenes/world/world.tscn").instantiate()
+	# Collapses and deaths happen instantly; test_end_screen plays them.
+	home.skip_presentation = true
 	root.add_child(home)
 	current_scene = home
 	await process_frame
@@ -70,6 +72,7 @@ func _initialize() -> void:
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
+	await test_end_screen()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -290,6 +293,83 @@ func test_collapse_vs_death() -> void:
 	player.remove_meta(DC.BITTEN_AT_META)
 	check(DC.compute(player)["id"] == "body", "otherwise the body had nothing left")
 	reset_player()
+
+func test_end_screen() -> void:
+	section("End screen")
+	var sm = root.get_node("SaveManager")
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var es = home.end_screen
+	var hud = home.get_node("HUD")
+	home.skip_presentation = false
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	# The collapse: black, recovery in the dark, back.
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	check(es.is_playing() and es.mode == es.Mode.COLLAPSE, "the first zero plays the collapse")
+	check(player.process_mode == Node.PROCESS_MODE_DISABLED, "input is off during it")
+	check(not sm.save_game(), "and autosave is blocked")
+	check(stats.health == 0.0, "nothing has happened before the black")
+	es.advance(es.C_RECOVER - es.t + 0.01)
+	check(stats.health == stats.MAX_VALUE and life.collapses == 1, "recovery happens in the dark")
+	es.advance(es.C_FADE_IN - es.t + 0.01)
+	check(player.process_mode == Node.PROCESS_MODE_INHERIT and not sm.handoff_in_progress, "input and autosave come back with the fade-in")
+	es.finish_now()
+	check(not es.is_playing(), "the collapse ends")
+	# The death, beat by beat.
+	var id_before: int = life.id
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	check(es.is_playing() and es.mode == es.Mode.DEATH, "the second zero plays the death")
+	check(es._name.text == "Sam" and es._survived.text.begins_with("Survived ") and es._cause.text != "", "epitaph: name, time survived, cause")
+	check(player.journal.entries.back()["text"] == "Your legs give way.", "\"Your legs give way.\" goes in the journal of the life that ended")
+	es.advance(1.0)
+	check(hud.get_hope_desaturation() > 0.5, "the world greys")
+	check(hud.get_node("StatsPanel").modulate.a < 1.0, "the HUD dims")
+	check(life.id == id_before and holder.get_remains().is_empty(), "no handoff before the screen is black")
+	es.skip()
+	check(es.t < es.D_HANDOFF, "no skipping before 3.2 s")
+	es.advance(es.D_HANDOFF - es.t + 0.01)
+	check(life.id == id_before + 1 and holder.get_remains().size() == 1, "the handoff runs at black")
+	check(FileAccess.file_exists(TEST_SAVE), "and commits the new life")
+	check(not sm.save_game(), "autosave stays off while the screen plays")
+	check(player.process_mode == Node.PROCESS_MODE_DISABLED, "input stays off")
+	es.advance(es.SKIP_AFTER - es.t + 0.01)
+	es.skip()
+	check(is_equal_approx(es.t, es.D_CONTINUE), "a key skips the epitaph")
+	es.skip()
+	check(is_equal_approx(es.t, es.D_FADE_IN), "and the wake-up line")
+	check(player.process_mode == Node.PROCESS_MODE_INHERIT and not sm.handoff_in_progress, "input and autosave come back with the fade-in")
+	check(es._card.text == life.survivor_name and life.survivor_name != "Sam", "the name card is the new survivor")
+	check(is_equal_approx(hud.get_hope_desaturation(), es.AFTER_DEATH_DESATURATION), "the colour starts drained and comes back")
+	check(hud.get_node("StatsPanel").modulate.a == 1.0, "the HUD is back")
+	check(player.journal.entries.back()["text"] == "A room you don't know.", "the new journal opens")
+	es.advance(es.D_SECOND_LINE - es.t + 0.01)
+	check(player.journal.entries.back()["text"] == "Somewhere in this town, someone didn't make it.", "and notes the death")
+	es.advance(es.D_END)
+	check(not es.is_playing(), "the sequence ends")
+	# Quitting mid-death finishes it.
+	reset_player()
+	life.collapses = 1
+	var id_quit: int = life.id
+	stats.damage_health(stats.MAX_VALUE)
+	await process_frame
+	await process_frame
+	es.advance(1.0)
+	home.get_tree().call_group("end_screen", "finish_now")
+	check(life.id == id_quit + 1 and holder.get_remains().size() == 2 and not es.is_playing(), "quitting mid-death completes the handoff")
+	check(not sm.handoff_in_progress and player.process_mode == Node.PROCESS_MODE_INHERIT, "and leaves nothing blocked")
+	# Cleanup.
+	home.skip_presentation = true
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
 
 func test_handoff() -> void:
 	section("Death and handoff")

@@ -69,6 +69,9 @@ func _notification(what: int) -> void:
 		# Quit first: quit() only takes effect at the end of the frame, so the
 		# game still closes even if saving hits an error.
 		get_tree().quit()
+		# Mid-death: finish it (its handoff commits the new life) so quitting
+		# can't undo a death; mid-collapse: finish the recovery too.
+		get_tree().call_group("end_screen", "finish_now")
 		save_game()
 
 func _unhandled_input(event: InputEvent) -> void:

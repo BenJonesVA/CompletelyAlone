@@ -30,6 +30,12 @@ const SURVIVABLE_COLLAPSES := 1
 
 signal life_ended(cause: Dictionary)
 
+## Tests run collapses and deaths without the end screen.
+@export var skip_presentation := false
+const END_SCREEN := preload("res://scenes/ui/end_screen.tscn")
+const REMAINS_SCRIPT := preload("res://scripts/life/remains.gd")
+var end_screen: CanvasLayer
+
 ## Fallback wake-up point if the life's home Place can't be found.
 @export var respawn_position := Vector2(160, 112)
 
@@ -56,6 +62,8 @@ const ON_BED_DISTANCE := 40.0
 const RADIO_VOICE_ID := "radio_voice"
 
 func _ready() -> void:
+	end_screen = END_SCREEN.instantiate()
+	add_child(end_screen)
 	hud.bind_player(player)
 	TimeManager.time_changed.connect(_on_time_changed)
 	player.survival_stats.knocked_out.connect(_on_player_knocked_out)
@@ -81,6 +89,8 @@ func _update_lighting() -> void:
 ## Deferred: a collapse can happen in the middle of a TimeManager.sleep()
 ## (an infection killing you in your sleep), and recovering itself sleeps.
 func _on_player_knocked_out() -> void:
+	if end_screen.is_playing():
+		return
 	_pending_cause = DeathCause.compute(player)
 	_pending_asleep = TimeManager.is_asleep
 	_on_health_zero.call_deferred()
@@ -88,7 +98,10 @@ func _on_player_knocked_out() -> void:
 func _on_health_zero() -> void:
 	if life_state.collapses < SURVIVABLE_COLLAPSES:
 		life_state.collapses += 1
-		_recover_from_collapse()
+		if skip_presentation:
+			_recover_from_collapse()
+		else:
+			end_screen.play_collapse(_recover_from_collapse)
 	else:
 		_end_life(_pending_cause)
 
@@ -100,7 +113,12 @@ func home_spawn_point() -> Vector2:
 ## Death: the body stays, the life ends and someone else wakes up elsewhere.
 func _end_life(cause: Dictionary) -> void:
 	life_ended.emit(cause)
-	handoff(cause, _pending_asleep)
+	if skip_presentation:
+		handoff(cause, _pending_asleep)
+		return
+	end_screen.play_death(life_state.survivor_name,
+		REMAINS_SCRIPT.format_survived(life_state.get_survived_hours()),
+		str(cause.get("text", "")), handoff.bind(cause, _pending_asleep))
 
 ## The whole handoff, without presentation (spec §6.1 steps 1-6). Returns
 ## true once the new life is committed to disk. If that write fails, autosave

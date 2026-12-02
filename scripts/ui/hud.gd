@@ -53,6 +53,7 @@ const JOURNAL_MIN_ALPHA := 0.55
 const JOURNAL_LINE_WIDTH := 234.0
 
 func _ready() -> void:
+	add_to_group("hud")
 	_hope_overlay = ColorRect.new()
 	_hope_overlay.name = "HopeOverlay"
 	_hope_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -238,7 +239,7 @@ func get_base_desaturation() -> float:
 
 ## Eases the greying toward where hope is now.
 func _update_hope_overlay(weight: float) -> void:
-	if _hope == null:
+	if _hope == null or _overlay_override:
 		return
 	var top: float = HopeState.STAGE_FLOORS[0]
 	var bottom: float = HopeState.STAGE_FLOORS[2]
@@ -252,6 +253,23 @@ func _update_hope_overlay(weight: float) -> void:
 func _shader_float(param: String) -> float:
 	var value: Variant = (_hope_overlay.material as ShaderMaterial).get_shader_parameter(param)
 	return 0.0 if value == null else float(value)
+
+## The end screen drives the greying itself while a death plays.
+var _overlay_override := false
+
+func set_overlay_override(on: bool) -> void:
+	_overlay_override = on
+
+func set_overlay(desaturation: float, vignette: float) -> void:
+	var material := _hope_overlay.material as ShaderMaterial
+	material.set_shader_parameter("desaturation", desaturation)
+	material.set_shader_parameter("vignette", vignette)
+
+## Dims every HUD panel (not the grade overlay) during a death.
+func set_presentation_alpha(alpha: float) -> void:
+	for child in get_children():
+		if child is CanvasItem and child != _hope_overlay:
+			(child as CanvasItem).modulate.a = alpha
 
 func get_hope_desaturation() -> float:
 	return _shader_float("desaturation")
