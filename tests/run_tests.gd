@@ -78,6 +78,7 @@ func _initialize() -> void:
 	test_audio_buses()
 	await test_audio_footsteps()
 	test_audio_pickup_and_meals()
+	test_audio_dogs()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -328,6 +329,50 @@ func test_audio_pickup_and_meals() -> void:
 	audio.clear_gaps()
 	inv.use_item(slot_of(item("bottled_water").display_name), player)
 	check(audio.count("drink") == drinks + 1 and audio.count("eat") == eats + 1, "drinking water plays the drink sound")
+	reset_player()
+
+func test_audio_dogs() -> void:
+	section("Audio: dogs")
+	var audio = root.get_node("Audio")
+	var tm = root.get_node("TimeManager")
+	reset_player()
+	var saved_time = tm.time_of_day
+	var stray = home.get_node("World/StrayDogA")
+	var stray_at: Vector2 = stray.global_position
+	tm.time_of_day = 12.0
+	stray.global_position = stray.home_position
+	stray._set_state(stray.State.REST)
+	player.global_position = stray.global_position + Vector2(40, 0)
+	var barks: int = audio.count("dog_bark")
+	var growls: int = audio.count("dog_growl")
+	stray._process_idle(player)
+	check(stray.state == stray.State.CHASE and audio.count("dog_growl") == growls + 1 and audio.count("dog_bark") == barks, "a resting stray growls as it gets up (no bark on top)")
+	stray._set_state(stray.State.ROAM)
+	stray._set_state(stray.State.CHASE)
+	check(audio.count("dog_bark") == barks + 1, "a roaming stray barks as it starts after you")
+	stray._set_state(stray.State.ROAM)
+	player.global_position = stray.global_position + Vector2(audio.HEAR_RANGE + 50.0, 0)
+	stray._set_state(stray.State.CHASE)
+	check(audio.count("dog_bark") == barks + 1, "out of earshot, nothing")
+	stray._set_state(stray.State.ROAM)
+	player.global_position = stray.global_position + Vector2(30, 0)
+	rng.force("dog_scare", 0.0)
+	rng.force("dog_sprain", 1.0)
+	var whines: int = audio.count("dog_whine")
+	stray.scare_click_cooldown = 0.0
+	stray.scare(player)
+	check(audio.count("dog_whine") == whines + 1, "scared off, it yelps")
+	rng.clear_forced("dog_scare")
+	rng.clear_forced("dog_sprain")
+	stray.scare_timer = 0.0
+	stray.scare_click_cooldown = 0.0
+	var hp: float = stray.health
+	stray.take_bite(1.0)
+	check(audio.count("dog_whine") == whines + 2, "bitten, it whines")
+	stray.health = hp
+	stray._set_state(stray.State.REST)
+	stray.global_position = stray_at
+	tm.time_of_day = saved_time
 	reset_player()
 
 func esc_key() -> InputEventKey:

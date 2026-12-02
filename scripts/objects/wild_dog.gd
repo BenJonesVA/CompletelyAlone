@@ -153,6 +153,10 @@ func _idle_state() -> State:
 func _set_state(new_state: State) -> void:
 	if state == new_state:
 		return
+	# A resting dog growls as it gets up (see _process_idle); any other
+	# dog barks as it starts after you.
+	if new_state == State.CHASE and state != State.REST:
+		Audio.play_at("dog_bark", global_position)
 	state = new_state
 	if state == State.REST or state == State.ROAM:
 		_pick_new_wander_target()
@@ -231,6 +235,7 @@ func _on_morning(day: int) -> void:
 		hanging_back = true
 		velocity = Vector2.ZERO
 		Notifier.send("The dog hangs back this morning. It's hungry.")
+		Audio.play_at("dog_whine", global_position)
 
 func _leave() -> void:
 	companion = false
@@ -324,6 +329,7 @@ func scare(player: Player) -> void:
 	if Rng.roll("dog_scare") <= tuning.scare_chance:
 		_scare_off(player.global_position)
 		Notifier.send("The dog yelps and backs off!")
+		Audio.play_at("dog_whine", global_position)
 		if Rng.roll("dog_sprain") <= tuning.sprain_chance:
 			player.injury_state.start_sprain()
 			Notifier.send("You twist your ankle lunging at it!")
@@ -356,6 +362,7 @@ func take_bite(amount: float) -> void:
 		_die()
 	else:
 		Notifier.send("The feral dog gets its teeth into your dog!")
+		Audio.play_at("dog_whine", global_position)
 
 func _die() -> void:
 	_set_dead()
@@ -425,6 +432,7 @@ func _growl_check(delta: float) -> void:
 		if other != self and other is WildDog and not (other as WildDog).dead \
 				and global_position.distance_to((other as WildDog).global_position) <= tuning.growl_range:
 			Notifier.send("Your dog growls low at something out there.")
+			Audio.play_at("dog_growl", global_position)
 			_growl_timer = tuning.growl_cooldown
 			return
 
@@ -569,6 +577,7 @@ func _process_chase(player: Player) -> void:
 		player.survival_stats.damage_health(tuning.bite_damage)
 		bite_timer = tuning.bite_cooldown
 		Notifier.send("The dog bites you! You're bleeding.")
+		Audio.play_at("dog_growl", global_position)
 
 func _process_idle(player: Player) -> void:
 	if companion:
@@ -582,6 +591,7 @@ func _process_idle(player: Player) -> void:
 		_met()
 		if state == State.REST:
 			Notifier.send("A dog lifts its head and growls.")
+			Audio.play_at("dog_growl", global_position)
 		_set_state(State.CHASE)
 		return
 	var to_target := wander_target - global_position
