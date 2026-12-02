@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 class_name ScavengeSource
 
 ## Anything you can take from a limited number of times. Indoor supplies are

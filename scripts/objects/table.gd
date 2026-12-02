@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 
 ## The kitchen table. Eating sitting down at it, instead of out of the can
 ## standing up, makes a meal feel like a meal (see ConsumableItem.comfort).

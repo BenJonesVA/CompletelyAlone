@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 class_name Examinable
 
 ## A scene someone left behind: an unfinished meal, bags packed by the door,

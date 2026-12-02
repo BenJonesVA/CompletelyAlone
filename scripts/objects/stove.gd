@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 
 ## Your own stove: the power's still on at home. A hot meal is the most
 ## ordinary thing in the world, which is why it matters now. Cooking is a

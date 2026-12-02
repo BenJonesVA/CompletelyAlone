@@ -1,4 +1,4 @@
-extends "res://scripts/items/item_data.gd"
+extends ItemData
 class_name ConsumableItem
 
 ## Something you eat or drink in one go: water, crackers, a can of beans, an

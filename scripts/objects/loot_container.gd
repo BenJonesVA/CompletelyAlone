@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 class_name LootContainer
 
 ## A cupboard, wardrobe, fridge or doormat. The first search takes real time

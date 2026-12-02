@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 class_name Door
 
 ## A door (or gate) in a gap in a wall. A child Blocker StaticBody2D stops

@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 
 ## The mains water is still on -- the world ended only days ago. Unlimited
 ## for now; a future slice can have the pressure fail, or the water turn

@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 class_name PlacedKeepsake
 
 ## A keepsake set down in the world (see Keepsakes). Look at it, or pick it

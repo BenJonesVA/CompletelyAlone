@@ -1,4 +1,4 @@
-extends "res://scripts/items/item_data.gd"
+extends ItemData
 class_name BookItem
 
 ## Something to read. An hour lost in a book is an hour not alone with your

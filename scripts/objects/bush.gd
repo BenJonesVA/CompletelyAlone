@@ -1,4 +1,4 @@
-extends "res://scripts/objects/scavenge_source.gd"
+extends ScavengeSource
 
 const SKILL_NAME := "foraging"
 const BASE_SUCCESS_CHANCE := 0.4

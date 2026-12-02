@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 
 ## Your record player, and the three records you own. Music fills the
 ## silence for a while; play the same record too often and it stops

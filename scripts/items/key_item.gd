@@ -1,4 +1,4 @@
-extends "res://scripts/items/item_data.gd"
+extends ItemData
 class_name KeyItem
 
 ## Opens the Door whose key_id matches. Using it from the inventory just

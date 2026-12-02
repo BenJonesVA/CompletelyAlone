@@ -1,4 +1,4 @@
-extends "res://scripts/items/item_data.gd"
+extends ItemData
 class_name TreatmentItem
 
 const SKILL_NAME := "first_aid"

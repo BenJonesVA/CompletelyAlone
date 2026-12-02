@@ -1,4 +1,4 @@
-extends "res://scripts/items/item_data.gd"
+extends ItemData
 class_name KeepsakeItem
 
 ## Something of someone else's that you couldn't leave behind: a family

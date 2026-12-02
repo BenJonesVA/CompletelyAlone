@@ -1,4 +1,4 @@
-extends "res://scripts/interactable.gd"
+extends Interactable
 
 ## You sleep until rested (fatigue-driven), not to a fixed clock time, so a
 ## nap can't refill you for free and a midday sleep doesn't skip a whole day.
