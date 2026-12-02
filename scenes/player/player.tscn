@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/components/hope_state.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/world/night_light.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/world/occlusion_outline.gd" id="14"]
+[ext_resource type="Script" path="res://scripts/components/life_journal.gd" id="15"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(32, 32)
@@ -71,3 +72,6 @@ script = ExtResource("11")
 
 [node name="HopeState" type="Node" parent="."]
 script = ExtResource("12")
+
+[node name="Journal" type="Node" parent="."]
+script = ExtResource("15")

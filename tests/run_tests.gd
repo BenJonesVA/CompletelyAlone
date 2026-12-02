@@ -104,6 +104,7 @@ func _initialize() -> void:
 	test_dog_save()
 	test_save_v2()
 	test_life_meta()
+	test_life_journal()
 	test_rng()
 	test_cheap_frames()
 	test_lighting()
@@ -999,6 +1000,45 @@ func test_life_meta() -> void:
 	check(sm.get_life_meta()["name"] == "Ines" and sm.get_life_meta()["collapses"] == 1, "SaveManager saves the LifeState's metadata")
 	life.reset_to_first_life()
 	check(home_place.is_home and not h1.is_home and player.sprite.modulate == Color(1, 1, 1), "back to Sam")
+
+func test_life_journal() -> void:
+	section("Life journal")
+	reset_player()
+	var journal = player.get_node("Journal")
+	var sm = root.get_node("SaveManager")
+	var voice: String = load("res://scripts/objects/radio.gd").VOICE_MESSAGE
+	journal.clear_all()
+	root.get_node("Notifier").send("You find a tin of beans.")
+	root.get_node("Notifier").send("   ")
+	check(journal.entries.size() == 1 and journal.entries[0]["text"] == "You find a tin of beans."
+			and is_equal_approx(journal.entries[0]["hours"], root.get_node("TimeManager").get_total_hours()), "Notifier lines are recorded with the hour; blanks are not")
+	for i in 100:
+		journal.record("Line %d" % i)
+	check(journal.entries.size() == journal.MAX_ENTRIES and journal.entries[-1]["text"] == "Line 99" and journal.entries[0]["text"] == "Line 20",
+			"capped at 80, oldest dropped")
+	var snap = journal.snapshot(false)
+	check(snap.size() == 8 and snap[-1]["text"] == "Line 99" and snap[0]["text"] == "Line 92", "a snapshot is the last 8 lines")
+	snap = journal.snapshot(true)
+	check(snap.size() == 8 and snap[0]["text"] == journal.VOICE_FALLBACK and snap[-1]["text"] == "Line 99", "heard the voice long ago: the canned line stands in")
+	journal.clear_all()
+	journal.record(voice)
+	for i in 10:
+		journal.record("After %d" % i)
+	snap = journal.snapshot(true)
+	check(snap[0]["text"] == voice and snap.size() == 8 and snap[-1]["text"] == "After 9", "the real voice line is kept when it is still in the log")
+	journal.record("Just now")
+	snap = journal.snapshot(true)
+	check(snap.filter(func(e): return e["text"] == voice).size() == 1, "and only once")
+	check(sm.partition_of(journal) == "life", "the journal is life")
+	clear_test_saves()
+	sm.save_game()
+	var saved_entries = journal.entries.duplicate(true)
+	journal.clear_all()
+	check(sm.load_game() == sm.LoadResult.OK and journal.entries == saved_entries, "it round-trips with the save")
+	journal.apply_save_data({"entries": [5, {"text": 3, "hours": 1}, {"text": "ok", "hours": "x"}, {"text": "fine", "hours": 40}]})
+	check(journal.entries.size() == 1 and journal.entries[0]["text"] == "fine", "bad entries are dropped")
+	journal.clear_all()
+	clear_test_saves()
 
 func test_dog_save() -> void:
 	section("Dogs: save")
