@@ -94,6 +94,7 @@ func _initialize() -> void:
 	test_companion()
 	test_save_round_trip()
 	test_save_robustness()
+	test_dog_save()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -390,11 +391,11 @@ func test_companion() -> void:
 	actions.cancel()
 	check(count_of("Crackers") == 1 and dog.calm_feedings == 0, "stopping keeps the food")
 	check(dog.offer_food(player), "you can offer again")
-	actions._process(dog.OFFER_SECONDS + 0.1)
+	actions._process(dog.tuning.offer_seconds + 0.1)
 	check(count_of("Crackers") == 0 and dog.calm_feedings == 1 and not dog.companion, "one feeding is not trust yet")
 	inv.add_item(item("crackers"), 1)
 	check(dog.offer_food(player), "the second offer starts")
-	actions._process(dog.OFFER_SECONDS + 0.1)
+	actions._process(dog.tuning.offer_seconds + 0.1)
 	check(dog.companion and dog.state == dog.State.FOLLOW, "the yard dog follows after two calm feedings")
 	check(hope.effects.filter(func(e): return e["id"] == "dog_tamed").size() == 1, "taming lifts hope once")
 	var health_before = stats.health
@@ -426,7 +427,10 @@ func test_companion() -> void:
 	dog.bite_timer = 0.0
 	dog._set_state(dog.State.CHASE)
 	dog.process_mode = Node.PROCESS_MODE_INHERIT
-	for _i in 30:
+	# move_and_slide() steps by the engine's physics delta, not the 0.05
+	# passed here, and that isn't always 1/60 headless (seen at 1/120), so
+	# give it enough frames to close 70px either way.
+	for _i in 80:
 		dog._physics_process(0.05)
 	check(stats.health < 100.0 and injuries.is_bleeding, "a dog that catches you does bite")
 	dog.process_mode = Node.PROCESS_MODE_DISABLED
@@ -442,7 +446,7 @@ func test_companion() -> void:
 	for _i in 20:
 		dog._physics_process(0.05)
 	check(stats.health == health_while_offering and actions.is_active, "it holds still instead of biting during the offer")
-	actions._process(dog.OFFER_SECONDS + 0.1)
+	actions._process(dog.tuning.offer_seconds + 0.1)
 	check(dog.calm_feedings == 1 and stats.health == health_while_offering, "the offer finishes and you are unhurt")
 	dog.process_mode = Node.PROCESS_MODE_DISABLED
 	reset_player()
@@ -633,6 +637,45 @@ func test_save_robustness() -> void:
 	check(not fridge.searched and fridge.contents.size() == 1, "bad container entries are dropped")
 	check(keepsakes.get_placed().is_empty(), "a non-keepsake or broken keepsake entry is dropped")
 	check(not injuries.is_bleeding and injuries.sprain_severity == 1, "bad injury values fall back")
+	clear_test_saves()
+	reset_player()
+
+func test_dog_save() -> void:
+	section("Dogs: save")
+	reset_player()
+	var sm = root.get_node("SaveManager")
+	clear_test_saves()
+	var stray = home.get_node("World/StrayDogA")
+	stray.calm_feedings = 2
+	stray.state = stray.State.FLEE
+	stray.scare_timer = 3.0
+	stray.global_position = stray.home_position + Vector2(25, -10)
+	var stray_at = stray.global_position
+	dog.calm_feedings = dog.feedings_needed()
+	dog.companion = true
+	dog.state = dog.State.FOLLOW
+	dog.global_position = Vector2(170, 130)
+	check(sm.save_game(), "saved with a wary stray and a companion")
+	var saved = read_test_save()["nodes"][sm._key_for(stray)]
+	check(saved.has_all(["companion", "calm_feedings", "state", "scare_timer", "position"]), "a dog saves trust, state and place")
+	reset_player()
+	check(stray.calm_feedings == 0 and not dog.companion, "(reset)")
+	check(sm.load_game() == sm.LoadResult.OK, "loads")
+	check(stray.calm_feedings == 2 and not stray.companion, "a stray's calm feedings survive a save")
+	check(stray.state == stray.State.FLEE and is_equal_approx(stray.scare_timer, 3.0), "a fleeing dog is still fleeing")
+	check(stray.global_position.distance_to(stray_at) < 0.01, "a dog stays where it was")
+	check(dog.companion and dog.state == dog.State.FOLLOW and dog.global_position.distance_to(Vector2(170, 130)) < 0.01,
+			"the companion is still with you")
+	check(not stray._offering and stray.velocity == Vector2.ZERO, "nothing half-done comes back")
+	reset_player()
+	var before = stray.global_position
+	stray.apply_save_data({"state": 99, "position": "here", "calm_feedings": "two", "companion": "yes", "scare_timer": []})
+	check(stray.state == stray._idle_state() and stray.global_position == before and stray.calm_feedings == 0
+			and not stray.companion and stray.scare_timer == 0.0, "a dog's bad save values fall back")
+	stray.apply_save_data({"state": float(stray.State.FOLLOW)})
+	check(stray.state == stray._idle_state(), "following without trust loads as idle")
+	stray.apply_save_data({})
+	check(stray.state == stray._idle_state() and stray.global_position == before, "an empty dog entry keeps it where it is")
 	clear_test_saves()
 	reset_player()
 

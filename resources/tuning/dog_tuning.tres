@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DogTuning" format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/dog_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed = 110.0
+roam_speed_factor = 0.4
+wander_radius = 60.0
+rest_radius = 20.0
+arrive_distance = 4.0
+stuck_seconds = 2.0
+bite_range = 28.0
+bite_damage = 10.0
+bite_cooldown = 1.5
+lose_interest_factor = 1.5
+scare_chance = 0.5
+scare_duration = 6.0
+scare_range = 80.0
+scare_click_cooldown = 1.0
+sprain_chance = 0.2
+click_radius = 20.0
+interact_range = 64.0
+offer_seconds = 6.0
+stray_feedings_needed = 3
+yard_feedings_needed = 2
+tame_hope = 8.0
+follow_stop = 36.0
+follow_speed = 200.0
