@@ -545,10 +545,29 @@ func test_zone_b_layout() -> void:
 	check(box_passes(Vector2(2150, 536), Vector2(2300, 536)) and box_passes(Vector2(2150, 616), Vector2(2300, 616)), "both lanes past it stay open")
 	check(not box_passes(Vector2(2150, 572), Vector2(2300, 572)), "but not through it")
 	# The doorstep.
-	var props := {"Doormat": Vector2(240, -26), "PackedBags": Vector2(284, -30), "WiltedBouquet": Vector2(236, -54), "BackSoonSign": Vector2(160, -44)}
+	var props := {"Doormat": Vector2(240, -26), "WiltedBouquet": Vector2(236, -54), "BackSoonSign": Vector2(160, -44)}
 	for n in props:
 		check(hb.get_node_or_null(n) != null and hb.get_node(n).position == props[n], "%s at the home's door" % n)
-	check(hb.get_node("WiltedBouquet").examine_text != "" and hb.get_node("BackSoonSign").examine_text.contains("BACK SOON"), "the bouquet and the sign can be looked at")
+	check(hb.get_node_or_null("PackedBags") == null, "no packed bags on the doorstep any more")
+	var bouquet = hb.get_node("WiltedBouquet")
+	check(bouquet.examine_text == "The stems have gone brown. Nobody came back for them." and bouquet.keepsake == null and bouquet.note == null
+			and bouquet.get_script() != load("res://scripts/objects/loot_container.gd") and bouquet.get_actions(player).is_empty(), "the bouquet: one Look line, not loot")
+	var sign = hb.get_node("BackSoonSign")
+	check(sign.note != null and sign.note.title == "A sign" and sign.note.body == "Back soon." and sign.lore_id != "" and sign.keepsake == null, "the sign is a note: \"A sign\" / \"Back soon.\"")
+	var disc = player.discoveries
+	var had_found: bool = disc.has_found(sign.lore_id)
+	var notes_before: int = disc.notes.size()
+	sign.interact(player)
+	var panel = home.get_tree().get_first_node_in_group("note_panel")
+	check(panel != null and panel.visible and panel._title.text == "A sign", "reading it opens the NotePanel titled \"A sign\"")
+	check(disc.has_found(sign.lore_id) and disc.notes.has(sign.note), "and counts as a lore discovery")
+	panel.close()
+	if not had_found:
+		disc.found.erase(sign.lore_id)
+	if disc.notes.size() > notes_before:
+		disc.notes.erase(sign.note)
+	for n in ["BackSoonSign", "WiltedBouquet"]:
+		check(hb.get_node(n).find_children("*", "StaticBody2D", true, false).is_empty() and hb.get_node(n) is Area2D, "%s blocks nothing" % n)
 	check(box_passes(Vector2(1640, 650), Vector2(1640, 700)), "and they leave the door clear")
 
 func test_zone_b() -> void:
@@ -594,9 +613,9 @@ func test_zone_b() -> void:
 	var lore := 0
 	for building in [home_b.get_parent(), house_b.get_parent()]:
 		for child in building.get_children():
-			if child.get("lore_id") != null and child.lore_id != "":
+			if child.get("lore_id") != null and child.lore_id != "" and not child.lore_id.begins_with("zone_b_"):
 				lore += 1
-	check(lore == 0, "no zone A lore copied into zone B")
+	check(lore == 0, "no zone A lore copied into zone B (its own zone_b_ lore only)")
 	var spawn: Vector2 = home_b.spawn_point()
 	var point = PhysicsPointQueryParameters2D.new()
 	point.position = spawn

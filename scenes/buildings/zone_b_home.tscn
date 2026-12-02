@@ -40,13 +40,13 @@
 
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/doormat_iso.png" id="zb_doormat"]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/iso/packed_bags_iso.png" id="zb_bags"]
-
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/wilted_bouquet_iso.png" id="zb_bouquet"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/back_soon_sign_iso.png" id="zb_sign"]
 
 [ext_resource type="Script" path="res://scripts/objects/examinable.gd" id="zb_examinable"]
+
+[ext_resource type="Resource" path="res://resources/lore/zone_b_back_soon_sign.tres" id="zb_sign_note"]
 
 [ext_resource type="Script" path="res://scripts/objects/bed.gd" id="zb_bed"]
 
@@ -77,9 +77,6 @@ size = Vector2(232, 16)
 
 [sub_resource type="RectangleShape2D" id="Rect_72x16"]
 size = Vector2(72, 16)
-
-[sub_resource type="RectangleShape2D" id="zb_Rect_28x20"]
-size = Vector2(28, 20)
 
 [sub_resource type="RectangleShape2D" id="zb_Rect_16x10"]
 size = Vector2(16, 10)
@@ -309,25 +306,11 @@ texture = ExtResource("zb_doormat")
 script = ExtResource("9")
 flat = true
 
-[node name="PackedBags" type="Area2D" parent="."]
-input_pickable = false
-position = Vector2(284, -30)
-script = ExtResource("zb_examinable")
-examine_text = "Two bags packed and set by the door, ready to carry.\nWhoever packed them meant to come back for them."
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PackedBags"]
-shape = SubResource("zb_Rect_28x20")
-
-[node name="Sprite2D" type="Sprite2D" parent="PackedBags"]
-texture = ExtResource("zb_bags")
-script = ExtResource("9")
-visual_offset = Vector2(0, -6)
-
 [node name="WiltedBouquet" type="Area2D" parent="."]
 input_pickable = false
 position = Vector2(236, -54)
 script = ExtResource("zb_examinable")
-examine_text = "Flowers in cellophane, left on the step. They went brown a long time ago."
+examine_text = "The stems have gone brown. Nobody came back for them."
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WiltedBouquet"]
 shape = SubResource("zb_Rect_16x10")
@@ -341,7 +324,8 @@ visual_offset = Vector2(0, -3)
 input_pickable = false
 position = Vector2(160, -44)
 script = ExtResource("zb_examinable")
-examine_text = "A square of cardboard propped by the door. BACK SOON, in marker."
+lore_id = "zone_b_back_soon_sign"
+note = ExtResource("zb_sign_note")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BackSoonSign"]
 shape = SubResource("zb_Rect_12x8")
