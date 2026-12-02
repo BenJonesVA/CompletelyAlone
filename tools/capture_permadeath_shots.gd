@@ -34,10 +34,15 @@ func _initialize() -> void:
 	await frames(20)
 	es = game.end_screen
 	# Zone B and the road there.
-	for spot in [["00a_connector", Vector2(1100, 626)], ["00b_zone_b_street_west", Vector2(1560, 600)], ["00c_zone_b_street_east", Vector2(1960, 600)], ["00d_zone_b_home", Vector2(1560, 860)], ["00e_zone_b_house", Vector2(1950, 860)]]:
+	for spot in [["00a_connector", Vector2(1100, 626)], ["00b_zone_b_street_west", Vector2(1560, 600)], ["00c_zone_b_street_east", Vector2(1960, 600)], ["00d_zone_b_home", Vector2(1500, 880)], ["00e_zone_b_house", Vector2(1950, 860)], ["00f_zone_b_home_night", Vector2(1500, 880)]]:
 		player.global_position = spot[1]
+		if spot[0].ends_with("night"):
+			tm.time_of_day = 23.0
+			tm.time_changed.emit(23.0, tm.day)
 		await frames(12)
 		await save(spot[0])
+	tm.time_of_day = 12.0
+	tm.time_changed.emit(12.0, tm.day)
 	player.global_position = Vector2(300, 590)
 	game.get_node("LifeState").collapses = 1
 	player.survival_stats.thirst = 0.0

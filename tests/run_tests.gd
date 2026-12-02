@@ -325,6 +325,62 @@ func test_zone_b() -> void:
 	var east = PhysicsRayQueryParameters2D.create(Vector2(2100, 584), Vector2(2400, 584))
 	east.exclude = [player.get_rid()]
 	check(not space.intersect_ray(east).is_empty(), "and zone B's street ends in a fence")
+	# The houses.
+	var home_b = place_by_id("zone_b_home")
+	var house_b = place_by_id("zone_b_house")
+	check(home_b != null and home_b.survivor_home and home_b.zone_id == "zone_b" and home_b.indoors, "zone B has a survivor home")
+	check(house_b != null and house_b.zone_id == "zone_b" and not house_b.survivor_home, "and a second house")
+	var bed_b = home_b.get_parent().get_node("Bed")
+	check(home_b.contains(bed_b.global_position), "with a bed in it")
+	var containers := 0
+	var unsearched := 0
+	for building in [home_b.get_parent(), house_b.get_parent()]:
+		for child in building.get_children():
+			if child.get("loot_table") != null and child.get("searched") != null:
+				containers += 1
+				if not child.searched:
+					unsearched += 1
+	check(containers >= 6 and unsearched == containers, "its containers start unlooted (%d)" % containers)
+	var lore := 0
+	for building in [home_b.get_parent(), house_b.get_parent()]:
+		for child in building.get_children():
+			if child.get("lore_id") != null and child.lore_id != "":
+				lore += 1
+	check(lore == 0, "no zone A lore copied into zone B")
+	var spawn: Vector2 = home_b.spawn_point()
+	var point = PhysicsPointQueryParameters2D.new()
+	point.position = spawn
+	point.collide_with_areas = true
+	point.exclude = [player.get_rid()]
+	var in_the_way := []
+	for hit in space.intersect_point(point):
+		if not hit.collider.is_in_group("place"):
+			in_the_way.append(hit.collider.name)
+	check(home_b.contains(spawn) and in_the_way.is_empty(), "the spawn point is inside, clear of furniture %s" % str(in_the_way))
+	# Death in zone A wakes in zone B, and the reverse.
+	var life = home.get_node("LifeState")
+	var holder = home.get_node("World/Remains")
+	var DC = load("res://scripts/life/death_cause.gd")
+	clear_test_saves()
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	player.global_position = Vector2(300, 590)
+	home.handoff(DC.make("thirst"))
+	check(life.home_place_id == "zone_b_home" and life.zone_id == "zone_b", "death in zone A: the next survivor's home is in zone B")
+	check(home_b.contains(player.global_position) and home_b.is_home and not place_by_id("home").is_home, "they wake there; Sam's house is no longer home")
+	player.global_position = Vector2(1700, 600)
+	home.handoff(DC.make("hunger"))
+	check(life.home_place_id == "home" and life.zone_id == "zone_a", "death in zone B: the next one wakes in zone A")
+	check(place_by_id("home").contains(player.global_position) and not home_b.is_home, "in the house in zone A")
+	var zones := []
+	for body in holder.get_bodies():
+		zones.append(body["zone_id"])
+	check(zones == ["zone_a", "zone_b"], "each body remembers its zone")
+	holder.apply_bodies([])
+	life.reset_to_first_life()
+	reset_player()
+	clear_test_saves()
 
 func test_end_screen() -> void:
 	section("End screen")

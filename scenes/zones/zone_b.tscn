@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/world/iso_walls.gd" id="walls"]
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/fence_iso.png" id="fence"]
 [ext_resource type="Script" path="res://scripts/world/place.gd" id="place"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/zone_b_home.tscn" id="home"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/zone_b_house.tscn" id="house"]
 
 [sub_resource type="RectangleShape2D" id="Rect_320x16"]
 size = Vector2(320, 16)
@@ -136,3 +138,9 @@ zone_id = "zone_b"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Street/Place"]
 shape = SubResource("Rect_800x256")
+
+[node name="Home" parent="." instance=ExtResource("home")]
+position = Vector2(1400, 728)
+
+[node name="House" parent="." instance=ExtResource("house")]
+position = Vector2(1792, 728)
