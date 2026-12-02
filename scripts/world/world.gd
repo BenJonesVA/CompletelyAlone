@@ -152,6 +152,7 @@ func _on_player_knocked_out() -> void:
 func _on_health_zero() -> void:
 	if life_state.collapses < SURVIVABLE_COLLAPSES:
 		life_state.collapses += 1
+		Audio.play("collapse")
 		if skip_presentation:
 			_recover_from_collapse()
 		else:
@@ -167,6 +168,7 @@ func home_spawn_point() -> Vector2:
 ## Death: the body stays, the life ends and someone else wakes up elsewhere.
 func _end_life(cause: Dictionary) -> void:
 	life_ended.emit(cause)
+	Audio.play("death")
 	if skip_presentation:
 		handoff(cause, _pending_asleep)
 		return

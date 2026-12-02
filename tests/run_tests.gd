@@ -771,12 +771,16 @@ func test_collapse_vs_death() -> void:
 	var ended := []
 	var on_end := func(cause): ended.append(cause)
 	home.life_ended.connect(on_end)
+	var audio = root.get_node("Audio")
+	var collapse_stings: int = audio.count("collapse")
+	var death_stings: int = audio.count("death")
 	# First time at zero: collapse, wake at this life's home, counted.
 	player.global_position = Vector2(200, 600)
 	var before_hours = tm.get_total_hours()
 	stats.drain_health(500.0)
 	await process_frame
 	check(life.collapses == 1 and ended.is_empty(), "the first zero-health in a life is a collapse, and counted")
+	check(audio.count("collapse") == collapse_stings + 1 and audio.count("death") == death_stings, "the collapse sting plays (MUST 4), not the death one")
 	check(stats.health == 100.0 and player.global_position == life.get_home_place().spawn_point(), "you wake at home")
 	check(tm.get_total_hours() - before_hours >= home.KNOCKED_OUT_HOURS - 0.01, "8 hours later")
 	# Second time: death, with the cause taken before cleanup.
@@ -785,6 +789,7 @@ func test_collapse_vs_death() -> void:
 	await process_frame
 	check(ended.size() == 1 and ended[0]["id"] == "bleeding" and ended[0]["text"] == "The bleeding didn't stop.", "the second is death, cause recorded (%s)" % str(ended))
 	check(stats.health == 100.0 and life.id == 2 and life.survivor_name != "Sam", "and someone else carries on")
+	check(audio.count("death") == death_stings + 1 and audio.count("collapse") == collapse_stings + 1, "the death sting plays once")
 	home.get_node("World/Remains").apply_bodies([])
 	life.reset_to_first_life()
 	clear_test_saves()
