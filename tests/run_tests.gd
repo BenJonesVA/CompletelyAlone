@@ -108,6 +108,7 @@ func _initialize() -> void:
 	test_legibility()
 	test_night_lights()
 	test_short_walls()
+	test_wall_fade_rules()
 
 	clear_test_saves()
 	print("FAILURES: ", failures)
@@ -987,6 +988,40 @@ func test_short_walls() -> void:
 			if sprite.offset != Vector2(0, 8):
 				misplaced += 1
 	check(wall_sprites > 0 and misplaced == 0, "every short wall sprite sits at offset (0,8): %d sprites" % wall_sprites)
+
+func test_wall_fade_rules() -> void:
+	section("Wall fade rules")
+	var walls = load("res://scripts/world/iso_walls.gd")
+	var feet := Vector2(100, 200)
+	# Outdoors: an ellipse in front of the player.
+	check(walls.fade_target(feet + Vector2(0, 40), feet, false) == walls.FADED_ALPHA_OUTDOORS, "outdoors: a wall just in front fades to 0.18")
+	check(walls.fade_target(feet + Vector2(90, 5), feet, false) == walls.FADED_ALPHA_OUTDOORS, "outdoors: wide to the side, level with you, still fades")
+	check(walls.fade_target(feet + Vector2(90, 60), feet, false) == 1.0, "outdoors: the ellipse corner stays solid")
+	check(walls.fade_target(feet + Vector2(0, 150), feet, false) == 1.0, "outdoors: well in front, clear of the ellipse")
+	check(walls.fade_target(feet + Vector2(0, -20), feet, false) == 1.0, "outdoors: walls behind you stay solid")
+	# Indoors: everything in front of the feet, however far.
+	check(walls.fade_target(feet + Vector2(0, 100), feet, true) == walls.FADED_ALPHA_INDOORS, "indoors: a far front wall fades to 0.15")
+	check(walls.fade_target(feet + Vector2(-120, 30), feet, true) == walls.FADED_ALPHA_INDOORS, "indoors: and a partition across the room")
+	check(walls.fade_target(feet + Vector2(0, -7), feet, true) == walls.FADED_ALPHA_INDOORS, "indoors: level with you counts as in front")
+	check(walls.fade_target(feet + Vector2(0, -40), feet, true) == 1.0, "indoors: back walls stay solid")
+	check(walls.FADE_SPEED_OUT > walls.FADE_SPEED_IN, "fades out faster than back in")
+	# The real thing: standing in the player's house fades its front wall.
+	var player = home.get_node("World/Player")
+	var saved_pos = player.global_position
+	var art = home.get_node("World/PlayerHouse/WallArt")
+	player.global_position = home.get_node("World/PlayerHouse").global_position + Vector2(160, 100)
+	art._player = player
+	check(art.player_is_inside(), "the player's house knows the player is home")
+	for i in 40:
+		art._process(0.05)
+	var low := 0
+	for sprite in art._sprites:
+		if sprite.modulate.a < 0.2:
+			low += 1
+	check(low > 0 and art._min_alpha <= 0.16, "indoors the front walls are faded (%d sprites, min %.2f)" % [low, art._min_alpha])
+	player.global_position = saved_pos
+	for i in 60:
+		art._process(0.05)
 
 func test_night_lights() -> void:
 	section("Night lights")

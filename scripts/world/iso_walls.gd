@@ -8,18 +8,36 @@ extends Node2D
 ## hidden behind a wall, and any wall standing between the camera and the
 ## player fades out (Zomboid-style) so you can always see yourself and the
 ## room you're in.
+##
+## Two fade rules (Visual Style Guide v1):
+##  - Indoors (the player is inside this building's Place): every wall of the
+##    building that is in front of the player's feet fades -- shell and
+##    partitions -- so the whole room shows, not a patch of it.
+##  - Outdoors: walls inside an ellipse in front of the player fade, so you
+##    can see yourself against a house you're walking past.
 
 @export var wall_texture: Texture2D
 ## The StaticBody2D whose RectangleShape2D children are the walls.
 @export var walls_path: NodePath = ^"../Walls"
 @export var spacing := 32.0
 @export var fades := true
+## The building's Place, which says whether the player is inside it.
+@export var place_path: NodePath = ^"../Place"
 
-## Screen-space box in front of the player in which walls fade.
-const FADE_HALF_WIDTH := 56.0
-const FADE_DEPTH := 72.0
-const FADED_ALPHA := 0.3
-const FADE_SPEED := 8.0
+## Outdoors: walls fade inside the screen-space ellipse
+## |dx| / FADE_HALF_WIDTH + max(dy, 0) / FADE_DEPTH < 1 with dy > -FADE_BEHIND,
+## where d is the wall's offset from the player's feet.
+const FADE_HALF_WIDTH := 96.0
+const FADE_DEPTH := 140.0
+const FADE_BEHIND := 8.0
+const FADED_ALPHA_OUTDOORS := 0.18
+## Indoors: every wall of the building whose y is below the player's feet
+## minus this much (so a wall just level with you stays solid).
+const INDOOR_FADE_MARGIN := 8.0
+const FADED_ALPHA_INDOORS := 0.15
+## Exponential-lerp rates: ~0.18 s to faded, ~0.28 s back to solid.
+const FADE_SPEED_OUT := 12.0
+const FADE_SPEED_IN := 7.0
 ## The wall cubes are 40x44 (cropped from 40x60: Visual Style Guide v1). The
 ## sprite is centred on the projected ground point, so the shorter art is
 ## pushed down by half the 16 px that was cut to keep the bottom diamond on
@@ -30,6 +48,9 @@ const WALL_ART_OFFSET := Vector2(0, 8)
 const FADE_SKIP_MARGIN := 48.0
 
 var _sprites: Array[Sprite2D] = []
+var _place: Node
+## Lowest sprite alpha as of the last update, for the player outline.
+var _min_alpha := 1.0
 var _player: Node2D
 ## Screen-space bounds of the sprites, grown by the fade box: a player
 ## outside it can't fade any of them.
@@ -39,6 +60,7 @@ var _all_opaque := true
 func _ready() -> void:
 	# Deferred: global transforms are settled and VisualLayer can take
 	# children once the scene tree has finished building.
+	add_to_group("iso_walls")
 	call_deferred("_build")
 
 ## Logical-space rectangles of every wall shape.
@@ -67,6 +89,7 @@ func _build() -> void:
 			_fade_bounds = _fade_bounds.expand(sprite.global_position)
 		_fade_bounds = _fade_bounds.grow_individual(FADE_HALF_WIDTH + FADE_SKIP_MARGIN, FADE_SKIP_MARGIN,
 				FADE_HALF_WIDTH + FADE_SKIP_MARGIN, FADE_DEPTH + FADE_SKIP_MARGIN)
+	_place = get_node_or_null(place_path)
 
 func _tile_wall(rect: Rect2, parent: Node) -> void:
 	var horizontal := rect.size.x >= rect.size.y
@@ -87,6 +110,21 @@ func _tile_wall(rect: Rect2, parent: Node) -> void:
 		sprite.global_position = IsoProjection.project(logical)
 		_sprites.append(sprite)
 
+## True while the player stands inside this building.
+func player_is_inside() -> bool:
+	return _place != null and _place.indoors and is_instance_valid(_player) \
+			and _place.contains(_player.global_position)
+
+## The alpha a wall at a screen position should settle at. `reference` is the
+## projected position of whatever must stay visible (the player's feet).
+static func fade_target(wall_pos: Vector2, reference: Vector2, indoors: bool) -> float:
+	var d := wall_pos - reference
+	if indoors:
+		return FADED_ALPHA_INDOORS if d.y > -INDOOR_FADE_MARGIN else 1.0
+	if d.y > -FADE_BEHIND and absf(d.x) / FADE_HALF_WIDTH + maxf(d.y, 0.0) / FADE_DEPTH < 1.0:
+		return FADED_ALPHA_OUTDOORS
+	return 1.0
+
 func _process(delta: float) -> void:
 	if not fades:
 		return
@@ -101,11 +139,13 @@ func _process(delta: float) -> void:
 			for sprite in _sprites:
 				sprite.modulate.a = 1.0
 			_all_opaque = true
+			_min_alpha = 1.0
 		return
 	_all_opaque = false
-	var blend: float = clamp(FADE_SPEED * delta, 0.0, 1.0)
+	var indoors := player_is_inside()
+	_min_alpha = 1.0
 	for sprite in _sprites:
-		var d := sprite.global_position - player_screen
-		var in_front := d.y > 0.0 and d.y < FADE_DEPTH and absf(d.x) < FADE_HALF_WIDTH
-		var target := FADED_ALPHA if in_front else 1.0
-		sprite.modulate.a = lerpf(sprite.modulate.a, target, blend)
+		var target := fade_target(sprite.global_position, player_screen, indoors)
+		var speed := FADE_SPEED_OUT if target < sprite.modulate.a else FADE_SPEED_IN
+		sprite.modulate.a = lerpf(sprite.modulate.a, target, clampf(speed * delta, 0.0, 1.0))
+		_min_alpha = minf(_min_alpha, sprite.modulate.a)

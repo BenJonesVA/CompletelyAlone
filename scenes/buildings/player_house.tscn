@@ -96,6 +96,7 @@ shape = SubResource("Rect_16x256")
 script = ExtResource("3")
 wall_texture = ExtResource("4")
 fades = true
+place_path = NodePath("../Home")
 
 [node name="Fridge" type="Area2D" parent="."]
 input_pickable = false
