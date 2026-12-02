@@ -117,6 +117,7 @@ func _initialize() -> void:
 	test_save_v2()
 	test_life_meta()
 	test_life_journal()
+	test_flavor_cooldown()
 	test_sams_note()
 	test_previous_selves()
 	test_rng()
@@ -151,6 +152,7 @@ func reset_player() -> void:
 	stats.hunger = 100.0
 	stats.thirst = 100.0
 	stats.fatigue = 100.0
+	root.get_node("Notifier").reset()
 	# Every test's collapse is the life's first (permadeath: the second kills).
 	home.get_node("LifeState").collapses = 0
 	player.global_position = Vector2(160, 112)
@@ -1787,6 +1789,73 @@ func test_life_journal() -> void:
 	check(journal.entries.size() == 1 and journal.entries[0]["text"] == "fine", "bad entries are dropped")
 	journal.clear_all()
 	clear_test_saves()
+
+## Mood and hope flavour lines don't repeat until the cooldown has passed;
+## injuries, death and discoveries are never held back. A suppressed
+## thought is not stored in the life journal.
+func test_flavor_cooldown() -> void:
+	section("Flavour-line cooldown")
+	var n = root.get_node("Notifier")
+	var tm = root.get_node("TimeManager")
+	var journal = player.get_node("Journal")
+	reset_player()
+	var saved_day: int = tm.day
+	var saved_tod: float = tm.time_of_day
+	journal.clear_all()
+	var heard: Array = []
+	var listen := func(t): heard.append(t)
+	n.message.connect(listen)
+	var line: String = hope.GOOD_THOUGHTS[0]
+	var other: String = hope.GOOD_THOUGHTS[1]
+	check(n.send_flavor(line) and heard == [line] and journal.entries.size() == 1, "a flavour line is spoken and stored")
+	check(not n.send_flavor(line) and heard == [line] and journal.entries.size() == 1, "the same line back to back is held back, and not stored")
+	check(n.send_flavor(other) and heard == [line, other] and journal.entries.size() == 2, "a different thought still gets through")
+	check(not n.send_flavor(line), "and the first stays quiet for the cooldown, even if it isn't the last line")
+	# Advance almost the cooldown: still quiet.
+	tm._advance(n.FLAVOR_COOLDOWN_HOURS - 0.01)
+	check(not n.send_flavor(line), "still quiet just before the cooldown ends")
+	tm._advance(0.02)
+	check(n.send_flavor(line) and heard[-1] == line and journal.entries.size() == 3, "and spoken again once the cooldown has passed")
+	# HopeState picks another line rather than going quiet.
+	heard.clear()
+	journal.clear_all()
+	n.reset()
+	check(n.send_flavor(line), "first thought spoken")
+	hope._send_thought(hope.GOOD_THOUGHTS)
+	check(heard.size() == 2 and heard[1] != line and hope.GOOD_THOUGHTS.has(heard[1]), "HopeState picks a different thought rather than repeating or going quiet")
+	# Every line in the pool on cooldown: nothing is said.
+	n.reset()
+	heard.clear()
+	journal.clear_all()
+	for thought in hope.GOOD_THOUGHTS:
+		n.send_flavor(thought)
+	heard.clear()
+	hope._send_thought(hope.GOOD_THOUGHTS)
+	check(heard.is_empty() and journal.entries.size() == 3, "if every thought is cooling down, none is spoken or stored")
+	# Important lines are never suppressed, even when they repeat.
+	heard.clear()
+	journal.clear_all()
+	n.reset()
+	var injury := "The dog bites you! You're bleeding."
+	var death := "Your legs give way."
+	var discovery := "There was a voice on the radio. The same words, over and over."
+	n.send(injury)
+	n.send(injury)
+	n.send(death)
+	n.send(death)
+	n.send(discovery)
+	n.send(discovery)
+	check(heard == [injury, injury, death, death, discovery, discovery], "injuries, death and discoveries always get through, even twice in a row")
+	check(journal.entries.size() == 6, "and all of them are stored")
+	# A flavour line whose text collides with an important one is still the flavour path.
+	# (Coverage: send() does not put the line on the flavour cooldown.)
+	n.send_flavor(injury)
+	check(heard.size() == 7, "send_flavor is a separate path; an important line didn't start its cooldown")
+	n.message.disconnect(listen)
+	journal.clear_all()
+	n.reset()
+	tm.day = saved_day
+	tm.time_of_day = saved_tod
 
 func test_sams_note() -> void:
 	section("Sam's note")

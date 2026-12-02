@@ -1,10 +1,12 @@
 class_name LifeJournal
 extends Node
 
-## What this life went through, in its own words: every Notifier line, with
-## the world hour it happened (permadeath spec v1 §2.4). Saved with the life,
-## cleared when the life ends. The HUD feed stays a short four-line view; this
-## is the record a previous self's remains quote from.
+## What this life went through, in its own words: every Notifier line that
+## was actually spoken, with the world hour it happened (permadeath spec v1
+## §2.4). A hope thought held back by the flavour cooldown is not stored —
+## the remains note should only quote what appeared. Saved with the life,
+## cleared when the life ends. The HUD feed is a short view of the same
+## spoken lines.
 
 const MAX_ENTRIES := 80
 const SNAPSHOT_LINES := 8

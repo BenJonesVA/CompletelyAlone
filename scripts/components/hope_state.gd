@@ -241,7 +241,7 @@ func feel(id: String, amount: float, onset := 0.5, fade := 4.0) -> float:
 		felt *= ANHEDONIA[stage()] * pow(REPEAT_DECAY, _recent_count(id, now))
 		feel_counts[id] = {"count": _recent_count(id, now) + 1.0, "last": now}
 		if felt >= GOOD_THOUGHT_MIN:
-			Notifier.send(Rng.pick(GOOD_THOUGHTS))
+			_send_thought(GOOD_THOUGHTS)
 	if absf(felt) < 0.01:
 		return 0.0
 	effects.append({"id": id, "total": felt, "onset": maxf(onset, 0.01), "fade": maxf(fade, 0.01), "start": now})
@@ -308,7 +308,7 @@ func _reminder(place: Node) -> void:
 			continue
 		_reminder_hours[lore_id] = now
 		feel("reminder_" + lore_id, grief_weight(lore_id) * REMINDER_SHARE, 0.5, 12.0)
-		Notifier.send("You can't stop thinking about what's in here.")
+		Notifier.send_flavor("You can't stop thinking about what's in here.")
 
 func _on_discovered(lore_id: String) -> void:
 	if lore_id == "":
@@ -384,8 +384,7 @@ func _advance_at(hours: float, asleep: bool, now: float) -> void:
 		_schedule_thought()
 		var s := stage()
 		if s > Stage.STEADY:
-			var pool: Array = LOW_THOUGHTS[s - 1]
-			Notifier.send(Rng.pick(pool))
+			_send_thought(LOW_THOUGHTS[s - 1])
 
 ## Hope per hour from your situation right now, before mood effects.
 func get_drift(asleep: bool) -> float:
@@ -491,8 +490,18 @@ func _check_stage() -> void:
 	if s == _stage:
 		return
 	_stage = s
-	Notifier.send(STAGE_THOUGHTS[s])
+	_send_thought([STAGE_THOUGHTS[s]])
 	hope_changed.emit(s)
+
+## A hope thought, skipping any line still in its cooldown so a repeated
+## pick does not go quiet when another line is free.
+func _send_thought(pool: Array) -> void:
+	var open: Array = []
+	for line in pool:
+		if Notifier.can_send_flavor(line):
+			open.append(line)
+	if not open.is_empty():
+		Notifier.send_flavor(Rng.pick(open))
 
 func _schedule_thought() -> void:
 	_next_thought_hour = TimeManager.get_total_hours() + Rng.randf_range(THOUGHT_MIN_HOURS, THOUGHT_MAX_HOURS)

@@ -279,6 +279,7 @@ func _reset_life_systems() -> void:
 	player.discoveries.found.clear()
 	player.discoveries.notes.clear()
 	player.journal.clear_all()
+	Notifier.reset()
 	var kit: Array = []
 	for path in STARTER_KIT:
 		kit.append({"path": path, "count": 1})

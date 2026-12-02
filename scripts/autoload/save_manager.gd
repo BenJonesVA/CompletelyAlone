@@ -101,6 +101,7 @@ func new_game() -> void:
 	if life != null:
 		life.reset_to_first_life()
 	TimeManager.reset()
+	Notifier.reset()
 	print("[DEBUG] New game: save cleared, reloading scene.")
 	get_tree().reload_current_scene()
 
