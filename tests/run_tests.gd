@@ -78,6 +78,7 @@ func _initialize() -> void:
 	await test_dog_waits()
 	await test_clock_paused_on_end_screen()
 	await test_critical_overlay()
+	await test_edge_fog()
 	test_food_still_instant()
 	await test_timed_steps_and_stop()
 	test_infection_severity_gate()
@@ -645,6 +646,64 @@ func test_critical_overlay() -> void:
 	life.reset_to_first_life()
 	reset_player()
 	clear_test_saves()
+
+## Style guide P1: mist at the map's edges, both zones, warm by day.
+func test_edge_fog() -> void:
+	section("Edge fog")
+	var fog = home.get_node_or_null("EdgeFog")
+	check(fog != null, "Game/EdgeFog exists")
+	if fog == null:
+		return
+	var visual = home.get_node("VisualLayer")
+	check(fog.get_index() > visual.get_index() and fog.z_index > 0, "drawn above VisualLayer (under the HUD's layer)")
+	check(fog.light_mask == 0, "lights don't brighten it")
+	var in_b := 0
+	for r in fog.rects:
+		if r.position.x >= 1040.0:
+			in_b += 1
+	check(fog.rects.size() >= 12 and in_b >= 6, "built from every floor, zone B and the road included (%d floors, %d east)" % [fog.rects.size(), in_b])
+	var clear_spots := {
+		"zone A street": Vector2(160, 584),
+		"Sam's bed": home.get_node("World/PlayerHouse/Bed").global_position,
+		"the yard": Vector2(160, 340),
+		"House 3's back room": Vector2(640 + 250, 728 + 230),
+		"the road to zone B": Vector2(1200, 584),
+		"zone B street": Vector2(1760, 584),
+		"zone B home's bed": home.get_node("World/ZoneB/Home/Bed").global_position,
+		"zone B house": Vector2(1792 + 160, 728 + 128),
+		"House 2's front door": Vector2(200, 720),
+		"the yard gate": Vector2(160, 448),
+		"Sam's front wall": Vector2(160, 232),
+		"zone B home's door": Vector2(1560, 720),
+	}
+	for spot in clear_spots:
+		check(fog.alpha_at(clear_spots[spot]) == 0.0, "no mist at %s" % spot)
+	var misty := {
+		"north of Sam's house": Vector2(160, -120),
+		"west of zone A": Vector2(-1000, 584),
+		"east of zone B": Vector2(2400, 584),
+		"north of zone B's street": Vector2(1760, 400),
+		"beside the road to zone B": Vector2(1200, 470),
+		"south of zone B's houses": Vector2(1900, 1050),
+		"between zone A's houses, past the fence": Vector2(-100, 790),
+		"far off the map": Vector2(5000, 5000),
+	}
+	for spot in misty:
+		check(fog.alpha_at(misty[spot]) >= 0.99, "solid mist %s" % spot)
+	var edge: float = fog.alpha_at(Vector2(-712, 584))
+	check(edge > 0.0 and edge < 1.0, "it fades in over the last of the ground (%.2f at the west edge)" % edge)
+	# Colours: the guide's mist after the world's ambient multiplies them.
+	var mat = fog.material
+	fog.set_colors(0.0, home.DAY_COLOR)
+	var near_day: Color = mat.get_shader_parameter("near_color") * home.DAY_COLOR
+	var far_day: Color = mat.get_shader_parameter("far_color") * home.DAY_COLOR
+	check(near_day.is_equal_approx(fog.DAY_NEAR) and far_day.is_equal_approx(fog.DAY_FAR), "warm day mist: near #847E78, far #4A4642")
+	fog.set_colors(1.0, home.NIGHT_COLOR)
+	var near_night: Color = mat.get_shader_parameter("near_color") * home.NIGHT_COLOR
+	var far_night: Color = mat.get_shader_parameter("far_color") * home.NIGHT_COLOR
+	check(near_night.is_equal_approx(fog.NIGHT_NEAR) and far_night.is_equal_approx(fog.NIGHT_FAR), "night mist: near #10192B, far #080B14")
+	check(home.DAY_FOG_COLOR.is_equal_approx(fog.DAY_FAR) and home.NIGHT_FOG_COLOR.is_equal_approx(fog.NIGHT_FAR), "the clear colour is the far mist")
+	home._update_lighting()
 
 func test_end_screen() -> void:
 	section("End screen")

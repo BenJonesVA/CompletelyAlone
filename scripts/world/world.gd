@@ -20,8 +20,9 @@ const NIGHT_COLOR := Color(0.42, 0.52, 0.80, 1)
 ## The clear colour shows past the map edge (the camera has no limits). It
 ## follows the same lerp as fog -- never pure black, and never lighter than
 ## the lit ground at night.
-const DAY_FOG_COLOR := Color(0.263, 0.294, 0.322, 1) # #434B52
-const NIGHT_FOG_COLOR := Color(0.031, 0.043, 0.078, 1) # #080B14
+## The far mist (EdgeFog's far colours): warm day mist #4A4642, night #080B14.
+const DAY_FOG_COLOR := Color("4A4642")
+const NIGHT_FOG_COLOR := Color("080B14")
 const KNOCKED_OUT_STAT_PENALTY := 20.0
 const KNOCKED_OUT_HOURS := 8.0
 
@@ -43,6 +44,7 @@ var end_screen: CanvasLayer
 @onready var player: Player = $World/Player
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var life_state: Node = $LifeState
+@onready var edge_fog: ColorRect = get_node_or_null("EdgeFog")
 
 ## Why health reached 0, taken at that moment (before any cleanup).
 var _pending_cause: Dictionary = {}
@@ -85,6 +87,8 @@ func _update_lighting() -> void:
 	var darkness := TimeManager.get_darkness()
 	canvas_modulate.color = DAY_COLOR.lerp(NIGHT_COLOR, darkness)
 	RenderingServer.set_default_clear_color(DAY_FOG_COLOR.lerp(NIGHT_FOG_COLOR, darkness))
+	if edge_fog != null:
+		edge_fog.set_colors(darkness, canvas_modulate.color)
 
 ## Deferred: a collapse can happen in the middle of a TimeManager.sleep()
 ## (an infection killing you in your sleep), and recovering itself sleeps.

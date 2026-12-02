@@ -34,6 +34,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/iso/stray_dog_iso.png" id="30"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="31"]
 [ext_resource type="PackedScene" path="res://scenes/zones/zone_b.tscn" id="zone_b"]
+[ext_resource type="Script" path="res://scripts/world/edge_fog.gd" id="edge_fog"]
 
 [sub_resource type="RectangleShape2D" id="Rect_720x16"]
 size = Vector2(720, 16)
@@ -430,5 +431,9 @@ visual_offset = Vector2(0, -8)
 
 [node name="VisualLayer" type="Node2D" parent="."]
 y_sort_enabled = true
+
+[node name="EdgeFog" type="ColorRect" parent="."]
+mouse_filter = 2
+script = ExtResource("edge_fog")
 
 [node name="HUD" parent="." instance=ExtResource("31")]
