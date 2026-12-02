@@ -74,6 +74,7 @@ func _initialize() -> void:
 		home.get_node("World/" + stray).process_mode = Node.PROCESS_MODE_DISABLED
 
 	test_dev_save_guard()
+	test_audio_credits()
 	await test_collapse_edge_cases()
 	await test_collapse_vs_death()
 	await test_handoff()
@@ -196,6 +197,36 @@ func test_dev_save_guard() -> void:
 				missing.append(dir.path_join(file))
 	check(missing.is_empty(), "every tools/*.gd and tests/*.gd starts _initialize with DevSaveGuard.apply %s" % str(missing))
 	check(FileAccess.file_exists("res://tools/backup_saves.sh"), "tools/backup_saves.sh backs the user data up before manual runs")
+
+## MUST 4: every sound is CC0 and credited in docs/audio-credits.md.
+func test_audio_credits() -> void:
+	section("Audio credits")
+	var credits := FileAccess.get_file_as_string("res://docs/audio-credits.md")
+	check(not credits.is_empty(), "docs/audio-credits.md exists")
+	var files: Array = []
+	var dirs: Array = ["res://assets/audio"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			dirs.append(d.path_join(sub))
+		for f in DirAccess.get_files_at(d):
+			if f.get_extension() in ["ogg", "wav", "mp3"]:
+				files.append(d.path_join(f).trim_prefix("res://"))
+	check(files.size() >= 18, "the sounds are in assets/audio (%d files)" % files.size())
+	var bad: Array = []
+	for f in files:
+		var row := ""
+		for line in credits.split("\n"):
+			if line.begins_with("| " + f + " |"):
+				row = line
+		if row.is_empty() or not (" CC0 " in row) or not ("https://" in row):
+			bad.append(f)
+	check(bad.is_empty(), "every file has a credits row with its CC0 licence and source URL %s" % str(bad))
+	var by_rows := 0
+	for line in credits.split("\n"):
+		if line.begins_with("| assets/") and ("CC-BY" in line or "OGA-BY" in line):
+			by_rows += 1
+	check(by_rows == 0, "no CC-BY, CC-BY-SA or OGA-BY sound is listed")
 
 func esc_key() -> InputEventKey:
 	var ev := InputEventKey.new()
