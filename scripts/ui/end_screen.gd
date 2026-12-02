@@ -13,7 +13,10 @@ extends CanvasLayer
 ##   6.6  "Somewhere else, someone wakes up."   8.6 "Space to continue"
 ##   9.6  fade in (2.5 s), input back, name card 10.6-13.9
 ## Any key skips to the next beat once the epitaph is up (3.2 s).
-## Collapse: 1.0 s to black, recovery (8 h) in the dark, 1.5 s hold, 2 s in.
+## Collapse (style guide "Collapse, death and handoff"): no grey, no HUD dim;
+## the world eases into warm black #0C0A09 over 1.0 s, "Everything goes
+## dark." at 1.0 s and "Eight hours pass." (alpha 0.7) at 2.0 s, recovery
+## (8 h) in the dark, fade in 2.5-4.5 s. Not skippable.
 ##
 ## Autosave is off until the fade-in. The game clock (and every drain that
 ## runs off it) is paused for the whole sequence; the collapse's 8 hours
@@ -24,6 +27,12 @@ extends CanvasLayer
 signal finished
 
 const BLACK := Color("080A0C")
+## The collapse's black is warm so it never reads as the death's.
+const COLLAPSE_BLACK := Color("0C0A09")
+const COLLAPSE_TEXT := Color("A3ADB4")
+const COLLAPSE_LINE_1 := "Everything goes dark."
+const COLLAPSE_LINE_2 := "Eight hours pass."
+const COLLAPSE_LINE_2_ALPHA := 0.7
 const HUD_DIM := 0.45
 const SKIP_AFTER := 3.2
 
@@ -45,6 +54,8 @@ const D_END := 14.0
 const TEXT_FADE := 0.6
 
 const C_BLACK_END := 1.0
+const C_LINE_1 := 1.0
+const C_LINE_2 := 2.0
 const C_RECOVER := 1.0
 const C_FADE_IN := 2.5
 const C_END := 4.5
@@ -69,6 +80,8 @@ var _cause: Label
 var _continue: Label
 var _hint: Label
 var _card: Label
+var _dark_line: Label
+var _hours_line: Label
 
 func _ready() -> void:
 	layer = 100
@@ -88,6 +101,12 @@ func _ready() -> void:
 	_continue = _label(16, 210)
 	_hint = _label(14, 300)
 	_card = _label(24, 120)
+	_dark_line = _label(16, 210)
+	_dark_line.text = COLLAPSE_LINE_1
+	_dark_line.add_theme_color_override("font_color", COLLAPSE_TEXT)
+	_hours_line = _label(16, 234)
+	_hours_line.text = COLLAPSE_LINE_2
+	_hours_line.add_theme_color_override("font_color", COLLAPSE_TEXT)
 	visible = false
 
 func _label(size: int, y: float) -> Label:
@@ -146,6 +165,7 @@ func _begin(new_mode: Mode, work: Callable) -> void:
 	mode = new_mode
 	t = 0.0
 	_work = work
+	_black.color = Color(COLLAPSE_BLACK if new_mode == Mode.COLLAPSE else BLACK, 0.0)
 	visible = true
 	_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	SaveManager.handoff_in_progress = true
@@ -176,6 +196,8 @@ func _end() -> void:
 	if _hud != null and _hud.has_method("set_end_screen_active"):
 		_hud.set_end_screen_active(false)
 	mode = Mode.NONE
+	_dark_line.modulate.a = 0.0
+	_hours_line.modulate.a = 0.0
 	visible = false
 	_events = []
 	finished.emit()
@@ -228,7 +250,12 @@ func _current_name() -> String:
 ## Alphas as a pure function of t.
 func _apply() -> void:
 	if mode == Mode.COLLAPSE:
-		_black.color.a = _ramp(t, 0.0, C_BLACK_END) * (1.0 - _ramp(t, C_FADE_IN, C_END))
+		var fall := _ramp(t, 0.0, C_BLACK_END)
+		var back := 1.0 - _ramp(t, C_FADE_IN, C_END)
+		_black.color.a = fall * fall * back  # ease-in
+		var text_out := 1.0 - _ramp(t, C_FADE_IN, C_FADE_IN + TEXT_FADE)
+		_dark_line.modulate.a = _ramp(t, C_LINE_1, C_LINE_1 + 0.3) * text_out
+		_hours_line.modulate.a = COLLAPSE_LINE_2_ALPHA * _ramp(t, C_LINE_2, C_LINE_2 + 0.3) * text_out
 		return
 	var grey := _ramp(t, 0.0, D_GREY_END)
 	if _hud != null and t < D_FADE_IN:
